@@ -13,6 +13,7 @@
 - The Terrify spell also has a chance to make the victims faint.
 - Made monster and player spell casting consistent regarding noise; monsters also cast silent spells without makings sounds. If a casting is seen and not heard, a "visual" message is printed instead (e.g. "The Cultist makes gestures in the air").
 - Spell shock cost is now shown in the spell casting menu.
+- Status effects like confusion or burning no longer prevents casting Crimson Passage to end the effect.
 
 # Backgrounds (classes), traits
 - Occultists can pick traits to improve spell domains again, instead of getting automatic spell upgrades. This is a reversion to how it worked prior to v20.0, but the spell domain traits now also have level requirements (4 and 8 for "lesser" and "greater" casting, respectively).

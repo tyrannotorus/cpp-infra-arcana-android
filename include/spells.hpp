@@ -222,6 +222,8 @@ terrain::DidClose run_close_spell_effect_at(const P& pos, SpellSkill skill);
 
 void run_mi_go_hypno_effect(actor::Actor& target);
 
+bool allow_properties_prevent_player_intr_spell(SpellId id);
+
 }  // namespace spells
 
 class Spell

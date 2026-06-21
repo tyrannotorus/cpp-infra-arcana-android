@@ -89,6 +89,7 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
     {"SPELL_CLAIRVOYANCE", SpellId::clairvoyance},
     {"SPELL_CLEANSING_FIRE", SpellId::cleansing_fire},
     {"SPELL_CONTROL_OBJECT", SpellId::control_object},
+    {"SPELL_CRIMSON_PASSAGE", SpellId::crimson_passage},
     {"SPELL_CURSE", SpellId::curse},
     {"SPELL_DARKBOLT", SpellId::darkbolt},
     {"SPELL_DEAFEN", SpellId::deafen},
@@ -110,11 +111,11 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
     {"SPELL_PESTILENCE", SpellId::pestilence},
     {"SPELL_POISON", SpellId::poison},
     {"SPELL_PREMONITION", SpellId::premonition},
+    {"SPELL_PROJECTED_STRIKE", SpellId::projected_strike},
     {"SPELL_PURGE", SpellId::purge},
     {"SPELL_SANCTUARY", SpellId::sanctuary},
     {"SPELL_SEE_INVIS", SpellId::see_invis},
     {"SPELL_SLOW", SpellId::slow},
-    {"SPELL_PROJECTED_STRIKE", SpellId::projected_strike},
     {"SPELL_SPELL_SHIELD", SpellId::spell_shield},
     {"SPELL_SUMMON_RANDOM", SpellId::summon_random},
     {"SPELL_SUMMON_TENTACLES", SpellId::summon_tentacles},
@@ -1148,6 +1149,21 @@ void run_mi_go_hypno_effect(actor::Actor& target)
     target.m_properties.apply(prop_fainted);
 }
 
+bool allow_properties_prevent_player_intr_spell(const SpellId id)
+{
+    switch (id) {
+    case SpellId::crimson_passage: {
+        // Casting crimson passage while it is already active just disables it, this should always
+        // be allowed even while confused etc.
+        return !map::g_player->m_properties.has(prop::Id::crimson_passage);
+    }
+
+    default: {
+        return true;
+    }
+    }
+}
+
 }  // namespace spells
 
 // -----------------------------------------------------------------------------
@@ -1192,20 +1208,28 @@ void Spell::cast(
 
     prop::PropHandler& properties = caster->m_properties;
 
+    const bool allow_properties_prevent_intr_spell =
+        !actor::is_player(caster) ||
+        spells::allow_properties_prevent_player_intr_spell(id());
+
     // If this is an intrinsic cast, check properties which NEVER allows casting or speaking.
     //
     // NOTE: If this is a non-intrinsic cast (e.g. from a scroll), then we assume that the caller
     // has made all checks themselves.
     //
     if (spell_src == SpellSrc::learned) {
-        if (!properties.allow_cast_intr_spell_absolute(Verbose::yes)) {
-            return;
-        }
+        if (allow_properties_prevent_intr_spell) {
+            const bool allow_cast = properties.allow_cast_intr_spell_absolute(Verbose::yes);
 
-        if (!properties.allow_speak(Verbose::yes)) {
-            // TODO: Not all spells "require making noise", it seems insconsistent to outright
-            // prevent casting when the caster cannot speak.
-            return;
+            if (!allow_cast) {
+                return;
+            }
+
+            if (!properties.allow_speak(Verbose::yes)) {
+                // TODO: Not all spells "require making noise", it seems insconsistent to outright
+                // prevent casting when the caster cannot speak.
+                return;
+            }
         }
     }
 
@@ -1307,7 +1331,11 @@ void Spell::cast(
         }
 
         // Check properties which MAY allow casting.
-        allow_cast = properties.allow_cast_intr_spell_chance(Verbose::yes);
+        allow_cast = true;
+
+        if (allow_properties_prevent_intr_spell) {
+            allow_cast = properties.allow_cast_intr_spell_chance(Verbose::yes);
+        }
     }
 
     const bool is_focused_player =

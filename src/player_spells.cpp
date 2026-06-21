@@ -80,24 +80,22 @@ static void try_cast(Spell* const spell)
 {
     const prop::PropHandler& props = map::g_player->m_properties;
 
-    if (!props.allow_cast_intr_spell_absolute(Verbose::yes)) {
-        return;
+    if (spells::allow_properties_prevent_player_intr_spell(spell->id())) {
+        if (!props.allow_cast_intr_spell_absolute(Verbose::yes)) {
+            return;
+        }
     }
 
-    // TODO: Not all spells "require making noise", it seems insconsistent
-    // to outright prevent casting here.
+    // TODO: Not all spells "require making noise", it seems insconsistent to outright prevent
+    // casting here.
     if (!props.allow_speak(Verbose::yes)) {
         return;
     }
 
     if (player_spells::is_spell_forgotten(spell->id())) {
-        const std::string name =
-            text_format::first_to_upper(spell->name());
+        const std::string name = text_format::first_to_upper(spell->name());
 
-        msg_log::add(
-            name +
-            " has faded from my memory, I can no longer "
-            "cast it.");
+        msg_log::add(name + " has faded from my memory, I can no longer cast it.");
 
         return;
     }
