@@ -79,6 +79,7 @@ enum class GameCmd
     debug_shift_f5,
     debug_shift_f6,
     debug_shift_f7,
+    debug_shift_f8,
 #endif  // NDEBUG
 };
 

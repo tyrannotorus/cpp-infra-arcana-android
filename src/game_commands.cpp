@@ -631,7 +631,12 @@ static GameCmd to_cmd_default(const io::InputData& input)
         }
 
     case SDLK_F8:
-        return GameCmd::debug_f8;
+        if (input.is_shift_held) {
+            return GameCmd::debug_shift_f8;
+        }
+        else {
+            return GameCmd::debug_f8;
+        }
 
     case SDLK_F9:
         return GameCmd::debug_f9;
@@ -1122,13 +1127,13 @@ void handle(const GameCmd cmd)
         query_config.allowed_range = {0, (int)prop::Id::END};
         query_config.cancel_returns_default = false;
 
-        const int id_to_apply = query::number(query_config, query_str);
+        const int id = query::number(query_config, query_str);
 
-        if (id_to_apply == -1) {
+        if (id == -1) {
             return;
         }
 
-        prop::Prop* const prop = prop::make((prop::Id)id_to_apply);
+        prop::Prop* const prop = prop::make((prop::Id)id);
 
         prop->set_duration(std::max(10, prop->nr_turns_left()));
 
@@ -1449,6 +1454,45 @@ void handle(const GameCmd cmd)
                 delete trap;
             }
         }
+    } break;
+
+    case GameCmd::debug_shift_f8: {
+        // TODO: It would be more convenient to query for a string instead, so that the
+        // spell ID string could be entered directly, instead of an index number (perhaps
+        // with partial matches allowed).
+
+        std::string msg = "Listing all spells (IDX    NAME):";
+
+        for (size_t i = 0; i < (size_t)SpellId::END; ++i) {
+            std::unique_ptr<Spell> tmp_spell(spells::make((SpellId)i));
+
+            const std::string name = tmp_spell->name();
+
+            if (!name.empty()) {
+                msg +=
+                    "\n" +
+                    std::to_string(i) +
+                    "    " +
+                    name;
+            }
+        }
+
+        TRACE << msg << "\n";
+
+        const std::string query_str = "Learn spell";
+
+        query::QueryNumberConfig query_config;
+
+        query_config.allowed_range = {0, (int)SpellId::END};
+        query_config.cancel_returns_default = false;
+
+        const int id = query::number(query_config, query_str);
+
+        if (id == -1) {
+            return;
+        }
+
+        player_spells::learn_spell((SpellId)id, Verbose::yes);
     } break;
 
     case GameCmd::debug_f9: {

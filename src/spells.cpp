@@ -5366,7 +5366,7 @@ int SpellExpulsion::base_max_cost(
     (void)caster;
     (void)skill;
 
-    return 6;
+    return 7;
 }
 
 void SpellExpulsion::run_effect(
@@ -6703,11 +6703,12 @@ bool SpellThreatProjection::is_noisy(const SpellSkill skill) const
 Range SpellThreatProjection::duration_range(SpellSkill skill) const
 {
     switch (skill) {
-    case SpellSkill::basic:        return {3, 6};
-    case SpellSkill::expert:       return {6, 12};
-    // NOTE: Same as the Horn of Malice:
-    case SpellSkill::master:       return {8, 24};
-    case SpellSkill::transcendent: return {16, 48};
+    // NOTE: Same duration as Horn of Malice (but only on one seen monster).
+    case SpellSkill::basic:        return {6, 12};
+    case SpellSkill::expert:       return {12, 24};
+    case SpellSkill::master:       return {18, 36};
+    // NOTE: Transcendent level applies the effect on all seen monsters.
+    case SpellSkill::transcendent: return {6, 12};
     }
 
     ASSERT(false);
@@ -6722,7 +6723,7 @@ int SpellThreatProjection::base_max_cost(
     (void)skill;
     (void)caster;
 
-    return 7;
+    return 5;
 }
 
 void SpellThreatProjection::run_effect(
@@ -6742,9 +6743,9 @@ void SpellThreatProjection::run_effect(
     // There are targets available
 
     const std::vector<actor::Actor*> targets =
-        (skill == SpellSkill::basic)
-        ? std::vector {rnd::element(seen_targets)}
-        : seen_targets;
+        (skill == SpellSkill::transcendent)
+        ? seen_targets
+        : std::vector {rnd::element(seen_targets)};
 
     if (player_aware == PlayerAwareOfCast::yes) {
         draw_blast_at_seen_actors(targets, colors::magenta());
@@ -6794,9 +6795,9 @@ std::vector<std::string> SpellThreatProjection::descr_specific(
         "all other creatures to be misidentified as enemies.");
 
     descr.emplace_back(
-        skill == SpellSkill::basic
-            ? "Affects one random visible hostile creature."
-            : "Affects all visible hostile creatures.");
+        (skill == SpellSkill::transcendent)
+            ? "Affects all visible hostile creatures."
+            : "Affects one random visible hostile creature.");
 
     descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
