@@ -2,6 +2,10 @@
 
 set -xue
 
+script_dir=$(dirname $(realpath ${0}))
+
+cd ${script_dir}
+
 # NOTE: "$*" allows adding extra arguments.
 
 # NOTE: Define as -DCMAKE_EXPORT_COMPILE_COMMANDS=1 to export compile commands (this is not needed

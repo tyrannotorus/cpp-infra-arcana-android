@@ -2,12 +2,12 @@
 
 set -xue
 
-root_dir=${PWD}
+script_dir=$(dirname $(realpath ${0}))
+
+cd ${script_dir}
 
 ./build-debug.sh $*
 
 cd build
 
 ./ia-debug $*
-
-cd ${root_dir}
