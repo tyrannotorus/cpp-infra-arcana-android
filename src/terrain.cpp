@@ -3870,24 +3870,19 @@ void Tomb::trigger_trap_fumes() const
 
     prop::Prop* prop = nullptr;
 
-    Color fume_color = colors::magenta();
+    Color fume_color;
 
-    const int rnd = rnd::range(1, 100);
-
-    if (rnd < 20) {
+    if (rnd::coin_toss()) {
         prop = prop::make(prop::Id::poisoned);
 
         fume_color = colors::light_green();
-    }
-    else if (rnd < 40) {
-        prop = prop::make(prop::Id::diseased);
-
-        fume_color = colors::green();
     }
     else {
         prop = prop::make(prop::Id::paralyzed);
 
         prop->set_duration(prop->nr_turns_left() * 2);
+
+        fume_color = colors::magenta();
     }
 
     explosion::run(
@@ -4421,10 +4416,6 @@ void Fountain::bump(actor::Actor& actor_bumping)
         properties.apply(prop::make(prop::Id::cursed));
     } break;
 
-    case FountainEffect::disease: {
-        properties.apply(prop::make(prop::Id::diseased));
-    } break;
-
     case FountainEffect::poison: {
         properties.apply(prop::make(prop::Id::poisoned));
     } break;
@@ -4555,10 +4546,6 @@ std::string Fountain::type_name() const
         return "cursed";
         break;
 
-    case FountainEffect::disease:
-        return "diseased";
-        break;
-
     case FountainEffect::poison:
         return "poisonous";
         break;
@@ -4601,10 +4588,6 @@ std::string Fountain::type_indefinite_article() const
         break;
 
     case FountainEffect::curse:
-        return "a";
-        break;
-
-    case FountainEffect::disease:
         return "a";
         break;
 

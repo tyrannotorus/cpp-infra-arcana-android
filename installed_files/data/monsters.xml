@@ -6715,7 +6715,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_AZA_GAZE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_CURSE</spell>
-            <spell skill="SPELLSKILL_EXPERT">SPELL_DISEASE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SUMMON_RANDOM</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_BLIND</spell>
@@ -6939,7 +6938,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_DARKBOLT</spell>
-            <spell skill="SPELLSKILL_EXPERT">SPELL_DISEASE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SUMMON_RANDOM</spell>
@@ -7055,7 +7053,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_DARKBOLT</spell>
-            <spell skill="SPELLSKILL_EXPERT">SPELL_DISEASE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SUMMON_RANDOM</spell>
@@ -10101,7 +10098,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </attacks>
 
         <spells>
-            <spell skill="SPELLSKILL_MASTER">SPELL_DISEASE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_AURA_OF_DECAY</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
@@ -10314,7 +10310,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_MASTER">SPELL_PESTILENCE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_CURSE</spell>
-            <spell skill="SPELLSKILL_MASTER">SPELL_DISEASE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SLOW</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_TERRIFY</spell>

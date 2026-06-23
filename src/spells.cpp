@@ -93,7 +93,6 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
     {"SPELL_CURSE", SpellId::curse},
     {"SPELL_DARKBOLT", SpellId::darkbolt},
     {"SPELL_DEAFEN", SpellId::deafen},
-    {"SPELL_DISEASE", SpellId::disease},
     {"SPELL_ENFEEBLE", SpellId::enfeeble},
     {"SPELL_ERUDITION", SpellId::erudition},
     {"SPELL_EXPULSION", SpellId::expulsion},
@@ -892,9 +891,6 @@ Spell* make(const SpellId spell_id)
 
     case SpellId::threat_projection:
         return new SpellThreatProjection();
-
-    case SpellId::disease:
-        return new SpellDisease();
 
     case SpellId::force_bolt:
         return new SpellBolt(new ForceBolt);
@@ -6802,113 +6798,6 @@ std::vector<std::string> SpellThreatProjection::descr_specific(
     descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
     return descr;
-}
-
-// -----------------------------------------------------------------------------
-// Disease
-// -----------------------------------------------------------------------------
-int SpellDisease::mon_cooldown() const
-{
-    return 10;
-}
-
-std::string SpellDisease::name() const
-{
-    return "Disease";
-}
-
-SpellId SpellDisease::id() const
-{
-    return SpellId::disease;
-}
-
-SpellDomain SpellDisease::domain() const
-{
-    return SpellDomain::END;
-}
-
-SpellShock SpellDisease::shock_type() const
-{
-    return SpellShock::disturbing;
-}
-
-std::vector<std::string> SpellDisease::descr_specific(const SpellSkill skill) const
-{
-    (void)skill;
-
-    return {};
-}
-
-int SpellDisease::base_max_cost(
-    const SpellSkill skill,
-    const actor::Actor* const caster) const
-{
-    (void)skill;
-    (void)caster;
-
-    return 7;
-}
-
-bool SpellDisease::is_noisy(const SpellSkill skill) const
-{
-    (void)skill;
-
-    return true;
-}
-
-void SpellDisease::run_effect(
-    actor::Actor* const caster,
-    const SpellSkill skill,
-    const std::vector<actor::Actor*>& seen_targets,
-    PlayerAwareOfCast player_aware) const
-{
-    actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
-
-    if (!target) {
-        ASSERT(false);
-
-        return;
-    }
-
-    // Spell resistance?
-    if (target->m_properties.has(prop::Id::r_spell)) {
-        on_resist(*target);
-
-        // Spell reflection?
-        if (target->m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(*target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(target, skill, {caster}, player_aware);
-        }
-
-        return;
-    }
-
-    if (actor::can_player_see_actor(*target)) {
-        const std::string actor_name =
-            actor::is_player(target)
-            ? "me"
-            : actor::name_the(*target);
-
-        msg_log::add(
-            "A horrible disease is starting to afflict " +
-            actor_name +
-            "!");
-    }
-
-    target->m_properties.apply(prop::make(prop::Id::diseased));
-}
-
-bool SpellDisease::allow_mon_cast_now(
-    const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
-{
-    (void)mon;
-
-    return !seen_targets.empty();
 }
 
 // -----------------------------------------------------------------------------

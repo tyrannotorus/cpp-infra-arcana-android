@@ -139,7 +139,6 @@ enum class SpellId
     blind,
     burn,
     deafen,
-    disease,
     force_bolt,
     heal_others,
     knockback,
@@ -1811,39 +1810,6 @@ private:
 
     int calc_nr_hp_removed(const actor::Actor* caster) const;
 
-    int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
-
-    bool is_noisy(SpellSkill skill) const override;
-};
-
-class SpellDisease : public Spell
-{
-public:
-    SpellDisease() = default;
-
-    bool allow_mon_cast_now(
-        const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
-
-    int mon_cooldown() const override;
-
-    std::string name() const override;
-
-    SpellId id() const override;
-
-    SpellDomain domain() const override;
-
-    SpellShock shock_type() const override;
-
-    std::vector<std::string> descr_specific(SpellSkill skill) const override;
-
-    void run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets,
-        PlayerAwareOfCast player_aware) const override;
-
-private:
     int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
     bool is_noisy(SpellSkill skill) const override;

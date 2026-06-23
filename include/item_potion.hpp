@@ -129,20 +129,6 @@ public:
     void collide_hook(const P& pos, actor::Actor* actor) override;
 };
 
-class Disease : public Potion
-{
-public:
-    Disease(item::ItemData* const item_data) :
-        Potion(item_data) {}
-    ~Disease() = default;
-
-    void quaff_impl(actor::Actor& actor) override;
-    std::string real_name() const override;
-    std::string descr_identified() const override;
-    PotionAlignment alignment() const override;
-    void collide_hook(const P& pos, actor::Actor* actor) override;
-};
-
 class Conf : public Potion
 {
 public:

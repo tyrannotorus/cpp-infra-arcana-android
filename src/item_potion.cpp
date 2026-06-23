@@ -586,39 +586,6 @@ void Paral::collide_hook(const P& pos, actor::Actor* const actor)
     }
 }
 
-std::string Disease::real_name() const
-{
-    return "Disease";
-}
-
-std::string Disease::descr_identified() const
-{
-    return "Causes disease.";
-}
-
-PotionAlignment Disease::alignment() const
-{
-    return PotionAlignment::bad;
-}
-
-void Disease::quaff_impl(actor::Actor& actor)
-{
-    actor.m_properties.apply(prop::make(prop::Id::diseased));
-
-    if (actor::can_player_see_actor(actor)) {
-        identify(Verbose::yes);
-    }
-}
-
-void Disease::collide_hook(const P& pos, actor::Actor* const actor)
-{
-    (void)pos;
-
-    if (actor) {
-        quaff_impl(*actor);
-    }
-}
-
 std::string Conf::real_name() const
 {
     return "Confusion";

@@ -1362,7 +1362,6 @@ enum class FountainEffect
 
     START_OF_BAD_EFFECTS,
     curse,
-    disease,
     poison,
     frenzy,
     paralyze,
