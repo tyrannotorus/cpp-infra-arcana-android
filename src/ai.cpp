@@ -131,7 +131,7 @@ static DidAction try_cast_spell(
         return DidAction::no;
     }
 
-    if (!spell.spell->allow_mon_cast_now(mon, seen_targets)) {
+    if (!spell.spell->allow_mon_cast_now(mon, seen_targets, spell.skill)) {
         return DidAction::no;
     }
 

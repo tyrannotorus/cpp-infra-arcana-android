@@ -246,10 +246,12 @@ public:
 
     virtual bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        const SpellSkill skill) const
     {
         (void)mon;
         (void)seen_targets;
+        (void)skill;
 
         return false;
     }
@@ -310,7 +312,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -347,7 +350,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -382,7 +386,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -417,7 +422,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -459,7 +465,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -494,7 +501,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -566,7 +574,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -721,7 +730,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -767,7 +777,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -821,7 +832,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     std::string name() const override;
 
@@ -858,7 +870,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1179,6 +1192,13 @@ public:
         PlayerAwareOfCast player_aware) const override;
 
 private:
+    int mon_cooldown() const override;
+
+    bool allow_mon_cast_now(
+        const actor::Actor& mon,
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
+
     int max_dist(SpellSkill skill) const;
 
     std::vector<CancelledPropData> negative_effect_types_cancelled() const;
@@ -1332,7 +1352,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1365,7 +1386,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1402,7 +1424,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1468,7 +1491,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1503,7 +1527,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1536,7 +1561,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1587,7 +1613,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
 private:
     Range duration_range(SpellSkill skill) const;
@@ -1822,7 +1849,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1913,7 +1941,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1957,7 +1986,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -1994,7 +2024,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -2027,7 +2058,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -2060,7 +2092,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
@@ -2093,7 +2126,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 

@@ -1637,8 +1637,11 @@ int SpellAuraOfDecay::mon_cooldown() const
 
 bool SpellAuraOfDecay::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     return (
         !seen_targets.empty() &&
         !mon.m_properties.has(prop::Id::aura_of_decay));
@@ -1882,9 +1885,11 @@ void SpellBolt::draw_projectile_travel(
 
 bool SpellBolt::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -2416,9 +2421,11 @@ std::vector<std::string> SpellAzaGaze::descr_specific(
 
 bool SpellAzaGaze::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -2662,8 +2669,11 @@ std::vector<std::string> SpellCataclysm::descr_specific(
 
 bool SpellCataclysm::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     // Always allow casting with a visible target.
     if (!seen_targets.empty()) {
         return true;
@@ -2894,8 +2904,11 @@ std::vector<std::string> SpellPestilence::descr_specific(
 
 bool SpellPestilence::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     // Always allow casting with a visible target.
     if (!seen_targets.empty()) {
         return true;
@@ -3913,7 +3926,7 @@ bool SpellCancellation::is_noisy(const SpellSkill skill) const
 {
     (void)skill;
 
-    return false;
+    return true;
 }
 
 SpellShock SpellCancellation::shock_type() const
@@ -4175,6 +4188,60 @@ std::vector<std::string> SpellCancellation::descr_specific(
         ".");
 
     return descr;
+}
+
+int SpellCancellation::mon_cooldown() const
+{
+    return 5;
+}
+
+bool SpellCancellation::allow_mon_cast_now(
+    const actor::Actor& mon,
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
+{
+    const std::vector<CancelledPropData> negative_cancelled = negative_effect_types_cancelled();
+
+    std::vector<prop::Id> negative_ids;
+
+    negative_ids.reserve(negative_cancelled.size());
+
+    std::transform(
+        std::begin(negative_cancelled),
+        std::end(negative_cancelled),
+        std::back_inserter(negative_ids),
+        [](const CancelledPropData& cancelled_data) {
+            return cancelled_data.id;
+        });
+
+    const bool can_cancel_negative = mon.m_properties.has_any(negative_ids);
+
+    if (can_cancel_negative) {
+        return true;
+    }
+
+    const std::vector<CancelledPropData> positive_cancelled = positive_effect_types_cancelled();
+    std::vector<prop::Id> positive_ids;
+    positive_ids.reserve(positive_cancelled.size());
+
+    std::transform(
+        std::begin(positive_cancelled),
+        std::end(positive_cancelled),
+        std::back_inserter(positive_ids),
+        [](const CancelledPropData& cancelled_data) {
+            return cancelled_data.id;
+        });
+
+    const int max_d = max_dist(skill);
+
+    return std::any_of(
+        std::begin(seen_targets),
+        std::end(seen_targets),
+        [&](const actor::Actor* actor) {
+            return (
+                king_dist(mon.m_pos, actor->m_pos) <= max_d &&
+                actor->m_properties.has_any(positive_ids));
+        });
 }
 
 // -----------------------------------------------------------------------------
@@ -4681,9 +4748,11 @@ std::vector<std::string> SpellSeeInvis::descr_specific(
 
 bool SpellSeeInvis::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)seen_targets;
+    (void)skill;
 
     return (
         !mon.m_properties.has(prop::Id::see_invis) &&
@@ -4771,9 +4840,11 @@ std::vector<std::string> SpellSpellShield::descr_specific(
 
 bool SpellSpellShield::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)seen_targets;
+    (void)skill;
 
     return !mon.m_properties.has(prop::Id::r_spell);
 }
@@ -4866,8 +4937,11 @@ int SpellHaste::mon_cooldown() const
 
 bool SpellHaste::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     return (
         !seen_targets.empty() &&
         !mon.m_properties.has(prop::Id::hasted));
@@ -4960,8 +5034,11 @@ std::vector<std::string> SpellPremonition::descr_specific(
 
 bool SpellPremonition::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     return (
         !seen_targets.empty() &&
         !mon.m_properties.has(prop::Id::premonition));
@@ -5283,8 +5360,11 @@ void SpellTeleport::run_effect(
 
 bool SpellTeleport::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 2));
 
     return !seen_targets.empty() && is_low_hp && rnd::fraction(3, 4);
@@ -5444,11 +5524,14 @@ int SpellExpulsion::mon_cooldown() const
 
 bool SpellExpulsion::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
-    const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 2));
+    (void)skill;
 
-    return !seen_targets.empty() && is_low_hp && rnd::fraction(3, 4);
+    const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 3));
+
+    return !seen_targets.empty() && is_low_hp && rnd::coin_toss();
 }
 
 // -----------------------------------------------------------------------------
@@ -5567,9 +5650,11 @@ void SpellKnockBack::run_effect(
 
 bool SpellKnockBack::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -5753,9 +5838,11 @@ std::vector<std::string> SpellCurse::descr_specific(SpellSkill skill) const
 
 bool SpellCurse::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -5795,7 +5882,7 @@ SpellShock SpellPoison::shock_type() const
 
 int SpellPoison::mon_cooldown() const
 {
-    return 3;
+    return 6;
 }
 
 bool SpellPoison::is_noisy(const SpellSkill skill) const
@@ -5903,9 +5990,11 @@ std::vector<std::string> SpellPoison::descr_specific(SpellSkill skill) const
 
 bool SpellPoison::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -6031,9 +6120,11 @@ void SpellHealOthers::run_effect(
 
 bool SpellHealOthers::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)seen_targets;
+    (void)skill;
 
     return !find_possible_actors_to_heal(&mon).empty();
 }
@@ -6174,9 +6265,11 @@ std::vector<std::string> SpellEnfeeble::descr_specific(
 
 bool SpellEnfeeble::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -6324,9 +6417,11 @@ std::vector<std::string> SpellTemporalEcho::descr_specific(
 
 bool SpellTemporalEcho::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -6466,9 +6561,11 @@ int SpellSlow::mon_cooldown() const
 
 bool SpellSlow::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -6659,9 +6756,11 @@ std::vector<std::string> SpellTerrify::descr_specific(
 
 bool SpellTerrify::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -6910,9 +7009,11 @@ void SpellBlind::run_effect(
 
 bool SpellBlind::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !find_actors_not_blind_resistant(seen_targets).empty();
 }
@@ -7151,8 +7252,11 @@ void SpellSummon::summon(const std::string& id, actor::Actor* caster) const
 
 bool SpellSummon::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
+    (void)skill;
+
     // Always allow casting with a visible target.
     if (!seen_targets.empty()) {
         return true;
@@ -7336,9 +7440,11 @@ void SpellHeal::run_effect(
 
 bool SpellHeal::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)seen_targets;
+    (void)skill;
 
     return mon.m_hp < actor::max_hp(mon);
 }
@@ -7472,9 +7578,11 @@ void SpellMiGoHypno::run_effect(
 
 bool SpellMiGoHypno::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -7586,9 +7694,11 @@ void SpellBurn::run_effect(
 
 bool SpellBurn::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
@@ -7685,9 +7795,11 @@ void SpellDeafen::run_effect(
 
 bool SpellDeafen::allow_mon_cast_now(
     const actor::Actor& mon,
-    const std::vector<actor::Actor*>& seen_targets) const
+    const std::vector<actor::Actor*>& seen_targets,
+    SpellSkill skill) const
 {
     (void)mon;
+    (void)skill;
 
     return !seen_targets.empty();
 }
