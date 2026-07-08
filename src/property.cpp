@@ -294,6 +294,13 @@ void Blessed::on_applied()
             PropEndAllowMsg::no,
             PropEndAllowHistoricMsg::yes));
 
+    m_owner->m_properties.end_prop(
+        Id::doomed,
+        PropEndConfig(
+            PropEndAllowCallEndHook::no,
+            PropEndAllowMsg::no,
+            PropEndAllowHistoricMsg::yes));
+
     bless_adjacent(m_owner->m_pos);
 }
 
