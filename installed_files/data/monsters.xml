@@ -166,7 +166,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <native_room>ROOM_JAIL</native_room>
         </spawning>
     </monster>
-    
+
     <!--************************************************************-->
     <!-- MON_ZOMBIE -->
     <!--************************************************************-->
@@ -1232,6 +1232,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_KNOCKBACK</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_AZA_GAZE</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_BLIND</spell>
+            <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_POISON</spell>
+            <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_EXPULSION</spell>
         </spells>
 
         <ai>
@@ -1327,7 +1329,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <property>PROP_R_FEAR</property>
             <property>PROP_ZEALOT_STOP</property>
         </properties>
-        
+
         <ai>
             <erratic_move_percent>35</erratic_move_percent>
             <turns_aware>16</turns_aware>
@@ -1359,7 +1361,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <native_room>ROOM_JAIL</native_room>
         </spawning>
     </monster>
-    
+
     <!--************************************************************-->
     <!-- MON_BOG_TCHER -->
     <!--************************************************************-->
@@ -1519,6 +1521,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_PESTILENCE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_DARKBOLT</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SPELL_SHIELD</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_DEAFEN</spell>
@@ -1526,6 +1529,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_SLOW</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_TERRIFY</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_AZA_GAZE</spell>
+            <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_POISON</spell>
         </spells>
 
         <ai>
@@ -1915,9 +1919,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <damage>12</damage>
             </attack>
         </attacks>
- 
+
         <spells>
             <spell skill="SPELLSKILL_EXPERT">SPELL_TERRIFY</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_EXPULSION</spell>
         </spells>
 
         <properties>
@@ -2018,12 +2024,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <item_set>ITEMSET_PRIEST_DAGGER</item_set>
             <item_set min="1" max="2" percent_chance="75">ITEMSET_MINOR_TREASURE</item_set>
         </items>
-
+ 
         <spells>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_DARKBOLT</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_KNOCKBACK</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_SPELL_SHIELD</spell>
+            <spell skill="SPELLSKILL_BASIC">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="15">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="75">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="75">SPELL_SLOW</spell>
@@ -2032,6 +2039,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_BASIC" percent_chance="50">SPELL_SUMMON_RANDOM</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="50">SPELL_PESTILENCE</spell>
             <spell skill="SPELLSKILL_BASIC" percent_chance="50">SPELL_AZA_GAZE</spell>
+            <spell skill="SPELLSKILL_BASIC" percent_chance="50">SPELL_POISON</spell>
+            <spell skill="SPELLSKILL_BASIC" percent_chance="50">SPELL_EXPULSION</spell>
         </spells>
 
         <ai>
@@ -2127,6 +2136,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_DARKBOLT</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_KNOCKBACK</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SPELL_SHIELD</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="15">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_ENFEEBLE</spell>
@@ -2136,6 +2146,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_SUMMON_RANDOM</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_PESTILENCE</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_AZA_GAZE</spell>
+            <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_POISON</spell>
+            <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_EXPULSION</spell>
         </spells>
 
         <ai>
@@ -2231,6 +2243,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_MASTER">SPELL_DARKBOLT</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_KNOCKBACK</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SPELL_SHIELD</spell>
+            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="15">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_ENFEEBLE</spell>
@@ -2240,6 +2253,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_SUMMON_RANDOM</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_PESTILENCE</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_AZA_GAZE</spell>
+            <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_POISON</spell>
+            <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_EXPULSION</spell>
         </spells>
 
         <ai>
@@ -4424,7 +4439,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </attributes>
 
         <items>
-            <!-- <item_set>ITEMSET_ELECTRIC_GUN</item_set> -->
             <!--
                 NOTE: The description says that they wear a bio-mechanical suit, but there is not a
                 100% chance that they actually drop one (it could be destroyed when they die).
@@ -5791,7 +5805,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Elder Void Traveler</name_the>
             <corpse_name_a></corpse_name_a>
             <corpse_name_the></corpse_name_the>
-            <description>A nightmarish creature of humanoid shape. It has a hideous gangly physique and sickly pale skin. Its arms are as long as its body is tall, and it attacks with ripping claws. It can seemingly appear anywhere at any time, and can also snatch teleporting creatures from their voyage and draw them to it. This ancient individual has learned the art of spellcasting.</description>
+            <description>A nightmarish creature of humanoid shape. It has a hideous gangly physique and sickly pale skin. Its arms are as long as its body is tall, and it attacks with ripping claws. It can seemingly appear anywhere at any time, and can also snatch teleporting creatures from their voyage and draw them to it.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
@@ -6719,6 +6733,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_SUMMON_RANDOM</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_TERRIFY</spell>
+            <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_CANCELLATION</spell>
         </spells>
 
         <properties>
@@ -6941,6 +6956,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SUMMON_RANDOM</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_TERRIFY</spell>
         </spells>
@@ -7056,6 +7072,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_EXPERT">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_SUMMON_RANDOM</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_EXPERT" percent_chance="50">SPELL_TERRIFY</spell>
         </spells>
@@ -7247,6 +7264,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_BASIC">SPELL_ENFEEBLE</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL_OTHERS</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_POISON</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SUMMON_WATER_CREATURE</spell>
         </spells>
 
@@ -8414,8 +8433,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <smell_message>It smells like filth and decrepitude here.</smell_message>
             <aware_message_seen>makes a gurgling noise.</aware_message_seen>
             <aware_message_hidden>I hear a gurgling noise.</aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
+            <spell_message_sound>makes a sputtering sound.</spell_message_sound>
+            <spell_message_visual>boils and sputters.</spell_message_visual>
             <death_message>disintegrates.</death_message>
         </text>
 
@@ -8456,6 +8475,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             </attack>
         </attacks>
 
+        <spells>
+            <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_POISON</spell>
+        </spells>
+        
         <properties>
             <property>PROP_REGENERATING</property>
             <property>PROP_R_POISON</property>
@@ -8878,6 +8901,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_MASTER">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_MI_GO_HYPNO</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SUMMON_WATER_CREATURE</spell>
+            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
         </spells>
 
         <properties>
@@ -9178,7 +9202,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <spells>
             <spell skill="SPELLSKILL_BASIC">SPELL_FORCE_BOLT</spell>
         </spells>
-        
+
         <properties>
             <property>PROP_OUTER_BEING</property>
             <property>PROP_RECLOAKS</property>
@@ -9229,7 +9253,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <native_room>ROOM_POOL</native_room>
         </spawning>
     </monster>
-    
+
     <!--************************************************************-->
     <!-- MON_KHAGA -->
     <!--************************************************************-->
@@ -9289,7 +9313,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <spells>
             <spell skill="SPELLSKILL_MASTER">SPELL_FORCE_BOLT</spell>
         </spells>
-        
+
         <properties>
             <property>PROP_OUTER_BEING</property>
             <property>PROP_RECLOAKS</property>
@@ -10098,13 +10122,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </attacks>
 
         <spells>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_AURA_OF_DECAY</spell>
-            <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
+            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="25">SPELL_BLIND</spell>
+            <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_CURSE</spell>
+            <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_POISON</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_DARKBOLT</spell>
-            <spell skill="SPELLSKILL_MASTER" percent_chance="75">SPELL_ENFEEBLE</spell>
-            <spell skill="SPELLSKILL_MASTER" percent_chance="75">SPELL_TERRIFY</spell>
+            <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_ENFEEBLE</spell>
+            <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_TERRIFY</spell>
         </spells>
 
         <properties>
@@ -10202,7 +10229,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <items>
             <item_set percent_chance="25">ITEMSET_FLUCTUATING_MATERIAL</item_set>
         </items>
-        
+
         <attacks>
         </attacks>
 
@@ -10316,6 +10343,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <spell skill="SPELLSKILL_MASTER">SPELL_HASTE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_AZA_GAZE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_BLIND</spell>
+            <spell skill="SPELLSKILL_MASTER">SPELL_POISON</spell>
+            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
         </spells>
 
         <properties>
