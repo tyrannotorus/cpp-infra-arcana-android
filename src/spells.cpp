@@ -6068,14 +6068,21 @@ std::vector<actor::Actor*> SpellHealOthers::find_possible_actors_to_heal(
         std::end(allies),
         std::back_inserter(actors_to_heal),
         [caster, blocks_los](const actor::Actor* const actor) {
-            const bool can_see = can_mon_see_actor(*caster, *actor, blocks_los);
+            if (!actor::is_alive(*actor)) {
+                return false;
+            }
 
-            const int hp = actor->m_hp;
-            const int max_hp = actor::max_hp(*actor);
+            if (!can_mon_see_actor(*caster, *actor, blocks_los)) {
+                return false;
+            }
 
-            const bool is_healing_needed = (hp < ((max_hp * 3) / 4));
+            const bool is_healing_needed = (actor->m_hp < ((actor::max_hp(*actor) * 3) / 4));
 
-            return can_see && is_healing_needed;
+            if (!is_healing_needed) {
+                return false;
+            }
+
+            return true;
         });
 
     return actors_to_heal;
