@@ -1514,15 +1514,10 @@ void handle(const GameCmd cmd)
         int default_idx = 0;
 
         for (size_t i = 0; i < mon_ids.size(); ++i) {
-            msg +=
-                "\n" +
-                std::to_string(i) +
-                "    " +
-                mon_ids[i];
+            msg += "\n" + std::to_string(i + 1) + "    " + mon_ids[i];
 
             if (mon_ids[i] == "MON_ZOMBIE") {
-                // Use this as default value for the query.
-                default_idx = (int)i;
+                default_idx = (int)i + 1;
             }
         }
 
@@ -1532,13 +1527,13 @@ void handle(const GameCmd cmd)
 
         query::QueryNumberConfig query_config;
 
-        query_config.allowed_range = {1, (int)actor::g_data.size() - 1};
+        query_config.allowed_range = {1, (int)actor::g_data.size()};
         query_config.default_value = default_idx;
         query_config.cancel_returns_default = false;
 
-        const int idx_to_spawn = query::number(query_config, query_str);
+        const int selected_idx = query::number(query_config, query_str);
 
-        if (idx_to_spawn == -1) {
+        if (selected_idx == -1) {
             return;
         }
 
@@ -1551,16 +1546,13 @@ void handle(const GameCmd cmd)
         query_config.default_value = 1;
         query_config.cancel_returns_default = false;
 
-        const int nr_to_spawn =
-            query::number(
-                query_config,
-                query_str);
+        const int nr_to_spawn = query::number(query_config, query_str);
 
         if (nr_to_spawn == -1) {
             return;
         }
 
-        const std::string mon_id = mon_ids[idx_to_spawn];
+        const std::string mon_id = mon_ids[selected_idx - 1];
 
         actor::MonSpawnResult spawned =
             actor::spawn(

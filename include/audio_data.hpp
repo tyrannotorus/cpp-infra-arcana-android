@@ -30,6 +30,7 @@ enum class SfxId
     boss_voice1,
     boss_voice2,
     cabinet_open,
+    cancellation,
     chains,
     crystal_key_disable,
     curse_spell,

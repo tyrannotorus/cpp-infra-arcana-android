@@ -1152,7 +1152,7 @@ enum class CancelledPropIncludeInDescr
     yes,
 };
 
-enum class CancelledPropAllowCancelPermanent
+enum class CancelledPropAllowPermanent
 {
     no,
     yes,
@@ -1163,11 +1163,10 @@ struct CancelledPropData
     prop::Id id;
 
     // Include it in the lits of cancelled effects?
-    CancelledPropIncludeInDescr include_in_descr {
-        CancelledPropIncludeInDescr::yes};
+    CancelledPropIncludeInDescr include_in_descr {CancelledPropIncludeInDescr::yes};
 
-    CancelledPropAllowCancelPermanent allow_cancel_permanent_effect {
-        CancelledPropAllowCancelPermanent::no};
+    // Allow cancel permanent effects?
+    CancelledPropAllowPermanent allow_cancel_permanent_effect {CancelledPropAllowPermanent::no};
 };
 
 class SpellCancellation : public Spell

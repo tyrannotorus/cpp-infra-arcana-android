@@ -3973,9 +3973,7 @@ std::vector<CancelledPropData> SpellCancellation::negative_effect_types_cancelle
 std::vector<CancelledPropData> SpellCancellation::positive_effect_types_cancelled() const
 {
     return {
-        {prop::Id::r_spell,
-         CancelledPropIncludeInDescr::no,
-         CancelledPropAllowCancelPermanent::yes},
+        {prop::Id::r_spell, CancelledPropIncludeInDescr::no, CancelledPropAllowPermanent::yes},
         {prop::Id::r_phys, CancelledPropIncludeInDescr::no},
         {prop::Id::r_fire, CancelledPropIncludeInDescr::no},
         {prop::Id::r_poison, CancelledPropIncludeInDescr::no},
@@ -4004,36 +4002,45 @@ void SpellCancellation::run_effect(
     PlayerAwareOfCast player_aware) const
 {
     (void)seen_targets;
-    (void)player_aware;
 
     // TODO: What does it look like when casting from an unknown manuscript with nothing to
     // cancel and no vulnerable creatures?
 
     const int dist = max_dist(skill);
 
-    std::vector<actor::Actor*> affected_actors {caster};
+    std::vector<actor::Actor*> reached_actors {caster};
 
     for (actor::Actor* const actor : game_time::g_actors) {
-        if ((actor != caster) &&
+        const bool include_actor =
+            (actor != caster) &&
             actor::is_alive(*actor) &&
-            (king_dist(caster->m_pos, actor->m_pos) <= dist)) {
-            affected_actors.push_back(actor);
+            (king_dist(caster->m_pos, actor->m_pos) <= dist);
+
+        if (include_actor) {
+            reached_actors.push_back(actor);
         }
     }
 
-    for (actor::Actor* const actor : affected_actors) {
+    if (player_aware == PlayerAwareOfCast::yes) {
+        msg_log::add("A negating force sweeps the area.");
+
+        audio::play(audio::SfxId::cancellation);
+
+        draw_blast_at_seen_actors({reached_actors}, colors::light_white());
+    }
+
+    for (actor::Actor* const actor : reached_actors) {
+        if (!actor::is_alive(*map::g_player)) {
+            break;
+        }
+
+        // Effects ending or creatures being damaged could potentially kill other creatures.
         if (!actor::is_alive(*actor)) {
             continue;
         }
 
-        if (king_dist(caster->m_pos, actor->m_pos) > dist) {
-            continue;
-        }
-
-        run_effect_on_actor(*actor, *caster);
-
-        if (!actor::is_alive(*map::g_player)) {
-            break;
+        if (actor::is_alive(*actor)) {
+            run_effect_on_actor(*actor, *caster);
         }
     }
 }
@@ -4067,7 +4074,7 @@ void SpellCancellation::cancel_negative_effects(actor::Actor& actor) const
     for (const CancelledPropData& data : negative_effect_types_cancelled()) {
         TRACE << "Ending '" << prop::g_data[(size_t)data.id].name << "'\n";
 
-        if (data.allow_cancel_permanent_effect == CancelledPropAllowCancelPermanent::yes) {
+        if (data.allow_cancel_permanent_effect == CancelledPropAllowPermanent::yes) {
             actor.m_properties.end_prop(data.id);
         }
         else {
@@ -4089,7 +4096,7 @@ void SpellCancellation::cancel_positive_effects(actor::Actor& actor) const
 
         bool did_end = false;
 
-        if (data.allow_cancel_permanent_effect == CancelledPropAllowCancelPermanent::yes) {
+        if (data.allow_cancel_permanent_effect == CancelledPropAllowPermanent::yes) {
             did_end = actor.m_properties.end_prop(data.id);
         }
         else {
@@ -4097,9 +4104,9 @@ void SpellCancellation::cancel_positive_effects(actor::Actor& actor) const
         }
 
         if (did_end) {
-            // The spell "pierces through" spell shield, but a player with the
-            // absorption trait shall still receive spirit points (this is also
-            // consistent with the absorption trait description).
+            // The spell "pierces through" spell shield, but a player with the absorption trait
+            // shall still receive spirit points (this is also consistent with the absorption trait
+            // description).
             if (data.id == prop::Id::r_spell &&
                 actor::is_player(&actor) &&
                 player_bon::has_trait(TraitId::absorption)) {
@@ -4200,48 +4207,50 @@ bool SpellCancellation::allow_mon_cast_now(
     const std::vector<actor::Actor*>& seen_targets,
     SpellSkill skill) const
 {
+    (void)seen_targets;
+
+    // Player-hostile creatures (normal case) can cast the spell if either:
+    // * They can cancel a negative effect on themselves, OR
+    // * They can cancel a positive effect on the player.
+    //
+    // Player-friendly creatures can only cast the spell if they can cancel a negative effect on
+    // themselves.
+    //
+
     const std::vector<CancelledPropData> negative_cancelled = negative_effect_types_cancelled();
 
-    std::vector<prop::Id> negative_ids;
-
-    negative_ids.reserve(negative_cancelled.size());
-
-    std::transform(
+    const bool has_negative = std::any_of(
         std::begin(negative_cancelled),
         std::end(negative_cancelled),
-        std::back_inserter(negative_ids),
-        [](const CancelledPropData& cancelled_data) {
-            return cancelled_data.id;
-        });
+        [&](const CancelledPropData& d) { return mon.m_properties.has(d.id); });
 
-    const bool can_cancel_negative = mon.m_properties.has_any(negative_ids);
-
-    if (can_cancel_negative) {
+    if (has_negative) {
         return true;
     }
 
-    const std::vector<CancelledPropData> positive_cancelled = positive_effect_types_cancelled();
-    std::vector<prop::Id> positive_ids;
-    positive_ids.reserve(positive_cancelled.size());
+    // Cancelling negative effect on self not possible. Check if player-hostile monster can cancel
+    // an effect on the player.
 
-    std::transform(
+    if (actor::is_in_same_group(&mon, map::g_player) ||
+        !actor::is_aware_of_player(mon) ||
+        (king_dist(mon.m_pos, map::g_player->m_pos) > max_dist(skill))) {
+        return false;
+    }
+
+    const std::vector<CancelledPropData> positive_cancelled = positive_effect_types_cancelled();
+
+    for (const CancelledPropData& d : positive_cancelled) {
+        if (map::g_player->m_properties.has(d.id)) {
+            return true;
+        }
+    }
+
+    const bool has_positive = std::any_of(
         std::begin(positive_cancelled),
         std::end(positive_cancelled),
-        std::back_inserter(positive_ids),
-        [](const CancelledPropData& cancelled_data) {
-            return cancelled_data.id;
-        });
+        [](const CancelledPropData& d) { return map::g_player->m_properties.has(d.id); });
 
-    const int max_d = max_dist(skill);
-
-    return std::any_of(
-        std::begin(seen_targets),
-        std::end(seen_targets),
-        [&](const actor::Actor* actor) {
-            return (
-                king_dist(mon.m_pos, actor->m_pos) <= max_d &&
-                actor->m_properties.has_any(positive_ids));
-        });
+    return has_positive;
 }
 
 // -----------------------------------------------------------------------------

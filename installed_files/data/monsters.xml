@@ -1780,7 +1780,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <smell_message></smell_message>
             <aware_message_seen></aware_message_seen>
             <aware_message_hidden></aware_message_hidden>
-            <spell_message_sound>fidgets madly.</spell_message_sound>
+            <spell_message_sound>chirps hideously.</spell_message_sound>
             <spell_message_visual>fidgets madly.</spell_message_visual>
         </text>
 
@@ -2024,7 +2024,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <item_set>ITEMSET_PRIEST_DAGGER</item_set>
             <item_set min="1" max="2" percent_chance="75">ITEMSET_MINOR_TREASURE</item_set>
         </items>
- 
+
         <spells>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_DARKBOLT</spell>
@@ -2239,11 +2239,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </items>
 
         <spells>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_HEAL</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_DARKBOLT</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_KNOCKBACK</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SPELL_SHIELD</spell>
-            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="15">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_ENFEEBLE</spell>
@@ -5751,6 +5751,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </attacks>
 
         <spells>
+            <spell skill="SPELLSKILL_BASIC">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HASTE</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL_OTHERS</spell>
@@ -5853,6 +5854,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </attacks>
 
         <spells>
+            <spell skill="SPELLSKILL_BASIC">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HASTE</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_HEAL_OTHERS</spell>
             <spell skill="SPELLSKILL_BASIC">SPELL_PREMONITION</spell>
@@ -6202,8 +6204,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <smell_message></smell_message>
             <aware_message_seen></aware_message_seen>
             <aware_message_hidden>I hear the flapping of great wings.</aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
+            <spell_message_sound>emits a bone-chilling screech.</spell_message_sound>
+            <spell_message_visual>raises its wings like a shroud.</spell_message_visual>
         </text>
 
         <graphics>
@@ -6241,6 +6243,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
                 <damage>11</damage>
             </attack>
         </attacks>
+
+        <spells>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
+        </spells>
 
         <properties>
             <property>PROP_R_FEAR</property>
@@ -6396,8 +6402,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <smell_message></smell_message>
             <aware_message_seen></aware_message_seen>
             <aware_message_hidden></aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
+            <spell_message_sound>emits a discordant hum.</spell_message_sound>
+            <spell_message_visual>distorts the air around it.</spell_message_visual>
             <death_message>is destroyed.</death_message>
         </text>
 
@@ -6433,6 +6439,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
         <spells>
             <spell skill="SPELLSKILL_BASIC">SPELL_SUMMON_TENTACLES</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
         </spells>
 
         <properties>
@@ -8478,7 +8485,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         <spells>
             <spell skill="SPELLSKILL_BASIC" percent_chance="5">SPELL_POISON</spell>
         </spells>
-        
+
         <properties>
             <property>PROP_REGENERATING</property>
             <property>PROP_R_POISON</property>
@@ -8898,10 +8905,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </attacks>
 
         <spells>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_MI_GO_HYPNO</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SUMMON_WATER_CREATURE</spell>
-            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
         </spells>
 
         <properties>
@@ -10123,9 +10130,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
         <spells>
             <spell skill="SPELLSKILL_EXPERT">SPELL_BURN</spell>
+            <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SPELL_SHIELD</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_AURA_OF_DECAY</spell>
-            <spell skill="SPELLSKILL_MASTER">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="25">SPELL_BLIND</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_CURSE</spell>
             <spell skill="SPELLSKILL_MASTER" percent_chance="50">SPELL_POISON</spell>

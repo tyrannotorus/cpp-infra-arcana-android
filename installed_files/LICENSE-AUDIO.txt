@@ -396,6 +396,13 @@ Original title:      wood creaks heavy deep old armoir wardrobe closet door open
 License:             CC0 1.0 Universal (CC0 1.0)
 Changes made:        Clip
 
+File:                sfx_cancellation.ogg
+Source:              https://freesound.org/people/mikiko850/sounds/849378/
+Author:              mikiko850 (username on freesound.org)
+Original title:      High Pitch Magic Spells and Shimmers
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Cut most of the sound, various effects
+
 File:                sfx_boss_voice1.ogg
 Source:              Created for Infra Arcana
 Author:              Martin Törnqvist
