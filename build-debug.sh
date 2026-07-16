@@ -12,6 +12,11 @@ cd ${script_dir}
 # on cmake >= 3.20, then this is set up in CMakeLists.txt instead).
 export_compile_commands_opt=""
 
-cmake -B build ${export_compile_commands_opt} -DIA_DEBUG_SANITIZE=0 $*
+cmake \
+    -B build \
+    ${export_compile_commands_opt} \
+    -DIA_DEBUG_SANITIZE=0 \
+    -DIA_EXTRA_COMPILE_FLAGS="-Werror" \
+    $*
 
 cmake --build build --target ia-debug -- -j$(nproc)

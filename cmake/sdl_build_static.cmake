@@ -37,17 +37,17 @@ add_subdirectory(${SDL_IMAGE_PATH})
 add_subdirectory(${SDL_MIXER_PATH})
 
 set(SDL_LIBRARIES
-        SDL2::SDL2-static
-        SDL2_image::SDL2_image-static
-        SDL2_mixer::SDL2_mixer-static
-        )
+    SDL2::SDL2-static
+    SDL2_image::SDL2_image-static
+    SDL2_mixer::SDL2_mixer-static
+)
 
 target_link_libraries(ia        ${SDL_LIBRARIES})
 target_link_libraries(ia-debug  ${SDL_LIBRARIES})
 
 target_include_directories(
-        ia-test
-        PUBLIC
-        ${SDL_PATH}/include
-        ${SDL_IMAGE_PATH}/include
-        ${SDL_MIXER_PATH}/include)
+    ia-test
+    PUBLIC
+    ${SDL_PATH}/include
+    ${SDL_IMAGE_PATH}/include
+    ${SDL_MIXER_PATH}/include)
