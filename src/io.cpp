@@ -297,53 +297,38 @@ static SDL_Renderer* create_renderer()
         break;
     }
 
-    SDL_Renderer* const renderer =
-        SDL_CreateRenderer(io::g_sdl_window, -1, flags);
+    SDL_Renderer* const renderer = SDL_CreateRenderer(io::g_sdl_window, -1, flags);
 
     if (!renderer) {
-        TRACE_ERROR_RELEASE
-            << "Failed to create SDL renderer: "
-            << SDL_GetError()
-            << "\n";
-
+        TRACE_ERROR_RELEASE << "Failed to create SDL renderer: " << SDL_GetError() << "\n";
         PANIC;
     }
 
     SDL_RendererInfo info;
 
     if (SDL_GetRendererInfo(renderer, &info) != 0) {
-        TRACE_ERROR_RELEASE
-            << "Could not get RendererInfo: "
-            << SDL_GetError()
-            << "\n";
-
+        TRACE_ERROR_RELEASE << "Could not get RendererInfo: " << SDL_GetError() << "\n";
         PANIC;
     }
 
-    TRACE
-        << "Created SDL Renderer with name: '" << info.name << "'"
-        << "\n";
+    TRACE << "Created SDL Renderer with name: '" << info.name << "'" << "\n";
 
     std::string flags_str;
 
     if (info.flags & SDL_RENDERER_SOFTWARE) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_SOFTWARE");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_SOFTWARE");
     }
 
     if (info.flags & SDL_RENDERER_ACCELERATED) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_ACCELERATED");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_ACCELERATED");
     }
 
     if (info.flags & SDL_RENDERER_PRESENTVSYNC) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_PRESENTVSYNC");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_PRESENTVSYNC");
     }
 
     if (info.flags & SDL_RENDERER_TARGETTEXTURE) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_TARGETTEXTURE");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_TARGETTEXTURE");
     }
 
     TRACE << "Flags: [" + flags_str + "]" << "\n";
@@ -662,17 +647,11 @@ void draw_character_at_px(
 
     // Set up the texture clip rectangle, before calculating scaling
     // NOTE: We expect one pixel separator between each glyph.
-    auto char_px_pos = gfx::character_pos(character);
+    int char_px_x_pos = gfx::character_x_pos(character);
 
-    char_px_pos.x *= (gui_cell_px_dims.x + 1);
-    char_px_pos.y *= (gui_cell_px_dims.y);
+    char_px_x_pos *= (gui_cell_px_dims.x + 1);
 
-    SDL_Rect clip_rect;
-
-    clip_rect.x = char_px_pos.x;
-    clip_rect.y = char_px_pos.y;
-    clip_rect.w = gui_cell_px_dims.x;
-    clip_rect.h = gui_cell_px_dims.y;
+    const SDL_Rect src {char_px_x_pos, 0, gui_cell_px_dims.x, gui_cell_px_dims.y};
 
     // * Now apply offset and scaling *
 
@@ -685,12 +664,7 @@ void draw_character_at_px(
     // Apply rendering offsets (to center the graphics in the window)
     px_pos = px_pos.with_offsets(g_rendering_px_offset);
 
-    SDL_Rect render_rect;
-
-    render_rect.x = px_pos.x;
-    render_rect.y = px_pos.y;
-    render_rect.w = gui_cell_px_dims.x;
-    render_rect.h = gui_cell_px_dims.y;
+    const SDL_Rect dst {px_pos.x, px_pos.y, gui_cell_px_dims.x, gui_cell_px_dims.y};
 
     SDL_Texture* texture = nullptr;
 
@@ -704,30 +678,18 @@ void draw_character_at_px(
         texture = g_font_texture_with_contours;
     }
 
-    const Color color_adapted = color.with_brightness(config::brightness_pct());
+    const Color new_color = color.with_brightness(config::brightness_pct());
 
-    SDL_SetTextureColorMod(
-        texture,
-        color_adapted.r(),
-        color_adapted.g(),
-        color_adapted.b());
+    SDL_SetTextureColorMod(texture, new_color.r(), new_color.g(), new_color.b());
 
-    SDL_RenderCopy(g_sdl_renderer, texture, &clip_rect, &render_rect);
+    SDL_RenderCopy(g_sdl_renderer, texture, &src, &dst);
 }
 
 void draw_character(const CharacterDrawObj& obj)
 {
-    const auto px_pos = gui_to_px_coords(obj.panel, obj.pos);
+    const P px_pos = gui_to_px_coords(obj.panel, obj.pos);
 
-    const auto sdl_color = obj.color.sdl_color();
-    const auto sdl_color_bg = obj.bg_color.sdl_color();
-
-    draw_character_at_px(
-        obj.character,
-        px_pos,
-        sdl_color,
-        obj.draw_bg,
-        sdl_color_bg);
+    draw_character_at_px(obj.character, px_pos, obj.color, obj.draw_bg, obj.bg_color);
 }
 
 void draw_tile(const TileDrawObj& obj)
@@ -755,12 +717,7 @@ void draw_tile(const TileDrawObj& obj)
     // Apply rendering offsets (to center the graphics in the window)
     px_pos = px_pos.with_offsets(g_rendering_px_offset);
 
-    SDL_Rect render_rect;
-
-    render_rect.x = px_pos.x;
-    render_rect.y = px_pos.y;
-    render_rect.w = map_cell_px_dims.x;
-    render_rect.h = map_cell_px_dims.y;
+    const SDL_Rect dst {px_pos.x, px_pos.y, map_cell_px_dims.x, map_cell_px_dims.y};
 
     SDL_Texture* texture = nullptr;
 
@@ -778,7 +735,7 @@ void draw_tile(const TileDrawObj& obj)
 
     SDL_SetTextureColorMod(texture, color.r(), color.g(), color.b());
 
-    SDL_RenderCopy(g_sdl_renderer, texture, nullptr, &render_rect);
+    SDL_RenderCopy(g_sdl_renderer, texture, nullptr, &dst);
 }
 
 void cover_panel(const Panel panel, const Color& color)

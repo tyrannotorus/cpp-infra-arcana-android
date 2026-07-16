@@ -240,19 +240,19 @@ bool step_flash_animations()
 
     s_last_flash_animation_step_ms = current_time_ms;
 
-    bool should_redraw = false;
+    bool did_step = false;
 
     for (FlashData& flash : s_flashes) {
-        should_redraw = true;
-
         flash.alpha_pct -= flash.alpha_pct_decr_step;
 
         update_flash_with_actor(flash);
+
+        did_step = true;
     }
 
     erase_finished_flashes();
 
-    return should_redraw;
+    return did_step;
 }
 
 void draw_flash_animations()

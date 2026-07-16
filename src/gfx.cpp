@@ -524,9 +524,9 @@ static const std::unordered_map<gfx::TileId, std::string> s_tile_id_to_filename_
 // -----------------------------------------------------------------------------
 namespace gfx
 {
-P character_pos(const char character)
+int character_x_pos(const char character)
 {
-    return {character - ' ', 0};
+    return character - ' ';
 }
 
 TileId str_to_tile_id(const std::string& str)
