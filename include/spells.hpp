@@ -696,8 +696,6 @@ class GnawingTorrent : public BoltImpl
 public:
     GnawingTorrent() = default;
 
-    SpellShock shock_type() const override;
-
     Range damage(SpellSkill skill) const override;
 
     void on_hit(

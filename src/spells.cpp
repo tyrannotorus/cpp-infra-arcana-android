@@ -2087,11 +2087,6 @@ int GnawingTorrent::base_max_cost(
     return 4;
 }
 
-SpellShock GnawingTorrent::shock_type() const
-{
-    return SpellShock::disturbing;
-}
-
 Range GnawingTorrent::damage(const SpellSkill skill) const
 {
     if (skill == SpellSkill::transcendent) {
@@ -4909,7 +4904,7 @@ int SpellHaste::base_max_cost(
     (void)skill;
     (void)caster;
 
-    return 5;
+    return 7;
 }
 
 void SpellHaste::run_effect(
@@ -5416,7 +5411,7 @@ SpellDomain SpellExpulsion::domain() const
 
 SpellShock SpellExpulsion::shock_type() const
 {
-    return SpellShock::disturbing;
+    return SpellShock::mild;
 }
 
 bool SpellExpulsion::is_noisy(const SpellSkill skill) const
@@ -5866,7 +5861,7 @@ int SpellPoison::base_max_cost(
     (void)skill;
     (void)caster;
 
-    return 6;
+    return 5;
 }
 
 std::string SpellPoison::name() const
@@ -6606,7 +6601,7 @@ SpellDomain SpellTerrify::domain() const
 
 SpellShock SpellTerrify::shock_type() const
 {
-    return SpellShock::disturbing;
+    return SpellShock::mild;
 }
 
 bool SpellTerrify::is_noisy(const SpellSkill skill) const
@@ -6935,7 +6930,7 @@ SpellDomain SpellBlind::domain() const
 
 SpellShock SpellBlind::shock_type() const
 {
-    return SpellShock::disturbing;
+    return SpellShock::mild;
 }
 
 std::vector<std::string> SpellBlind::descr_specific(const SpellSkill skill) const
