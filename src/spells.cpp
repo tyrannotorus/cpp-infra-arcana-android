@@ -6844,11 +6844,6 @@ void SpellBlind::run_effect(
             seen_targets_not_blind_resistant);
 
     if (!target) {
-        // TODO: Consider this if spell reflection is updated to work differently.
-
-        // NOTE: This is a legitimate case (e.g. player with spell reflection redirects the
-        // spell to a monster with blind resistance).
-
         return;
     }
 
