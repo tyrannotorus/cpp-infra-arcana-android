@@ -1138,15 +1138,13 @@ void Apply::update()
 {
     io::InputData input = io::read_input();
 
-    const MenuAction action =
-        m_browser.read(input, MenuInputMode::scrolling_and_letters);
+    const MenuAction action = m_browser.read(input, MenuInputMode::scrolling_and_letters);
 
     switch (action) {
     case MenuAction::selected: {
         if (!m_filtered_backpack_indexes.empty()) {
             // TODO: Update this if "applying" from slots should be supported.
-            const size_t backpack_idx =
-                m_filtered_backpack_indexes[m_browser.y()].relative_idx;
+            const size_t backpack_idx = m_filtered_backpack_indexes[m_browser.y()].relative_idx;
 
             // Exit screen
             states::pop();

@@ -69,9 +69,7 @@ protected:
 
     // void draw_item_symbol(const item::Item& item, const P& p) const;
 
-    void set_viewed_item(
-        const item::Item* item,
-        ItemNameAttackInfo attack_info);
+    void set_viewed_item(const item::Item* item, ItemNameAttackInfo attack_info);
 
     void draw_item_descr() const;
 
@@ -91,9 +89,7 @@ public:
     BrowseInv() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
     void disable_allow_inventory_actions()
@@ -103,11 +99,8 @@ public:
 
 private:
     void on_selected() const;
-
     void on_inventory_slot_selected(InvSlot& slot) const;
-
     void on_inventory_slot_with_item_selected(InvSlot& slot) const;
-
     void on_backpack_item_selected(size_t backpack_idx) const;
 
     bool m_allow_inv_action {true};
@@ -119,13 +112,11 @@ public:
     Apply() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:
-    void reserve_key_for_item_id(const item::Id id, const char key);
+    void reserve_key_for_item_id(item::Id id, char key);
 
     std::vector<FilteredInvEntry> m_filtered_backpack_indexes {};
 };
@@ -136,9 +127,7 @@ public:
     Drop() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:
@@ -154,9 +143,7 @@ public:
     {}
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:
@@ -171,9 +158,7 @@ public:
     SelectThrow() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:
@@ -189,9 +174,7 @@ public:
         m_item_types_allowed(std::move(item_types_allowed)) {}
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:

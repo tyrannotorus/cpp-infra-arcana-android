@@ -58,16 +58,10 @@ static void draw_descr_box(const std::vector<ColoredString>& lines)
 
     for (const ColoredString& line : lines) {
         const std::vector<std::string> formatted =
-            text_format::split(
-                line.str,
-                panels::w(Panel::inventory_descr));
+            text_format::split(line.str, panels::w(Panel::inventory_descr));
 
         for (const std::string& formatted_line : formatted) {
-            io::draw_text(
-                formatted_line,
-                Panel::inventory_descr,
-                pos,
-                line.color);
+            io::draw_text(formatted_line, Panel::inventory_descr, pos, line.color);
 
             ++pos.y;
         }
@@ -155,8 +149,7 @@ static void try_cast(Spell* const spell)
     msg_log::add("I cast " + spell->name() + "!");
 
     if (actor::is_alive(*map::g_player)) {
-        const std::vector<actor::Actor*> seen_foes =
-            actor::seen_foes(*map::g_player);
+        const std::vector<actor::Actor*> seen_foes = actor::seen_foes(*map::g_player);
 
         spell->cast(
             map::g_player,
@@ -194,23 +187,13 @@ static void draw_spell_menu_line(
     x = (int)key_str.size() + 1;
 
     if (s_is_forgotten[(size_t)spell->id()]) {
-        color =
-            is_marked
-            ? colors::light_magenta()
-            : colors::magenta().shaded(20);
+        color = is_marked ? colors::light_magenta() : colors::magenta().shaded(20);
     }
     else {
-        color =
-            is_marked
-            ? colors::menu_highlight()
-            : colors::menu_dark();
+        color = is_marked ? colors::menu_highlight() : colors::menu_dark();
     }
 
-    io::draw_text(
-        name,
-        Panel::inventory_menu,
-        {x, y},
-        color);
+    io::draw_text(name, Panel::inventory_menu, {x, y}, color);
 
     std::string fill_str;
 
@@ -270,21 +253,10 @@ static void draw_spell_menu_line(
         x += (int)str.size();
 
         switch (skill) {
-        case SpellSkill::basic:
-            str = "I";
-            break;
-
-        case SpellSkill::expert:
-            str = "II";
-            break;
-
-        case SpellSkill::master:
-            str = "III";
-            break;
-
-        case SpellSkill::transcendent:
-            str = "IV";
-            break;
+        case SpellSkill::basic:        str = "I"; break;
+        case SpellSkill::expert:       str = "II"; break;
+        case SpellSkill::master:       str = "III"; break;
+        case SpellSkill::transcendent: str = "IV"; break;
         }
 
         io::draw_text(
@@ -321,8 +293,7 @@ static void draw_spell_descr(const Spell* const spell)
 {
     const SpellSkill skill = player_spells::spell_skill(spell->id());
 
-    const std::vector<std::string> descr =
-        spell->descr(skill, SpellSrc::learned);
+    const std::vector<std::string> descr = spell->descr(skill, SpellSrc::learned);
 
     std::vector<ColoredString> lines;
 
@@ -647,7 +618,9 @@ void BrowseSpell::on_start()
         return;
     }
 
-    m_browser.reset((int)s_learned_spells.size());
+    m_browser.reset(
+        (int)s_learned_spells.size(),
+        panels::h(Panel::inventory_menu));
 
     m_browser.set_selection_audio_enabled(false);
 }
@@ -655,8 +628,6 @@ void BrowseSpell::on_start()
 void BrowseSpell::draw()
 {
     draw_box(panels::area(Panel::screen));
-
-    const int nr_spells = (int)s_learned_spells.size();
 
     io::draw_text_center(
         " Known spells ",
@@ -670,16 +641,18 @@ void BrowseSpell::draw()
         {panels::center_x(Panel::screen), panels::y1(Panel::screen)},
         colors::title());
 
+    const Range idx_range_shown = m_browser.range_shown();
+
     int y = 0;
 
-    for (int i = 0; i < nr_spells; ++i) {
-        Spell* const spell = s_learned_spells[i];
+    for (int i = idx_range_shown.min; i <= idx_range_shown.max; ++i) {
+        const char key = m_browser.menu_keys()[y];
 
-        const char menu_key = m_browser.menu_keys()[i];
+        Spell* const spell = s_learned_spells[i];
 
         const bool is_marked = m_browser.is_at_idx(i);
 
-        draw_spell_menu_line(spell, y, menu_key, is_marked);
+        draw_spell_menu_line(spell, y, key, is_marked);
 
         if (is_marked) {
             draw_spell_descr(spell);
@@ -687,16 +660,30 @@ void BrowseSpell::draw()
 
         ++y;
     }
+
+    // Draw "more" labels
+    if (!m_browser.is_on_top_page()) {
+        io::draw_text(
+            common_text::g_next_page_up_hint,
+            Panel::inventory_menu,
+            {0, -1},
+            colors::light_white());
+    }
+
+    if (!m_browser.is_on_btm_page()) {
+        io::draw_text(
+            common_text::g_next_page_down_hint,
+            Panel::inventory_menu,
+            {0, panels::h(Panel::inventory_menu)},
+            colors::light_white());
+    }
 }
 
 void BrowseSpell::update()
 {
     auto input = io::read_input();
 
-    const MenuAction action =
-        m_browser.read(
-            input,
-            MenuInputMode::scrolling_and_letters);
+    const MenuAction action = m_browser.read(input, MenuInputMode::scrolling_and_letters);
 
     switch (action) {
     case MenuAction::selected: {

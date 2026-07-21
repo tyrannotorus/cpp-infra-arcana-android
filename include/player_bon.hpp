@@ -7,6 +7,8 @@
 #ifndef PLAYER_BON_HPP
 #define PLAYER_BON_HPP
 
+#include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -139,11 +141,18 @@ struct UnpickedTraitsData
     std::vector<TraitId> traits_prereqs_not_met;
 };
 
+struct SpecialReq
+{
+    std::function<bool()> req;
+    std::string descr;
+};
+
 struct TraitPrereqData
 {
     Bg bg;
     int clvl {0};
     std::vector<TraitId> traits;
+    std::optional<SpecialReq> special {};
 };
 
 void init();

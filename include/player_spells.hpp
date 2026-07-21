@@ -46,11 +46,8 @@ public:
     BrowseSpell() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
-
     StateId id() const override;
 
     void disable_allow_cast()

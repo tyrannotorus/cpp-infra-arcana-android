@@ -642,7 +642,8 @@ void PickTraitState::draw()
 
     if ((prereq_data.bg != Bg::END) ||
         (prereq_data.clvl > 0) ||
-        !prereq_data.traits.empty()) {
+        !prereq_data.traits.empty() ||
+        prereq_data.special) {
         int x = 0;
 
         const std::string label = "Prerequisite(s):";
@@ -710,10 +711,10 @@ void PickTraitState::draw_trait_menu_item(
 
 void PickTraitState::draw_trait_prereq_info(
     const player_bon::TraitPrereqData& prereq_data,
-    int x,
+    const int x,
     const int y) const
 {
-    std::vector<ColoredString> prereq_titles;
+    std::vector<ColoredString> prereq_parts;
 
     const auto& clr_prereq_ok = colors::light_green();
     const auto& clr_prereq_not_ok = colors::light_red();
@@ -726,7 +727,7 @@ void PickTraitState::draw_trait_prereq_info(
 
         const std::string bg_title = player_bon::bg_title(prereq_data.bg);
 
-        prereq_titles.emplace_back(bg_title, color);
+        prereq_parts.emplace_back(bg_title, color);
     }
 
     if (prereq_data.clvl > 0) {
@@ -738,7 +739,7 @@ void PickTraitState::draw_trait_prereq_info(
             "Character level " +
             std::to_string(prereq_data.clvl);
 
-        prereq_titles.emplace_back(clvl_prereq_str, color);
+        prereq_parts.emplace_back(clvl_prereq_str, color);
     }
 
     for (const auto prereq_trait : prereq_data.traits) {
@@ -748,36 +749,44 @@ void PickTraitState::draw_trait_prereq_info(
 
         const std::string trait_title = player_bon::trait_title(prereq_trait);
 
-        prereq_titles.emplace_back(trait_title, color);
+        prereq_parts.emplace_back(trait_title, color);
     }
 
-    const size_t nr_prereq_titles = prereq_titles.size();
+    if (prereq_data.special) {
+        const auto& color =
+            (prereq_data.special.value().req())
+            ? clr_prereq_ok
+            : clr_prereq_not_ok;
 
-    for (size_t prereq_idx = 0;
-         prereq_idx < nr_prereq_titles;
-         ++prereq_idx) {
-        const auto& prereq_title = prereq_titles[prereq_idx];
+        prereq_parts.emplace_back(prereq_data.special.value().descr, color);
+    }
 
-        io::draw_text(
-            prereq_title.str,
-            Panel::create_char_descr,
-            {x, y},
-            prereq_title.color);
+    Text text;
+    text.set_w(panels::w(Panel::create_char_descr) - x);
+    text.set_color(colors::text());
 
-        x += prereq_title.str.length();
+    const size_t nr_prereq_parts = prereq_parts.size();
 
-        if (prereq_idx < (nr_prereq_titles - 1)) {
-            io::draw_text(
-                ",",
-                Panel::create_char_descr,
-                {x, y},
-                colors::text());
+    for (size_t prereq_idx = 0; prereq_idx < nr_prereq_parts; ++prereq_idx) {
+        const ColoredString& prereq_part = prereq_parts[prereq_idx];
 
-            ++x;
+        const std::string color_name = colors::color_to_name(prereq_part.color);
+
+        // Change all spaces to non-breaking spaces - always keep all words of a prerequisite
+        // description on the same line.
+        const std::string prereq_str = text_format::replace_all(prereq_part.str, " ", "{_}");
+
+        const std::string color_fmt = "{" + color_name + "}";
+        const std::string color_reset = "{reset_color}";
+
+        text.append_str(color_fmt + prereq_str + color_reset);
+
+        if (prereq_idx < (nr_prereq_parts - 1)) {
+            text.append_str(", ");
         }
-
-        ++x;
     }
+
+    text.draw(Panel::create_char_descr, {x, y});
 }
 
 // -----------------------------------------------------------------------------

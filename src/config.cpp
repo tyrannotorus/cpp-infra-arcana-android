@@ -1039,7 +1039,7 @@ std::string InputModeOption::descr() const
     return (
         "Use any of the following input modes:"
         "\n\n{COLOR_LIGHT_WHITE}Default:{color_reset} "
-        "Numerical keypad or arrow keys"
+        "Numerical keypad or arrow keys."
         "\n\n{COLOR_LIGHT_WHITE}Vi-keys:{color_reset} "
         "hjkl for orthogonal movement and yubn for diagonal movement."
         "\n\n{COLOR_LIGHT_WHITE}Controller support:{color_reset} "

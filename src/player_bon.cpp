@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <functional>
 #include <iterator>
 #include <memory>
 
@@ -45,6 +44,7 @@ struct TraitData
     std::function<void()> on_picked {};
     std::function<void()> on_removed {};
     std::vector<TraitId> trait_prereqs {};
+    std::optional<player_bon::SpecialReq> special_prereq {};
     Bg bg_prereq {Bg::END};
     int clvl_prereq {0};
     std::vector<Bg> blocked_for_bgs {};
@@ -170,6 +170,23 @@ static void set_trait_data(TraitData& d)
     s_trait_data[(size_t)d.id] = d;
 
     d = {};
+}
+
+static bool knows_spell_with_domain(const SpellDomain domain)
+{
+    for (int i = 0; i < (int)SpellId::END; ++i) {
+        const auto spell_id = (SpellId)i;
+
+        if (player_spells::is_spell_learned(spell_id)) {
+            const std::unique_ptr<Spell> tmp_spell(spells::make(spell_id));
+
+            if (tmp_spell->domain() == domain) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 static void update_trait_data()
@@ -575,6 +592,9 @@ static void update_trait_data()
         "Channeling spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::channeling); },
+        "Know any channeling spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::channeling); };
     d.on_removed = []() { decr_spell_skills(SpellDomain::channeling); };
     set_trait_data(d);
@@ -600,6 +620,9 @@ static void update_trait_data()
         "Corruption spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::corruption); },
+        "Know any corruption spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::corruption); };
     d.on_removed = []() { decr_spell_skills(SpellDomain::corruption); };
     set_trait_data(d);
@@ -625,6 +648,9 @@ static void update_trait_data()
         "Illusion spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::illusion); },
+        "Know any illusion spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::illusion); };
     d.on_removed = []() { decr_spell_skills(SpellDomain::illusion); };
     set_trait_data(d);
@@ -650,6 +676,9 @@ static void update_trait_data()
         "Mind spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::mind); },
+        "Know any mind spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::mind); };
     d.on_removed = []() { decr_spell_skills(SpellDomain::mind); };
     set_trait_data(d);
@@ -676,6 +705,9 @@ static void update_trait_data()
         "Time spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::time); },
+        "Know any time spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::time); };
     d.on_removed = []() { decr_spell_skills(SpellDomain::time); };
     set_trait_data(d);
@@ -701,6 +733,9 @@ static void update_trait_data()
         "Warding spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::warding); },
+        "Know any warding spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::warding); };
     d.on_removed = []() { decr_spell_skills(SpellDomain::warding); };
     set_trait_data(d);
@@ -1353,6 +1388,7 @@ TraitPrereqData trait_prereqs(const TraitId trait, const Bg bg)
     result.clvl = d.clvl_prereq;
     result.traits = d.trait_prereqs;
     result.bg = d.bg_prereq;
+    result.special = d.special_prereq;
 
     // Remove traits which are blocked for this background (prerequisites are considered
     // fulfilled).
@@ -1487,16 +1523,16 @@ UnpickedTraitsData unpicked_traits(const Bg bg)
 
         const bool is_clvl_ok = game::clvl() >= prereq_data.clvl;
 
-        bool is_trait_prereqs_ok = true;
+        const bool is_trait_prereqs_ok = std::all_of(
+            std::begin(prereq_data.traits),
+            std::end(prereq_data.traits),
+            [](TraitId prereq_id) { return s_traits_picked[(size_t)prereq_id]; });
 
-        for (const TraitId& prereq : prereq_data.traits) {
-            if (!s_traits_picked[(size_t)prereq]) {
-                is_trait_prereqs_ok = false;
-                break;
-            }
-        }
+        const bool is_special_req_ok =
+            !prereq_data.special ||
+            prereq_data.special.value().req();
 
-        if (is_clvl_ok && is_trait_prereqs_ok) {
+        if (is_clvl_ok && is_trait_prereqs_ok && is_special_req_ok) {
             result.traits_can_be_picked.push_back(d.id);
         }
         else {
