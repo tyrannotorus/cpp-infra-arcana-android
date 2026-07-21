@@ -622,36 +622,22 @@ LightSize Lantern::light_size() const
     return m_is_activated ? LightSize::fov : LightSize::none;
 }
 
-ReflTalisman::ReflTalisman(ItemData* const item_data) :
+TalismanOfArcaneVoid::TalismanOfArcaneVoid(ItemData* const item_data) :
     Item(item_data)
 {
 }
 
-void ReflTalisman::on_pickup_hook()
-{
-    auto* prop = prop::make(prop::Id::spell_reflect);
-
-    prop->set_indefinite();
-
-    add_carrier_prop(prop, Verbose::no);
-}
-
-void ReflTalisman::on_removed_from_inv_hook()
-{
-    clear_carrier_props();
-}
-
-ResurrectTalisman::ResurrectTalisman(ItemData* const item_data) :
+TalismanOfResurrection::TalismanOfResurrection(ItemData* const item_data) :
     Item(item_data)
 {
 }
 
-TeleCtrlTalisman::TeleCtrlTalisman(ItemData* const item_data) :
+TalismanOfTeleportControl::TalismanOfTeleportControl(ItemData* const item_data) :
     Item(item_data)
 {
 }
 
-void TeleCtrlTalisman::on_pickup_hook()
+void TalismanOfTeleportControl::on_pickup_hook()
 {
     auto* prop = prop::make(prop::Id::tele_ctrl);
 
@@ -660,7 +646,7 @@ void TeleCtrlTalisman::on_pickup_hook()
     add_carrier_prop(prop, Verbose::no);
 }
 
-void TeleCtrlTalisman::on_removed_from_inv_hook()
+void TalismanOfTeleportControl::on_removed_from_inv_hook()
 {
     clear_carrier_props();
 }

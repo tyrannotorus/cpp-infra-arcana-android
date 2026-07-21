@@ -148,7 +148,6 @@ static const std::unordered_map<SpellDomain, ShockSrc> s_spell_domain_to_shock_t
 static const std::string s_spell_resist_msg_player = "I resist the spell!";
 // This assumes the message starts with "Monster Name":
 static const std::string s_spell_resist_msg_mon = "resists the spell!";
-static const std::string s_spell_reflect_msg = "The spell is reflected!";
 
 static const std::string s_not_alerting_mon_descr =
     "Casting this spell does not alert the victim to the caster's presence.";
@@ -856,11 +855,14 @@ static bool can_player_see_caster_and_any_target(
 
 static void give_player_sp_for_resist_with_absorption_trait()
 {
-    actor::restore_sp(
-        *map::g_player,
-        rnd::range(1, 6),
-        actor::AllowRestoreAboveMax::no,
-        Verbose::yes);
+    int sp = rnd::range(1, 6);
+
+    // Talisman of Arcane Void doubles the granted spirit points.
+    if (map::g_player->m_inv.has_item_in_backpack(item::Id::talisman_of_arcane_void)) {
+        sp *= 2;
+    }
+
+    actor::restore_sp(*map::g_player, sp, actor::AllowRestoreAboveMax::no, Verbose::yes);
 }
 
 // -----------------------------------------------------------------------------
@@ -1754,20 +1756,8 @@ void SpellBolt::run_bolt_on_target(
         player_aware = PlayerAwareOfCast::yes;
     }
 
-    // Spell resistance?
     if (target.m_properties.has(prop::Id::r_spell)) {
         on_resist(target);
-
-        // Spell reflection?
-        if (target.m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run a bolt with the target as caster, and the caster as target.
-            run_bolt_on_target(target, caster, skill, player_aware);
-        }
-
         return;
     }
 
@@ -2320,20 +2310,10 @@ void SpellAzaGaze::run_effect_on_target(
     const SpellSkill skill,
     PlayerAwareOfCast player_aware) const
 {
-    // Spell resistance?
+    (void)player_aware;
+
     if (target.m_properties.has(prop::Id::r_spell)) {
         on_resist(target);
-
-        // Spell reflection?
-        if (target.m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(&target, skill, {caster}, player_aware);
-        }
-
         return;
     }
 
@@ -3454,10 +3434,8 @@ void SpellCleansingFire::run_effect(
     }
 
     for (auto* const actor : targets) {
-        // Spell resistance?
         if (actor->m_properties.has(prop::Id::r_spell)) {
             on_resist(*actor);
-
             continue;
         }
 
@@ -5475,21 +5453,8 @@ void SpellExpulsion::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the
-                // caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -5597,6 +5562,7 @@ void SpellKnockBack::run_effect(
     PlayerAwareOfCast player_aware) const
 {
     (void)skill;
+    (void)player_aware;
 
     actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
 
@@ -5606,20 +5572,8 @@ void SpellKnockBack::run_effect(
         return;
     }
 
-    // Spell resistance?
     if (target->m_properties.has(prop::Id::r_spell)) {
         on_resist(*target);
-
-        // Spell reflection?
-        if (target->m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(*target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(target, skill, {caster}, player_aware);
-        }
-
         return;
     }
 
@@ -5773,21 +5727,8 @@ void SpellCurse::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the
-                // caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -5937,21 +5878,8 @@ void SpellPoison::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the
-                // caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -6227,21 +6155,8 @@ void SpellEnfeeble::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the
-                // caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -6372,20 +6287,8 @@ void SpellTemporalEcho::run_effect(
     const int duration = duration_range().roll();
 
     for (actor::Actor* const target : seen_targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -6519,20 +6422,8 @@ void SpellSlow::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -6681,21 +6572,8 @@ void SpellTerrify::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the
-                // caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -6858,21 +6736,8 @@ void SpellThreatProjection::run_effect(
     }
 
     for (actor::Actor* const target : targets) {
-        // Spell resistance?
         if (target->m_properties.has(prop::Id::r_spell)) {
             on_resist(*target);
-
-            // Spell reflection?
-            if (target->m_properties.has(prop::Id::spell_reflect)) {
-                if (actor::can_player_see_actor(*target)) {
-                    msg_log::add(s_spell_reflect_msg);
-                }
-
-                // Run effect with the target as caster, and the
-                // caster as seen target instead.
-                run_effect(target, skill, {caster}, player_aware);
-            }
-
             continue;
         }
 
@@ -6968,6 +6833,8 @@ void SpellBlind::run_effect(
     const std::vector<actor::Actor*>& seen_targets,
     PlayerAwareOfCast player_aware) const
 {
+    (void)player_aware;
+
     const std::vector<actor::Actor*> seen_targets_not_blind_resistant =
         find_actors_not_blind_resistant(seen_targets);
 
@@ -6985,20 +6852,8 @@ void SpellBlind::run_effect(
         return;
     }
 
-    // Spell resistance?
     if (target->m_properties.has(prop::Id::r_spell)) {
         on_resist(*target);
-
-        // Spell reflection?
-        if (target->m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(*target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(target, skill, {caster}, player_aware);
-        }
-
         return;
     }
 
@@ -7556,20 +7411,8 @@ void SpellMiGoHypno::run_effect(
         return;
     }
 
-    // Spell resistance?
     if (target->m_properties.has(prop::Id::r_spell)) {
         on_resist(*target);
-
-        // Spell reflection?
-        if (target->m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(*target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(target, skill, {caster}, player_aware);
-        }
-
         return;
     }
 
@@ -7666,20 +7509,8 @@ void SpellBurn::run_effect(
         return;
     }
 
-    // Spell resistance?
     if (target->m_properties.has(prop::Id::r_spell)) {
         on_resist(*target);
-
-        // Spell reflection?
-        if (target->m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(*target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(target, skill, {caster}, player_aware);
-        }
-
         return;
     }
 
@@ -7772,6 +7603,8 @@ void SpellDeafen::run_effect(
     const std::vector<actor::Actor*>& seen_targets,
     PlayerAwareOfCast player_aware) const
 {
+    (void)player_aware;
+
     actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
 
     if (!target) {
@@ -7780,20 +7613,8 @@ void SpellDeafen::run_effect(
         return;
     }
 
-    // Spell resistance?
     if (target->m_properties.has(prop::Id::r_spell)) {
         on_resist(*target);
-
-        // Spell reflection?
-        if (target->m_properties.has(prop::Id::spell_reflect)) {
-            if (actor::can_player_see_actor(*target)) {
-                msg_log::add(s_spell_reflect_msg);
-            }
-
-            // Run effect with the target as caster, and the caster as seen target.
-            run_effect(target, skill, {caster}, player_aware);
-        }
-
         return;
     }
 

@@ -2041,15 +2041,14 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::general);
-    d.id = Id::refl_talisman;
+    d.id = Id::talisman_of_arcane_void;
     d.base_name = {
-        "Talisman of Reflection",
+        "Talisman of Arcane Void",
         "",
-        "the Talisman of Reflection"};
+        "the Talisman of Arcane Void"};
     d.base_descr = {
-        "Whenever a hostile spell is blocked due to spell resistance, "
-        "it is also reflected. The number of turns to regain spell "
-        "resistance is halved."};
+        "The number of turns to regain spell resistance is halved, "
+        "and spirit points granted by the absorption trait is doubled."};
     d.color = colors::light_blue();
     d.weight = Weight::light;
     d.tile = gfx::TileId::amulet;
@@ -2063,7 +2062,7 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::general);
-    d.id = Id::resurrect_talisman;
+    d.id = Id::talisman_of_resurrection;
     d.base_name = {
         "Talisman of Resurrection",
         "",
@@ -2085,7 +2084,7 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::general);
-    d.id = Id::tele_ctrl_talisman;
+    d.id = Id::talisman_of_teleport_control;
     d.base_name = {
         "Talisman of Teleportation Control",
         "",

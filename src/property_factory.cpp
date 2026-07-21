@@ -250,9 +250,6 @@ Prop* make(const prop::Id id)
     case prop::Id::tele_ctrl:
         return new Prop(id);
 
-    case prop::Id::spell_reflect:
-        return new Prop(id);
-
     case prop::Id::conflict:
         return new Prop(id);
 

@@ -29,6 +29,9 @@
 - Removed all sources of temporary disease (monster disease spell, disease from fountains and tombs); Now only infections cause disease, which is permanent. (It was strange that some things only caused a tiny disease, while infections caused a super serious permanent DISEASE.)
 - Poisoning no longer lowers evasion (only melee damage and melee hit chance).
 
+# Items
+- Changed The Talisman of Reflection to Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
+
 # Traps
 - Renamed "Magic traps" to "Sigils" and made more diverse behavior possible. For example "triggering" them can happen in other ways than by stepping on them, and they may not just have a one-time effect.
 - "Mechanical traps" (e.g. spear traps) now (again) always trigger immediately instead of having a delay.

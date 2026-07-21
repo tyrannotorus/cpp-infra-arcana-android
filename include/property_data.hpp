@@ -73,7 +73,6 @@ enum class Id
     entangled,
     stuck,
     tele_ctrl,
-    spell_reflect,
     conflict,
     vortex,  // Vortex monsters pulling the player
     explodes_on_death,

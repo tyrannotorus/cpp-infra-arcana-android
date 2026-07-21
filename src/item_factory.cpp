@@ -480,16 +480,16 @@ Item* make(const Id item_id, const int nr_items)
         r = new Item(d);
         break;
 
-    case Id::refl_talisman:
-        r = new ReflTalisman(d);
+    case Id::talisman_of_arcane_void:
+        r = new TalismanOfArcaneVoid(d);
         break;
 
-    case Id::resurrect_talisman:
-        r = new ResurrectTalisman(d);
+    case Id::talisman_of_resurrection:
+        r = new TalismanOfResurrection(d);
         break;
 
-    case Id::tele_ctrl_talisman:
-        r = new TeleCtrlTalisman(d);
+    case Id::talisman_of_teleport_control:
+        r = new TalismanOfTeleportControl(d);
         break;
 
     case Id::horn_of_malice:

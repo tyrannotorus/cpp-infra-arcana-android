@@ -222,10 +222,10 @@ enum class Id
     onyx_drop,
     orb_of_life,
     pharaoh_staff,
-    refl_talisman,
-    resurrect_talisman,
     shadow_dagger,
-    tele_ctrl_talisman,
+    talisman_of_arcane_void,
+    talisman_of_resurrection,
+    talisman_of_teleport_control,
     witch_eye,
     zombie_dust,
 

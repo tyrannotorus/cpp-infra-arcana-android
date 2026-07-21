@@ -90,7 +90,6 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_SLOWED", prop::Id::slowed},
     {"PROP_SMALL_CRAWLING", prop::Id::small_crawling},
     {"PROP_SPAWNS_ZOMBIE_PARTS_ON_DESTROYED", prop::Id::spawns_zombie_parts_on_destroyed},
-    {"PROP_SPELL_REFLECT", prop::Id::spell_reflect},
     {"PROP_SPLITS_ON_DEATH", prop::Id::splits_on_death},
     {"PROP_STUCK", prop::Id::stuck},
     {"PROP_STUNNED", prop::Id::stunned},
@@ -977,13 +976,6 @@ static void init_data_list()
     d.msg_end_player = "I feel less in control.";
     d.allow_display_turns = true;
     d.allow_test_on_bot = false;
-    d.alignment = prop::PropAlignment::good;
-    add(d);
-
-    d.id = prop::Id::spell_reflect;
-    d.std_rnd_turns = Range(50, 100);
-    d.allow_display_turns = false;
-    d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::good;
     add(d);
 

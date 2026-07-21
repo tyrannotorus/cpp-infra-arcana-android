@@ -232,8 +232,8 @@ static Range calc_nr_turns_range_to_recharge_spell_shield()
         range = {125, 150};
     }
 
-    // Halved number of turns due to the Talisman of Reflection?
-    if (map::g_player->m_inv.has_item_in_backpack(item::Id::refl_talisman)) {
+    // Halved number of turns due to the Talisman of Arcane Void?
+    if (map::g_player->m_inv.has_item_in_backpack(item::Id::talisman_of_arcane_void)) {
         range.min /= 2;
         range.max /= 2;
     }
