@@ -34,6 +34,8 @@ extern const std::string g_mon_disappear;
 extern const std::string g_mon_disappear_reappear;
 extern const std::string g_miscast_player;
 extern const std::string g_miscast_mon;
+extern const std::string g_player_magic_identify;
+extern const std::string g_player_magic_heal_no_effect;
 
 extern const std::vector<std::string> g_exorcist_purge_phrases;
 

@@ -725,19 +725,13 @@ void Insight::quaff_impl(actor::Actor& actor)
 {
     (void)actor;
 
+    msg_log::add(common_text::g_player_magic_identify);
+
     identify(Verbose::yes);
 
-    // Run identify selection menu
-
-    // NOTE: We push this state BEFORE giving any XP (directly or via
-    // identifying stuff), because if the player gains a new level in the
-    // process, the trait selection should occur first
     states::push(std::make_unique<SelectIdentify>());
 
-    // Insight gives some extra XP, to avoid making the potion worthless if
-    // the player identifies all items)
-    msg_log::add("I feel insightful.");
-
+    // Also give some XP, to avoid making the potion worthless if the player identifies all items.
     game::incr_player_xp(g_xp_on_drink_insight_potion);
 
     msg_log::more_prompt();
@@ -780,29 +774,24 @@ void Curing::quaff_impl(actor::Actor& actor)
     bool is_noticable = false;
 
     for (prop::Id prop_id : props_can_heal) {
-        if (actor.m_properties.end_prop(prop_id)) {
-            is_noticable = true;
-        }
+        const bool did_end = actor.m_properties.end_prop(prop_id);
+
+        is_noticable = is_noticable || did_end;
     }
 
-    const bool did_restore_hp =
-        actor::restore_hp(
-            actor,
-            3,
-            actor::AllowRestoreAboveMax::no);
+    const bool did_restore_hp = actor::restore_hp(actor, 3, actor::AllowRestoreAboveMax::no);
 
     if (did_restore_hp) {
         is_noticable = true;
     }
 
     if (!is_noticable && actor::is_player(&actor)) {
-        msg_log::add("I feel fine.");
+        msg_log::add(common_text::g_player_magic_heal_no_effect);
 
         is_noticable = true;
     }
 
-    if (is_noticable &&
-        actor::can_player_see_actor(actor)) {
+    if (is_noticable && actor::can_player_see_actor(actor)) {
         identify(Verbose::yes);
     }
 }

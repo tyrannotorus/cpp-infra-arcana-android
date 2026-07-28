@@ -438,6 +438,10 @@ void Item::discover()
 
         msg_log::add("I have discovered " + item_name + "!");
 
+#ifndef NDEBUG
+        msg_log::add("(" + m_data->base_name.names[(size_t)ItemNameType::plain] + ")");
+#endif  // NDEBUG
+
         game::incr_player_xp(m_data->xp_on_found, Verbose::yes);
 
         game::add_history_event("Discovered " + item_name);

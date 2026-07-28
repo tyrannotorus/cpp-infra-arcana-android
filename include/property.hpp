@@ -458,7 +458,7 @@ public:
     void on_applied() override;
 
 private:
-    bool has_warned {false};
+    bool m_has_warned {false};
 };
 
 class Diseased : public Prop

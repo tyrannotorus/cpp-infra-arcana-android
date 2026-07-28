@@ -18,6 +18,11 @@
 class Spell;
 struct P;
 
+namespace terrain
+{
+class Terrain;
+}  // namespace terrain
+
 namespace prop
 {
 enum class Id;
@@ -201,6 +206,12 @@ enum class SpellCostType
     hit_points
 };
 
+enum class SpellNameType
+{
+    plain,
+    a,
+};
+
 namespace spells
 {
 Spell* make(SpellId spell_id);
@@ -261,7 +272,7 @@ public:
         return 3;
     }
 
-    virtual std::string name() const = 0;
+    virtual std::string name(SpellNameType name_type = SpellNameType::plain) const = 0;
 
     virtual SpellId id() const = 0;
 
@@ -300,7 +311,7 @@ protected:
 
     virtual bool is_noisy(SpellSkill skill) const = 0;
 
-    void on_resist(actor::Actor& target) const;
+    void on_resist(actor::Actor& target, const actor::Actor* caster) const;
 
     bool m_is_disabled {false};
 };
@@ -317,7 +328,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -355,7 +366,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -391,7 +402,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -427,7 +438,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -470,7 +481,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -506,7 +517,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -541,7 +552,7 @@ class SpellThreatProjection : public Spell
 public:
     SpellThreatProjection() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -579,7 +590,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -625,7 +636,7 @@ public:
 
     virtual int mon_cooldown() const = 0;
 
-    virtual std::string name() const = 0;
+    virtual std::string name(SpellNameType name_type) const = 0;
 
     virtual SpellId id() const = 0;
 
@@ -657,7 +668,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -682,7 +693,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -709,7 +720,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -733,7 +744,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -780,7 +791,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -810,8 +821,7 @@ private:
     void run_effect_on_target(
         actor::Actor* caster,
         actor::Actor& target,
-        SpellSkill skill,
-        PlayerAwareOfCast player_aware) const;
+        SpellSkill skill) const;
 
     void do_damage_on_target(
         actor::Actor& target,
@@ -833,7 +843,7 @@ public:
         const std::vector<actor::Actor*>& seen_targets,
         SpellSkill skill) const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -873,7 +883,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -906,7 +916,7 @@ class SpellMirrorImages : public Spell
 public:
     SpellMirrorImages() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -939,7 +949,7 @@ class SpellProjectedStrike : public Spell
 public:
     SpellProjectedStrike() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -972,7 +982,7 @@ class SpellControlObject : public Spell
 public:
     SpellControlObject() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1001,7 +1011,7 @@ class SpellCleansingFire : public Spell
 public:
     SpellCleansingFire() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1029,7 +1039,7 @@ class SpellSanctuary : public Spell
 public:
     SpellSanctuary() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1058,7 +1068,7 @@ class SpellPurge : public Spell
 public:
     SpellPurge() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1091,7 +1101,7 @@ class SpellFrenzy : public Spell
 public:
     SpellFrenzy() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1120,7 +1130,7 @@ class SpellBless : public Spell
 public:
     SpellBless() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1172,7 +1182,7 @@ class SpellCancellation : public Spell
 public:
     SpellCancellation() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1217,7 +1227,7 @@ class SpellInscribeBoundarySigil : public Spell
 public:
     SpellInscribeBoundarySigil() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1239,6 +1249,8 @@ private:
     int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
     bool is_noisy(SpellSkill skill) const override;
+
+    terrain::Terrain* make_trap_mimic_terrain(const P& from_pos) const;
 };
 
 class SpellTransmut : public Spell
@@ -1246,7 +1258,7 @@ class SpellTransmut : public Spell
 public:
     SpellTransmut() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1283,7 +1295,7 @@ class SpellClairvoyance : public Spell
 public:
     SpellClairvoyance() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1314,7 +1326,7 @@ class SpellLight : public Spell
 public:
     SpellLight() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1354,7 +1366,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1388,7 +1400,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1426,7 +1438,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1455,7 +1467,7 @@ class SpellInvis : public Spell
 public:
     SpellInvis() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1493,7 +1505,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1529,7 +1541,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1563,7 +1575,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1592,7 +1604,7 @@ class SpellPremonition : public Spell
 public:
     SpellPremonition() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1626,7 +1638,7 @@ class SpellErudition : public Spell
 public:
     SpellErudition() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1655,7 +1667,7 @@ class SpellIdentify : public Spell
 public:
     SpellIdentify() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1684,7 +1696,7 @@ class SpellBloodTempering : public Spell
 public:
     SpellBloodTempering() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1717,7 +1729,7 @@ class SpellThorns : public Spell
 public:
     SpellThorns() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1749,7 +1761,7 @@ class SpellCrimsonPassage : public Spell
 public:
     SpellCrimsonPassage() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1780,7 +1792,7 @@ class SpellSacrificeLife : public Spell
 public:
     SpellSacrificeLife() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1811,7 +1823,7 @@ class SpellShedImpurity : public Spell
 public:
     SpellShedImpurity() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1851,7 +1863,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1943,7 +1955,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1988,7 +2000,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2026,7 +2038,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2060,7 +2072,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2094,7 +2106,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2128,7 +2140,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 

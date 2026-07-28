@@ -698,7 +698,7 @@ PropEnded Infected::on_actor_turn()
         }
 
         if ((m_nr_turns_left < 20) &&
-            !has_warned &&
+            !m_has_warned &&
             rnd::coin_toss()) {
             msg_log::add(
                 "My infection is getting worse!",
@@ -706,7 +706,7 @@ PropEnded Infected::on_actor_turn()
                 MsgInterruptPlayer::no,
                 MorePromptOnMsg::yes);
 
-            has_warned = true;
+            m_has_warned = true;
         }
     }
 

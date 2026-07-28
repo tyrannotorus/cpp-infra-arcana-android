@@ -146,19 +146,6 @@ static int longest_turns_active(const prop::Prop& prop_1, const prop::Prop& prop
     return std::max(prop_1.nr_turns_active(), prop_2.nr_turns_active());
 }
 
-// Replaces "{}" with the actor name.
-// TODO: This can be removed if something like fmt is used.
-static void format_string_with_actor_name(std::string& str, const std::string& actor_name)
-{
-    const std::string token = "{}";
-
-    size_t pos = str.find(token);
-
-    if (pos != std::string::npos) {
-        str.replace(pos, token.size(), actor_name);
-    }
-}
-
 // -----------------------------------------------------------------------------
 // prop
 // -----------------------------------------------------------------------------
@@ -434,7 +421,7 @@ void PropHandler::print_resist_msg(const Prop& prop) const
                     text_format::first_to_upper(
                         actor::name_the(*m_owner));
 
-                format_string_with_actor_name(msg, monster_name);
+                msg = text_format::replace_all(msg, "{}", monster_name);
 
                 msg_log::add(msg);
             }
@@ -468,7 +455,7 @@ void PropHandler::print_start_msg(const Prop& prop) const
                     text_format::first_to_upper(
                         actor::name_the(*m_owner));
 
-                format_string_with_actor_name(msg, actor_name_the);
+                msg = text_format::replace_all(msg, "{}", actor_name_the);
 
                 msg_log::add(msg);
             }
@@ -757,7 +744,7 @@ void PropHandler::on_prop_end(
                     text_format::first_to_upper(
                         actor::name_the(*m_owner));
 
-                format_string_with_actor_name(msg, actor_name_the);
+                msg = text_format::replace_all(msg, "{}", actor_name_the);
 
                 msg_log::add(msg);
             }
@@ -1131,7 +1118,7 @@ bool PropHandler::is_resisting_dmg(
 
                 std::string msg = res_data.msg_resist_mon;
 
-                format_string_with_actor_name(msg, mon_name);
+                msg = text_format::replace_all(msg, "{}", mon_name);
 
                 msg_log::add(msg);
             }
