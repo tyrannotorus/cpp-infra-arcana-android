@@ -25,6 +25,7 @@
 #include "map_builder.hpp"
 #include "map_controller.hpp"
 #include "map_parsing.hpp"
+#include "mapgen.hpp"
 #include "misc.hpp"
 #include "player_bon.hpp"
 #include "populate_items.hpp"
@@ -228,12 +229,16 @@ void MapBuilderDeepOneLair::handle_template_pos(const P& p, const char c)
         map::set_terrain(terrain::make(terrain::Id::monolith, p));
     } break;
 
-    case '-': {
-        map::set_terrain(terrain::make(terrain::Id::altar, p));
+    case '8': {
+        map::set_terrain(terrain::make(terrain::Id::urn, p));
     } break;
 
-    case '0': {
-        map::set_terrain(terrain::make(terrain::Id::gong, p));
+    case '!': {
+        map::set_terrain(terrain::make(terrain::Id::pillar, p));
+    } break;
+
+    case '-': {
+        map::set_terrain(terrain::make(terrain::Id::altar, p));
     } break;
 
     case ':': {
@@ -250,6 +255,8 @@ void MapBuilderDeepOneLair::handle_template_pos(const P& p, const char c)
 void MapBuilderDeepOneLair::on_template_built()
 {
     populate_items::make_items_on_floor();
+
+    mapgen::put_inscribed_terrain();
 
     // Make Niduza leader of all nearby monsters.
     actor::Actor* niduza = nullptr;
@@ -281,9 +288,7 @@ std::unique_ptr<MapController> MapBuilderDeepOneLair::map_controller() const
 // -----------------------------------------------------------------------------
 // MapBuilderMagicPool
 // -----------------------------------------------------------------------------
-MapBuilderMagicPool::MapBuilderMagicPool()
-
-    = default;
+MapBuilderMagicPool::MapBuilderMagicPool() = default;
 
 void MapBuilderMagicPool::handle_template_pos(const P& p, const char c)
 {
@@ -311,6 +316,14 @@ void MapBuilderMagicPool::handle_template_pos(const P& p, const char c)
         wall->m_type = terrain::WallType::cave;
 
         map::set_terrain(wall);
+    } break;
+
+    case '8': {
+        map::set_terrain(terrain::make(terrain::Id::urn, p));
+    } break;
+
+    case '!': {
+        map::set_terrain(terrain::make(terrain::Id::pillar, p));
     } break;
 
     case 't': {
@@ -345,6 +358,8 @@ void MapBuilderMagicPool::handle_template_pos(const P& p, const char c)
 void MapBuilderMagicPool::on_template_built()
 {
     populate_items::make_items_on_floor();
+
+    mapgen::put_inscribed_terrain();
 
     const std::vector<room::RoomType> mon_room_types = {
         room::RoomType::cave,
@@ -595,6 +610,14 @@ void MapBuilderMiGoOutpost::handle_template_pos(const P& p, const char c)
         map::set_terrain(wall);
     } break;
 
+    case '8': {
+        map::set_terrain(terrain::make(terrain::Id::urn, p));
+    } break;
+
+    case '!': {
+        map::set_terrain(terrain::make(terrain::Id::pillar, p));
+    } break;
+
     case 'x': {
         auto* const wall =
             static_cast<terrain::Wall*>(
@@ -622,6 +645,8 @@ void MapBuilderMiGoOutpost::handle_template_pos(const P& p, const char c)
 
 void MapBuilderMiGoOutpost::on_template_built()
 {
+    mapgen::put_inscribed_terrain();
+
     rnd::shuffle(m_possible_mon_positions);
 
     size_t pos_idx = 0U;
@@ -725,6 +750,14 @@ void MapBuilderEgypt::handle_template_pos(const P& p, const char c)
         map::set_terrain(terrain::make(terrain::Id::statue, p));
     } break;
 
+    case '8': {
+        map::set_terrain(terrain::make(terrain::Id::urn, p));
+    } break;
+
+    case '!': {
+        map::set_terrain(terrain::make(terrain::Id::pillar, p));
+    } break;
+
     case '+': {
         auto* const door =
             static_cast<terrain::Door*>(
@@ -759,6 +792,8 @@ void MapBuilderEgypt::handle_template_pos(const P& p, const char c)
 void MapBuilderEgypt::on_template_built()
 {
     populate_items::make_items_on_floor();
+
+    mapgen::put_inscribed_terrain();
 }
 
 std::unique_ptr<MapController> MapBuilderEgypt::map_controller() const
@@ -836,17 +871,13 @@ void MapBuilderRatCave::handle_template_pos(const P& p, const char c)
 
     case 'x': {
         if (rnd::one_in(3)) {
-            map::set_terrain(
-                terrain::make(terrain::Id::rubble_low, p));
+            map::set_terrain(terrain::make(terrain::Id::rubble_low, p));
         }
         else if (rnd::one_in(5)) {
-            map::set_terrain(
-                terrain::make(terrain::Id::rubble_high, p));
+            map::set_terrain(terrain::make(terrain::Id::rubble_high, p));
         }
         else {
-            auto* const wall =
-                static_cast<terrain::Wall*>(
-                    terrain::make(terrain::Id::wall, p));
+            auto* const wall = static_cast<terrain::Wall*>(terrain::make(terrain::Id::wall, p));
 
             wall->m_type = terrain::WallType::common;
 
@@ -860,6 +891,14 @@ void MapBuilderRatCave::handle_template_pos(const P& p, const char c)
 
     case '|': {
         map::set_terrain(terrain::make(terrain::Id::monolith, p));
+    } break;
+
+    case '8': {
+        map::set_terrain(terrain::make(terrain::Id::urn, p));
+    } break;
+
+    case '!': {
+        map::set_terrain(terrain::make(terrain::Id::pillar, p));
     } break;
 
     case ':': {
@@ -885,6 +924,8 @@ void MapBuilderRatCave::on_template_built()
     }
 
     populate_items::make_items_on_floor();
+
+    mapgen::put_inscribed_terrain();
 }
 
 // -----------------------------------------------------------------------------

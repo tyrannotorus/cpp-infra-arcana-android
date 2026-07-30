@@ -37,6 +37,9 @@
 - "Mechanical traps" (e.g. spear traps) now (again) always trigger immediately instead of having a delay.
 - Removed the fire trap and the magical traps that "sapped" hit points or spirit points.
 
+# Map generation
+- Added inscribed terrain (urns, pillars) to the special levels.
+
 # Terrain objects
 - Reduced chance of recalling forgotten spells when studying inscriptions.
 
