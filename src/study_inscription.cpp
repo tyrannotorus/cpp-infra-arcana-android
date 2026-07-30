@@ -164,7 +164,7 @@ void run()
 
     TRACE << "Found '" << forgotten_spells.size() << "' forgotten spells" << "\n";
 
-    const bool should_recall_spell = (!forgotten_spells.empty() && rnd::fraction(1, 3));
+    const bool should_recall_spell = (!forgotten_spells.empty() && rnd::coin_toss());
 
     TRACE << "Should recall spell: '" << should_recall_spell << "'" << "\n";
 
