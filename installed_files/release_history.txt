@@ -37,6 +37,9 @@
 - "Mechanical traps" (e.g. spear traps) now (again) always trigger immediately instead of having a delay.
 - Removed the fire trap and the magical traps that "sapped" hit points or spirit points.
 
+# Terrain objects
+- Reduced chance of recalling forgotten spells when studying inscriptions.
+
 # Convenience / quality of life features
 - Status effects from worn items (e.g. Asbestos Suite) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
 

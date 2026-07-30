@@ -152,31 +152,28 @@ void run()
 {
     TRACE_FUNC_BEGIN;
 
-    // Recall a forgotten spell and/or gain insight on a manuscript/potion.
-    // Either none of the above happens, or one, or both. The chances for
-    // recalling a spell or gaining insight are independent of each other.
+    // Recall a forgotten spell and/or gain insight on a manuscript/potion.  Either none of the
+    // above happens, or one, or both. The chances for recalling a spell or gaining insight are
+    // independent of each other.
     //
     // The player also always gains some XP.
     //
 
-    // The chance to recall a spell is the same regardless of the number of
-    // forgotten spells.
+    // The chance to recall a spell is the same regardless of the number of forgotten spells.
     const std::vector<SpellId> forgotten_spells = get_all_forgotten_spells();
 
     TRACE << "Found '" << forgotten_spells.size() << "' forgotten spells" << "\n";
 
-    const bool should_recall_spell = (!forgotten_spells.empty() && rnd::fraction(3, 4));
+    const bool should_recall_spell = (!forgotten_spells.empty() && rnd::fraction(1, 3));
 
     TRACE << "Should recall spell: '" << should_recall_spell << "'" << "\n";
 
-    // The chance to gain insight on an item increases the more items that
-    // are carried.
+    // The chance to gain insight on an item increases the more items that are carried.
     //
-    // This ensures that there is no benefit to for example drop every item
-    // except the one that you want to reveal (which would be very
-    // tedious). Doing so would not increase the chance to reveal that
-    // particular item at all. Carrying item A and B gives the exact same
-    // chance to reveal A, as when only carrying A.
+    // This ensures that there is no benefit to for example drop every item except the one that you
+    // want to reveal (which would be very tedious). Doing so would not increase the chance to
+    // reveal that particular item at all. Carrying item A and B gives the exact same chance to
+    // reveal A, as when only carrying A.
     //
     const std::vector<const item::Item*> unknown_items = get_all_unknown_items();
 
