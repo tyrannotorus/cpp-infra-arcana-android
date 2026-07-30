@@ -28,6 +28,7 @@
 - Removed the health/spirit/mind "sap" status effects. The Mind Leech monster now (again) just directly causes shock when it attacks, and the "sapping" magical traps have been removed.
 - Removed all sources of temporary disease (monster disease spell, disease from fountains and tombs); Now only infections cause disease, which is permanent. (It was strange that some things only caused a tiny disease, while infections caused a super serious permanent DISEASE.)
 - Poisoning no longer lowers evasion (only melee damage and melee hit chance).
+- Clairvoyance (now a spell, see above) also detects inscribed terrain.
 
 # Items
 - Changed The Talisman of Reflection to Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
@@ -73,7 +74,7 @@
 - Animations for ranged attacks and spells now only appear when there is something indicating why it happened (for example the player character saw or heard the source).
 - Some sound effects may not have played due to unsupported sample rate. Fixed by normalizing all audio files to 44100 Hz.
 - Failing to read a Manuscript due to things like being on fire did not spend a turn.
-- In some situations where monsters appeared, player actions were not interupted (one result of this was that a normal speed monster could sometimes step around the corner and attack the player, while auto waiting with 's').
+- In some situations where monsters appeared, player actions were not interrupted (one result of this was that a normal speed monster could sometimes step around the corner and attack the player, while auto waiting with 's').
 - And more bug fixes...
 
 ##############################

@@ -3603,12 +3603,14 @@ void Clairvoyance::run_detection() const
 
             const terrain::Id id = t->id();
 
-            const bool is_terrain_type_revealed =
+            bool is_terrain_type_revealed =
                 std::find(
                     std::begin(terrain_types_revealed),
                     std::end(terrain_types_revealed),
                     id) !=
                 std::end(terrain_types_revealed);
+
+            is_terrain_type_revealed = t->can_be_studied() || is_terrain_type_revealed;
 
             if (is_terrain_type_revealed) {
                 if (t->is_hidden()) {
