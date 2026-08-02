@@ -331,8 +331,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <property>PROP_CORPSE_RISES</property>
             <property>PROP_SPAWNS_ZOMBIE_PARTS_ON_DESTROYED</property>
             <property>PROP_DARKVISION</property>
-            <property>PROP_FLYING</property>
             <property>PROP_R_DISEASE</property>
+            <property>PROP_FLYING</property>
+            <property>PROP_MELEE_COOLDOWN</property>
         </properties>
 
         <ai>
