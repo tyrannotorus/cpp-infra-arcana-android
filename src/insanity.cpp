@@ -99,8 +99,7 @@ void InsReduceXp::on_start_hook()
 
 std::string InsReduceXp::start_msg() const
 {
-    return "Thanks to the mercy of the mind, some past experiences are "
-           "forgotten (-25% XP).";
+    return "Thanks to the mercy of the mind, some past experiences are forgotten (-25% XP).";
 }
 
 bool InsScream::is_allowed() const
@@ -110,19 +109,21 @@ bool InsScream::is_allowed() const
 
 void InsScream::on_start_hook()
 {
-    Snd snd("", audio::SfxId::END, IgnoreMsgIfOriginSeen::yes, map::g_player->m_pos, map::g_player, SndVol::high, AlertsMon::yes);
+    Snd snd(
+        "",
+        audio::SfxId::END,
+        IgnoreMsgIfOriginSeen::yes,
+        map::g_player->m_pos,
+        map::g_player,
+        SndVol::high,
+        AlertsMon::yes);
 
-    snd_emit::run(snd);
+    snd.run();
 }
 
 std::string InsScream::start_msg() const
 {
-    if (rnd::coin_toss()) {
-        return "I let out a terrified shriek.";
-    }
-    else {
-        return "I scream in terror.";
-    }
+    return rnd::coin_toss() ? "I let out a terrified shriek." : "I scream in terror.";
 }
 
 void InsBabbling::babble() const
@@ -133,9 +134,16 @@ void InsBabbling::babble() const
         msg_log::add(player_name + ": " + actor::get_cultist_phrase());
     }
 
-    Snd snd("", audio::SfxId::END, IgnoreMsgIfOriginSeen::yes, map::g_player->m_pos, map::g_player, SndVol::low, AlertsMon::yes);
+    Snd snd(
+        "",
+        audio::SfxId::END,
+        IgnoreMsgIfOriginSeen::yes,
+        map::g_player->m_pos,
+        map::g_player,
+        SndVol::low,
+        AlertsMon::yes);
 
-    snd_emit::run(snd);
+    snd.run();
 }
 
 void InsBabbling::on_start_hook()
@@ -168,9 +176,16 @@ void InsFaint::on_start_hook()
 
 void InsLaugh::on_start_hook()
 {
-    Snd snd("", audio::SfxId::END, IgnoreMsgIfOriginSeen::yes, map::g_player->m_pos, map::g_player, SndVol::low, AlertsMon::yes);
+    Snd snd(
+        "",
+        audio::SfxId::END,
+        IgnoreMsgIfOriginSeen::yes,
+        map::g_player->m_pos,
+        map::g_player,
+        SndVol::low,
+        AlertsMon::yes);
 
-    snd_emit::run(snd);
+    snd.run();
 }
 
 bool InsPhobiaRat::is_allowed() const
@@ -423,6 +438,59 @@ void InsPhobiaDark::on_permanent_rfear()
     insanity::end_sympt(id());
 }
 
+std::string InsSadism::char_descr_msg() const
+{
+    return "Sadistic obsession";
+}
+
+std::string InsSadism::game_over_summary_msg() const
+{
+    return "Had a sadistic obsession";
+}
+
+std::string InsSadism::start_msg() const
+{
+    return (
+        "To my alarm, I find myself encouraged by the pain I cause in others. "
+        "For every significant life I take, I find a little relief. "
+        "However, my depraved mind will never find complete peace.");
+}
+
+std::string InsSadism::start_heading() const
+{
+    return "Sadistic obsession!";
+}
+
+std::string InsSadism::end_msg() const
+{
+    return "I am cured of my sadistic obsession.";
+}
+
+std::string InsSadism::history_msg() const
+{
+    return "Gained a sadistic obsession";
+}
+
+std::string InsSadism::history_msg_end() const
+{
+    return "My sadistic obsession was cured";
+}
+
+std::string InsShadows::start_msg() const
+{
+    return "The shadows are closing in on me!";
+}
+
+std::string InsShadows::start_heading() const
+{
+    return "Haunted by shadows!";
+}
+
+std::string InsShadows::history_msg() const
+{
+    return "Was haunted by shadows";
+}
+
 bool InsSadism::is_allowed() const
 {
     return rnd::one_in(4);
@@ -461,6 +529,21 @@ void InsShadows::on_start_hook()
     TRACE_FUNC_END;
 }
 
+std::string InsParanoia::start_msg() const
+{
+    return "Is there someone following me? Or is it panic taking over?";
+}
+
+std::string InsParanoia::start_heading() const
+{
+    return "Paranoia!";
+}
+
+std::string InsParanoia::history_msg() const
+{
+    return "Had a strong sensation of being followed";
+}
+
 void InsParanoia::on_start_hook()
 {
     // Flip a coint to decide if we should spawn a stalker or not
@@ -489,6 +572,23 @@ void InsParanoia::on_start_hook()
         });
 }
 
+std::string InsConfusion::start_msg() const
+{
+    return (
+        "I find myself in a peculiar trance. I struggle to recall where I am, "
+        "and what is happening.");
+}
+
+std::string InsConfusion::start_heading() const
+{
+    return "Confusion!";
+}
+
+std::string InsConfusion::history_msg() const
+{
+    return "Suddenly felt deeply confused for no reason";
+}
+
 bool InsConfusion::is_allowed() const
 {
     return !map::g_player->m_properties.has(prop::Id::r_conf);
@@ -496,19 +596,78 @@ bool InsConfusion::is_allowed() const
 
 void InsConfusion::on_start_hook()
 {
-    map::g_player->m_properties.apply(
-        prop::make(prop::Id::confused));
+    map::g_player->m_properties.apply(prop::make(prop::Id::confused));
+}
+
+std::string InsHallucination::start_msg() const
+{
+    return "I find it hard to tell reality and imagination apart.";
+}
+
+std::string InsHallucination::start_heading() const
+{
+    return "Hallucination!";
+}
+
+std::string InsHallucination::history_msg() const
+{
+    return "Reality and imagination twisted together in my mind.";
+}
+
+bool InsHallucination::is_allowed() const
+{
+    return true;  // !map::g_player->m_properties.has(prop::Id::hallucinating);
+}
+
+void InsHallucination::on_start_hook()
+{
+    prop::Prop* prop = prop::make(prop::Id::hallucinating);
+
+    prop->set_duration(prop->nr_turns_left() * 2);
+
+    map::g_player->m_properties.apply(prop);
+}
+
+std::string InsFrenzy::start_msg() const
+{
+    return "I fall into an uncontrollable rage!";
+}
+
+std::string InsFrenzy::start_heading() const
+{
+    return "Frenzy!";
+}
+
+std::string InsFrenzy::history_msg() const
+{
+    return "Fell into an uncontrollable rage";
 }
 
 bool InsFrenzy::is_allowed() const
 {
-    return true;
+    return !map::g_player->m_properties.has(prop::Id::frenzied);
 }
 
 void InsFrenzy::on_start_hook()
 {
     map::g_player->m_properties.apply(
         prop::make(prop::Id::frenzied));
+}
+
+std::string InsStrangeSensation::start_msg() const
+{
+    return "There is a strange itch, as if something is crawling "
+           "on the back of my neck.";
+}
+
+std::string InsStrangeSensation::start_heading() const
+{
+    return "Strange sensation!";
+}
+
+std::string InsStrangeSensation::history_msg() const
+{
+    return "Had a sensation of something crawling on my neck";
 }
 
 // -----------------------------------------------------------------------------
@@ -567,6 +726,9 @@ InsSympt* make_sympt(const InsSymptId id)
 
     case InsSymptId::paranoia:
         return new InsParanoia();
+
+    case InsSymptId::hallucination:
+        return new InsHallucination();
 
     case InsSymptId::confusion:
         return new InsConfusion();
@@ -641,7 +803,6 @@ void run_sympt()
 
         // Symptoms are only allowed if not already active
         if (!active_sympt) {
-            // TODO: There is a memory leak here. Use smart pointers!
             InsSympt* const new_sympt = make_sympt(InsSymptId(i));
 
             const bool is_allowed = new_sympt->is_allowed();
@@ -656,9 +817,8 @@ void run_sympt()
     }
 
     if (sympt_bucket.empty()) {
-        // This should never happen, since there are symptoms which can
-        // occur repeatedly unconditionally - but we do a check anyway
-        // for robustness.
+        // This should never happen, since there are symptoms which can occur repeatedly
+        // unconditionally - but we do a check anyway for robustness.
         return;
     }
 
@@ -673,8 +833,8 @@ void run_sympt()
         delete other_sympt;
     }
 
-    // If the symptom is permanent (i.e. not a one-shot thing like
-    // screaming), set it as active in the symptoms list
+    // If the symptom is permanent (i.e. not a one-shot thing like screaming), set it as active in
+    // the symptoms list.
     if (sympt->is_permanent()) {
         const auto sympt_idx = size_t(sympt->id());
 

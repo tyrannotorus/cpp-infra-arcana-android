@@ -30,6 +30,9 @@
 - Poisoning no longer lowers evasion (only melee damage and melee hit chance).
 - Clairvoyance (now a spell, see above) also detects inscribed terrain.
 
+# Insanity events
+- Added hallucination insanity event.
+
 # Items
 - Changed The Talisman of Reflection to Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
 
@@ -40,6 +43,7 @@
 
 # Monsters
 - Winged Corpses now have a melee attack cooldown period, similar to Ravens.
+- All monsters (except Ghouls) now very slowly regenerate hit points.
 
 # Map generation
 - Added inscribed terrain (urns, pillars) to the special levels.
@@ -53,9 +57,6 @@
 # Misc balancing
 - Reduced shock from studying inscribed terrain objects by half.
 - The Spiked Mace is now a blunt weapon instead of piercing (so that it's not ineffective against pierce resistant monsters like Worm Masses).
-
-# Other gameplay changes
-- All monsters (except Ghouls) now very slowly regenerate hit points.
 
 ##############################
 # User interface
