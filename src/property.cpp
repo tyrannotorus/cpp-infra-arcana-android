@@ -1673,7 +1673,8 @@ std::vector<const actor::ActorData*> Hallucinating::get_allowed_fake_mon_data() 
         if ((d.id == "MON_PLAYER") ||
             (d.id == "MON_STRANGE_COLOR") ||
             (d.id == "MON_CULTIST") ||
-            (d.id == "MON_TRANSCENDENT_RAT")) {
+            (d.id == "MON_TRANSCENDENT_RAT") ||
+            (d.id == "MON_MIRROR_IMAGE")) {
             continue;
         }
 

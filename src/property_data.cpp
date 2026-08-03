@@ -492,11 +492,14 @@ static void init_data_list()
     d.std_rnd_turns = Range(75, 150);
     d.name = "Hallucinating";
     d.name_short = "Halluc";
-    d.descr = "The senses cannot always be trusted.";
+    d.descr =
+        "The senses cannot always be trusted. "
+        "Hallucination duration stacks if more is applied.";
     d.msg_start_player = "I am starting to doubt my senses.";
     d.msg_end_player = "I feel more sure of my senses.";
     d.msg_res_player = "I manage to maintain a grip on what is real.";
     d.allow_display_turns = true;
+    d.duration_on_more = prop::DurationOnMoreBehavior::stacked;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::bad;
     add(d);
