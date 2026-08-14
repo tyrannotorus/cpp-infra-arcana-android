@@ -76,18 +76,14 @@ enum class TraitId
     master_of_warding,
 
     // Unique for Exorcist
-    cast_bless_i,
-    cast_bless_ii,
-    cast_cleansing_fire_i,
-    cast_cleansing_fire_ii,
-    cast_heal_i,
-    cast_heal_ii,
-    cast_light_i,
-    cast_light_ii,
-    cast_sanctuary_i,
-    cast_sanctuary_ii,
-    cast_see_invisible_i,
-    cast_see_invisible_ii,
+    benediction_i,
+    benediction_ii,
+    judgment_i,
+    judgment_ii,
+    light_i,
+    light_ii,
+    sanctity_i,
+    sanctity_ii,
     prolonged_life,
 
     // Unique for Ghoul

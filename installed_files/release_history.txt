@@ -22,6 +22,7 @@
 - Occultists also start with the Cool-headed trait.
 - Meditative now requires Strong Spirit instead of Stout Spirit (in addition to Cool-headed).
 - Sage now reduces spirit cost to zero when casting in focused state, instead of increasing skill level.
+- For the Exorcist, most spell traits now provide or upgrade multiple spells.
 
 # Status effects
 - "Doomed" is now considered an upgrade of "Cursed", a creature cannot be both cursed and doomed simultaneously.

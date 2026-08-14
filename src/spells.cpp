@@ -7058,8 +7058,7 @@ void SpellSummon::run_effect(
 
     if (summon_bucket.empty()) {
         TRACE
-            << "No eligible monsters found, trying again with monsters allowed "
-               "from depth 0."
+            << "No eligible monsters found, trying again with monsters allowed from depth 0."
             << "\n";
 
         mon_lvl_range.min = 0;

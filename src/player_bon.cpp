@@ -52,10 +52,10 @@ struct TraitData
 
 static TraitData s_trait_data[(size_t)TraitId::END];
 
-// NOTE: This is stored separately from the trait data since we sometimes need
-// to update the trait data (e.g. to update trait descriptions containing
-// information on the player's current spirit for spell traits). Bundling the
-// picked state with the other trait data would be confusing and inconvenient.
+// NOTE: This is stored separately from the trait data since we sometimes need to update the trait
+// data (e.g. to update trait descriptions containing information on the player's current spirit for
+// spell traits). Bundling the picked state with the other trait data would be confusing and
+// inconvenient.
 static bool s_traits_picked[(size_t)TraitId::END];
 
 static std::vector<player_bon::TraitLogEntry> s_trait_log;
@@ -73,40 +73,31 @@ static const int s_exorcist_bon_trait_lvl_3 = 6;
 static const int s_flagellant_spell_upgrade_lvl_1 = 4;
 static const int s_flagellant_spell_upgrade_lvl_2 = 8;
 
-static std::string trait_descr_for_spell(
-    const SpellId spell_id,
+static std::string trait_descr_for_spells(
+    const std::vector<SpellId>& spell_ids,
     const SpellSkill skill)
 {
-    std::unique_ptr<Spell> spell(spells::make(spell_id));
+    std::string str = "Gain the ability to cast ";
 
-    std::string str =
-        "Gain the ability to cast \"" +
-        spell->name() +
-        "\"";
+    std::vector<std::string> spell_strings;
 
-    if (spell->can_be_improved_with_skill()) {
-        str +=
-            " at " +
-            spells::skill_to_str(skill) +
-            " level";
-    }
-
-    str += " -";
-
-    const auto descr = spell->descr_specific(skill);
-
-    for (const auto& line : descr) {
-        str += " " + line;
-    }
-
-    // Assert that the player character has been initialized, as it is used
-    // below, and also spell costs might be affected by whether the caster
-    // is the player or not.
+    // Assert that the player character has been initialized as it is used below - also, spell
+    // costs might be affected by whether the caster is the player or not.
     ASSERT(actor::is_player(map::g_player));
 
-    const auto cost_str = spell->cost_range(skill, map::g_player).str();
+    for (const SpellId id : spell_ids) {
+        std::unique_ptr<Spell> spell(spells::make(id));
 
-    str += (" This spell costs " + cost_str + " spirit to cast.");
+        const std::string name = spell->name();
+
+        const auto cost_str = spell->cost_range(skill, map::g_player).str();
+
+        spell_strings.emplace_back(name + " (" + cost_str + " spirit)");
+    }
+
+    str += text_format::make_comma_and_str(spell_strings);
+
+    str += " at " + spells::skill_to_str(skill) + " level.";
 
     return str;
 }
@@ -122,7 +113,7 @@ static std::string get_player_available_sp_str()
         const std::string fp_str = std::to_string(actor::player_state::g_exorcist_fervor);
         const std::string max_fp_str = std::to_string(actor::player_exorcist_max_fervor());
 
-        descr += " and " + fp_str + "/" + max_fp_str + " fervor";
+        descr += " + " + fp_str + "/" + max_fp_str + " fervor";
     }
 
     descr += ".";
@@ -753,131 +744,169 @@ static void update_trait_data()
     d.on_removed = []() { decr_spell_skills(SpellDomain::warding); };
     set_trait_data(d);
 
-    // --- Cast Bless ---
-    d.id = TraitId::cast_bless_i;
-    d.title = "Cast Bless";
-    d.descr = trait_descr_for_spell(SpellId::bless, SpellSkill::basic);
+    // -- Benediction I --
+    d.id = TraitId::benediction_i;
+    d.title = "Benediction I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::bless,
+            SpellId::heal,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::learn_spell(SpellId::bless, Verbose::no); };
-    d.on_removed = []() { player_spells::remove_learned_spell(SpellId::bless); };
+    d.on_picked = []() {
+        player_spells::learn_spell(SpellId::bless, Verbose::no);
+        player_spells::learn_spell(SpellId::heal, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::bless);
+        player_spells::remove_learned_spell(SpellId::heal);
+    };
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Bless II ---
-    d.id = TraitId::cast_bless_ii;
-    d.title = "Cast Bless II";
-    d.descr = trait_descr_for_spell(SpellId::bless, SpellSkill::expert);
+    // -- Benediction II --
+    d.id = TraitId::benediction_ii;
+    d.title = "Benediction II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::bless,
+            SpellId::heal,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::incr_spell_skill(SpellId::bless, Verbose::no); };
-    d.on_removed = []() { player_spells::set_spell_skill(SpellId::bless, SpellSkill::basic); };
-    d.trait_prereqs = {TraitId::cast_bless_i};
+    d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::bless, Verbose::no);
+        player_spells::incr_spell_skill(SpellId::heal, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::set_spell_skill(SpellId::bless, SpellSkill::basic);
+        player_spells::set_spell_skill(SpellId::heal, SpellSkill::basic);
+    };
+    d.trait_prereqs = {TraitId::benediction_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Cleansing Fire ---
-    d.id = TraitId::cast_cleansing_fire_i;
-    d.title = "Cast Cleansing Fire";
-    d.descr = trait_descr_for_spell(SpellId::cleansing_fire, SpellSkill::basic);
+    // -- Judgment I --
+    d.id = TraitId::judgment_i;
+    d.title = "Judgment I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cleansing_fire,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::learn_spell(SpellId::cleansing_fire, Verbose::no); };
-    d.on_removed = []() { player_spells::remove_learned_spell(SpellId::cleansing_fire); };
+    d.on_picked = []() {
+        player_spells::learn_spell(SpellId::cleansing_fire, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::cleansing_fire);
+    };
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Cleansing Fire II ---
-    d.id = TraitId::cast_cleansing_fire_ii;
-    d.title = "Cast Cleansing Fire II";
-    d.descr = trait_descr_for_spell(SpellId::cleansing_fire, SpellSkill::expert);
+    // -- Judgment II --
+    d.id = TraitId::judgment_ii;
+    d.title = "Judgment II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cleansing_fire,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::incr_spell_skill(SpellId::cleansing_fire, Verbose::no); };
+    d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::cleansing_fire, Verbose::no);
+    };
     d.on_removed = []() {
         player_spells::set_spell_skill(SpellId::cleansing_fire, SpellSkill::basic);
     };
-    d.trait_prereqs = {TraitId::cast_cleansing_fire_i};
+    d.trait_prereqs = {TraitId::judgment_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Heal ---
-    d.id = TraitId::cast_heal_i;
-    d.title = "Cast Heal";
-    d.descr = trait_descr_for_spell(SpellId::heal, SpellSkill::basic);
+    // -- Light I --
+    d.id = TraitId::light_i;
+    d.title = "Light I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::light,
+            SpellId::see_invis,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::learn_spell(SpellId::heal, Verbose::no); };
-    d.on_removed = []() { player_spells::remove_learned_spell(SpellId::heal); };
+    d.on_picked = []() {
+        player_spells::learn_spell(SpellId::light, Verbose::no);
+        player_spells::learn_spell(SpellId::see_invis, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::light);
+        player_spells::remove_learned_spell(SpellId::see_invis);
+    };
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Heal II ---
-    d.id = TraitId::cast_heal_ii;
-    d.title = "Cast Heal II";
-    d.descr = trait_descr_for_spell(SpellId::heal, SpellSkill::expert);
+    // -- Light II --
+    d.id = TraitId::light_ii;
+    d.title = "Light II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::light,
+            SpellId::see_invis,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::incr_spell_skill(SpellId::heal, Verbose::no); };
-    d.on_removed = []() { player_spells::set_spell_skill(SpellId::heal, SpellSkill::basic); };
-    d.trait_prereqs = {TraitId::cast_heal_i};
+    d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::light, Verbose::no);
+        player_spells::incr_spell_skill(SpellId::see_invis, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::set_spell_skill(SpellId::light, SpellSkill::basic);
+        player_spells::set_spell_skill(SpellId::see_invis, SpellSkill::basic);
+    };
+    d.trait_prereqs = {TraitId::light_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Light ---
-    d.id = TraitId::cast_light_i;
-    d.title = "Cast Light";
-    d.descr = trait_descr_for_spell(SpellId::light, SpellSkill::basic);
+    // -- Sanctity I --
+    d.id = TraitId::sanctity_i;
+    d.title = "Sanctity I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cancellation,
+            SpellId::sanctuary,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::learn_spell(SpellId::light, Verbose::no); };
-    d.on_removed = []() { player_spells::remove_learned_spell(SpellId::light); };
+    d.on_picked = []() {
+        player_spells::learn_spell(SpellId::cancellation, Verbose::no);
+        player_spells::learn_spell(SpellId::sanctuary, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::cancellation);
+        player_spells::remove_learned_spell(SpellId::sanctuary);
+    };
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Light II ---
-    d.id = TraitId::cast_light_ii;
-    d.title = "Cast Light II";
-    d.descr = trait_descr_for_spell(SpellId::light, SpellSkill::expert);
+    // -- Sanctity II --
+    d.id = TraitId::sanctity_ii;
+    d.title = "Sanctity II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cancellation,
+            SpellId::sanctuary,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::incr_spell_skill(SpellId::light, Verbose::no); };
-    d.on_removed = []() { player_spells::set_spell_skill(SpellId::light, SpellSkill::basic); };
-    d.trait_prereqs = {TraitId::cast_light_i};
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Sanctuary ---
-    d.id = TraitId::cast_sanctuary_i;
-    d.title = "Cast Sanctuary";
-    d.descr = trait_descr_for_spell(SpellId::sanctuary, SpellSkill::basic);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::learn_spell(SpellId::sanctuary, Verbose::no); };
-    d.on_removed = []() { player_spells::remove_learned_spell(SpellId::sanctuary); };
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Sanctuary II ---
-    d.id = TraitId::cast_sanctuary_ii;
-    d.title = "Cast Sanctuary II";
-    d.descr = trait_descr_for_spell(SpellId::sanctuary, SpellSkill::expert);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::incr_spell_skill(SpellId::sanctuary, Verbose::no); };
-    d.on_removed = []() { player_spells::set_spell_skill(SpellId::sanctuary, SpellSkill::basic); };
-    d.trait_prereqs = {TraitId::cast_sanctuary_i};
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast See Invisible ---
-    d.id = TraitId::cast_see_invisible_i;
-    d.title = "Cast See Invisible";
-    d.descr = trait_descr_for_spell(SpellId::see_invis, SpellSkill::basic);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::learn_spell(SpellId::see_invis, Verbose::no); };
-    d.on_removed = []() { player_spells::remove_learned_spell(SpellId::see_invis); };
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast See Invisible II ---
-    d.id = TraitId::cast_see_invisible_ii;
-    d.title = "Cast See Invisible II";
-    d.descr = trait_descr_for_spell(SpellId::see_invis, SpellSkill::expert);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() { player_spells::incr_spell_skill(SpellId::see_invis, Verbose::no); };
-    d.on_removed = []() { player_spells::set_spell_skill(SpellId::see_invis, SpellSkill::basic); };
-    d.trait_prereqs = {TraitId::cast_see_invisible_i};
+    d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::cancellation, Verbose::no);
+        player_spells::incr_spell_skill(SpellId::sanctuary, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::set_spell_skill(SpellId::cancellation, SpellSkill::basic);
+        player_spells::set_spell_skill(SpellId::sanctuary, SpellSkill::basic);
+    };
+    d.trait_prereqs = {TraitId::sanctity_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
