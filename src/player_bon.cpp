@@ -66,9 +66,7 @@ static auto s_player_occultist_domain = SpellDomain::END;
 static const int s_occultist_spell_upgrade_lvl_1 = 4;
 static const int s_occultist_spell_upgrade_lvl_2 = 8;
 
-static const int s_exorcist_bon_trait_lvl_1 = 2;
-static const int s_exorcist_bon_trait_lvl_2 = 4;
-static const int s_exorcist_bon_trait_lvl_3 = 6;
+static std::vector<int> s_exorcist_extra_trait_lvls = {2, 6};
 
 static const int s_flagellant_spell_upgrade_lvl_1 = 4;
 static const int s_flagellant_spell_upgrade_lvl_2 = 8;
@@ -119,6 +117,28 @@ static std::string get_player_available_sp_str()
     descr += ".";
 
     return descr;
+}
+
+static std::string exorcist_extra_traits_descr()
+{
+    std::string str = "Gains a bonus trait at character ";
+
+    str +=
+        (s_exorcist_extra_trait_lvls.size() == 1)
+        ? "level"
+        : "levels";
+
+    std::vector<std::string> number_strings;
+
+    number_strings.reserve(s_exorcist_extra_trait_lvls.size());
+
+    for (int lvl : s_exorcist_extra_trait_lvls) {
+        number_strings.push_back(std::to_string(lvl));
+    }
+
+    str += " " + text_format::make_comma_and_str(number_strings) + ".";
+
+    return str;
 }
 
 static void incr_spell_skills(const SpellDomain spell_domain)
@@ -1173,13 +1193,7 @@ std::vector<ColoredString> bg_descr(const Bg id)
             "spirit points and grant resistance against "
             "mental shock and fear.");
         put("");
-        put("Gains a bonus trait at character levels " +
-            std::to_string(s_exorcist_bon_trait_lvl_1) +
-            ", " +
-            std::to_string(s_exorcist_bon_trait_lvl_2) +
-            ", and " +
-            std::to_string(s_exorcist_bon_trait_lvl_3) +
-            ".");
+        put(exorcist_extra_traits_descr());
         put("");
         put_trait(TraitId::stout_spirit);
         put("");
@@ -1734,9 +1748,10 @@ void on_player_gained_lvl(const int new_lvl)
     switch (s_player_bg) {
     case Bg::exorcist: {
         const bool is_exorcist_extra_trait =
-            (new_lvl == s_exorcist_bon_trait_lvl_1) ||
-            (new_lvl == s_exorcist_bon_trait_lvl_2) ||
-            (new_lvl == s_exorcist_bon_trait_lvl_3);
+            std::find(
+                std::begin(s_exorcist_extra_trait_lvls),
+                std::end(s_exorcist_extra_trait_lvls),
+                new_lvl) != std::end(s_exorcist_extra_trait_lvls);
 
         if (is_exorcist_extra_trait) {
             states::push(

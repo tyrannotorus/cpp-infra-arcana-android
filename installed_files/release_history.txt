@@ -23,6 +23,7 @@
 - Meditative now requires Strong Spirit instead of Stout Spirit (in addition to Cool-headed).
 - Sage now reduces spirit cost to zero when casting in focused state, instead of increasing skill level.
 - For the Exorcist, most spell traits now provide or upgrade multiple spells.
+- Exorcists only get extra traits at levels 2 and 6 (instead of 2, 4 and 6).
 
 # Status effects
 - "Doomed" is now considered an upgrade of "Cursed", a creature cannot be both cursed and doomed simultaneously.
