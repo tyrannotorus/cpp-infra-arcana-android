@@ -29,6 +29,7 @@ enum class SfxId
     bookshelf_rummage,
     boss_voice1,
     boss_voice2,
+    brilliance,
     cabinet_open,
     cancellation,
     chains,

@@ -88,6 +88,7 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
     {"SPELL_CANCELLATION", SpellId::cancellation},
     {"SPELL_CATACLYSM", SpellId::cataclysm},
     {"SPELL_CLAIRVOYANCE", SpellId::clairvoyance},
+    {"SPELL_BRILLIANCE", SpellId::brilliance},
     {"SPELL_CLEANSING_FIRE", SpellId::cleansing_fire},
     {"SPELL_CONTROL_OBJECT", SpellId::control_object},
     {"SPELL_CRIMSON_PASSAGE", SpellId::crimson_passage},
@@ -943,6 +944,9 @@ Spell* make(const SpellId spell_id)
 
     case SpellId::cleansing_fire:
         return new SpellCleansingFire();
+
+    case SpellId::brilliance:
+        return new SpellBrilliance();
 
     case SpellId::sanctuary:
         return new SpellSanctuary();
@@ -3379,6 +3383,135 @@ bool SpellControlObject::is_noisy(const SpellSkill skill) const
 }
 
 // -----------------------------------------------------------------------------
+// Exorcist Brilliance
+// -----------------------------------------------------------------------------
+std::string SpellBrilliance::name(const SpellNameType name_type) const
+{
+    const std::string a = (name_type == SpellNameType::a) ? "a " : "";
+
+    return a + "Brilliance";
+}
+
+SpellId SpellBrilliance::id() const
+{
+    return SpellId::brilliance;
+}
+
+SpellDomain SpellBrilliance::domain() const
+{
+    return SpellDomain::END;
+}
+
+SpellShock SpellBrilliance::shock_type() const
+{
+    return SpellShock::mild;
+}
+
+int SpellBrilliance::base_max_cost(
+    const SpellSkill skill,
+    const actor::Actor* const caster) const
+{
+    (void)skill;
+    (void)caster;
+
+    return 4;
+}
+
+bool SpellBrilliance::is_noisy(const SpellSkill skill) const
+{
+    (void)skill;
+
+    return true;
+}
+
+Range SpellBrilliance::light_sensitive_duration_range(const SpellSkill skill) const
+{
+    if (skill == SpellSkill::basic) {
+        return {10, 20};
+    }
+    else {
+        return {20, 30};
+    }
+}
+
+Range SpellBrilliance::light_dmg_range(const SpellSkill skill) const
+{
+    if (skill == SpellSkill::basic) {
+        return {3, 6};  // Avg 4.5
+    }
+    else {
+        return {5, 9};  // Avg 7.0
+    }
+}
+
+void SpellBrilliance::run_effect(
+    actor::Actor* const caster,
+    const SpellSkill skill,
+    const std::vector<actor::Actor*>& seen_targets,
+    PlayerAwareOfCast player_aware) const
+{
+    (void)player_aware;
+
+    if (!caster) {
+        return;
+    }
+
+    audio::play(audio::SfxId::brilliance);
+
+    if (seen_targets.empty()) {
+        return;
+    }
+
+    draw_blast_at_seen_actors(seen_targets, colors::yellow());
+
+    for (actor::Actor* const actor : seen_targets) {
+        if (actor->m_properties.has(prop::Id::r_spell)) {
+            on_resist(*actor, caster);
+            continue;
+        }
+
+        run_effect_on_creature(actor, skill);
+    }
+}
+
+void SpellBrilliance::run_effect_on_creature(actor::Actor* actor, const SpellSkill skill) const
+{
+    if (actor->m_properties.has(prop::Id::light_sensitive)) {
+        // Target is already light sensitive.
+        const int dmg = light_dmg_range(skill).roll();
+
+        actor::hit(*actor, dmg, DmgType::light, map::g_player, AllowWound::no);
+    }
+
+    prop::Prop* const lgt_sens = prop::make(prop::Id::light_sensitive);
+
+    const int duration = light_sensitive_duration_range(skill).roll();
+
+    lgt_sens->set_duration(duration);
+
+    actor->m_properties.apply(lgt_sens);
+}
+
+std::vector<std::string> SpellBrilliance::descr_specific(SpellSkill skill) const
+{
+    std::vector<std::string> descr;
+
+    descr.emplace_back(
+        "Draws on the power of light to smite the caster's enemies. "
+        "Any radiance becomes a searing torment for those it touches.");
+
+    descr.emplace_back(
+        "Any visible hostile creature becomes light sensitive for " +
+        light_sensitive_duration_range(skill).str() +
+        " turns, taking 1 damage each turn they spend in a fully lit position. "
+        "Those already sensitive to light also suffer " +
+        light_dmg_range(skill).str() +
+        " light damage.");
+
+    return descr;
+}
+
+// -----------------------------------------------------------------------------
 // Exorcist Cleansing Fire
 // -----------------------------------------------------------------------------
 std::string SpellCleansingFire::name(const SpellNameType name_type) const
@@ -3984,6 +4117,7 @@ std::vector<CancelledPropData> SpellCancellation::positive_effect_types_cancelle
         {prop::Id::r_slow, CancelledPropIncludeInDescr::no},
         {prop::Id::r_conf, CancelledPropIncludeInDescr::no},
         {prop::Id::blessed},
+        {prop::Id::radiant_fov},
         {prop::Id::hasted},
         {prop::Id::extra_hasted, CancelledPropIncludeInDescr::no},
         {prop::Id::frenzied},

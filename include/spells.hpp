@@ -118,6 +118,7 @@ enum class SpellId
     //
 
     // (No domain)
+    brilliance,
     cleansing_fire,
     purge,
     sanctuary,
@@ -1004,6 +1005,39 @@ private:
     int max_dist(SpellSkill skill) const;
 
     bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellBrilliance : public Spell
+{
+public:
+    SpellBrilliance() = default;
+
+    std::string name(SpellNameType name_type) const override;
+
+    SpellId id() const override;
+
+    SpellDomain domain() const override;
+
+    SpellShock shock_type() const override;
+
+    std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+    void run_effect(
+        actor::Actor* caster,
+        SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const override;
+
+private:
+    int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+    bool is_noisy(SpellSkill skill) const override;
+
+    void run_effect_on_creature(actor::Actor* actor, SpellSkill skill) const;
+
+    Range light_dmg_range(SpellSkill skill) const;
+
+    Range light_sensitive_duration_range(SpellSkill skill) const;
 };
 
 class SpellCleansingFire : public Spell

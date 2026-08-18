@@ -849,16 +849,19 @@ static void update_trait_data()
     d.title = "Light I";
     d.descr = trait_descr_for_spells(
         {
+            SpellId::brilliance,
             SpellId::light,
             SpellId::see_invis,
         },
         SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
+        player_spells::learn_spell(SpellId::brilliance, Verbose::no);
         player_spells::learn_spell(SpellId::light, Verbose::no);
         player_spells::learn_spell(SpellId::see_invis, Verbose::no);
     };
     d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::brilliance);
         player_spells::remove_learned_spell(SpellId::light);
         player_spells::remove_learned_spell(SpellId::see_invis);
     };
@@ -870,16 +873,19 @@ static void update_trait_data()
     d.title = "Light II";
     d.descr = trait_descr_for_spells(
         {
+            SpellId::brilliance,
             SpellId::light,
             SpellId::see_invis,
         },
         SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::brilliance, Verbose::no);
         player_spells::incr_spell_skill(SpellId::light, Verbose::no);
         player_spells::incr_spell_skill(SpellId::see_invis, Verbose::no);
     };
     d.on_removed = []() {
+        player_spells::set_spell_skill(SpellId::brilliance, SpellSkill::basic);
         player_spells::set_spell_skill(SpellId::light, SpellSkill::basic);
         player_spells::set_spell_skill(SpellId::see_invis, SpellSkill::basic);
     };

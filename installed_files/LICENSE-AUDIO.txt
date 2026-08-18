@@ -389,6 +389,13 @@ Original title:      Gingerly rummaging through an old box of papers – Bluebir
 License:             Attribution 3.0 Unported (CC BY 3.0)
 Changes made:        Clip
 
+File:                sfx_brilliance.ogg
+Source:              https://freesound.org/people/EminYILDIRIM/sounds/668246/
+Author:              EminYILDIRIM (username on freesound.org)
+Original title:      Holy Light Impact
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Cut most of the sound, various effects
+
 File:                sfx_cabinet_open.ogg
 Source:              https://freesound.org/people/kyles/sounds/629942/
 Author:              kyles (username on freesound.org)
