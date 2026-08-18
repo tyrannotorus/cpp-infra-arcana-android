@@ -66,6 +66,8 @@ static void make_for_player_exorcist()
 
     item::Item* revolver_bullets = item::make(item::Id::revolver_bullet);
 
+    inv.put_in_slot(SlotId::body, item::make(item::Id::armor_heavy_coat), Verbose::no);
+
     revolver_bullets->m_nr_items = 8;
 
     inv.put_in_backpack(revolver_bullets);
