@@ -70,6 +70,33 @@ static void draw_descr_box(const std::vector<ColoredString>& lines)
     }
 }
 
+static bool can_fully_afford(const Spell& spell)
+{
+    const SpellSkill skill = actor::spell_skill(*map::g_player, spell.id());
+
+    const Range cost_range = spell.cost_range(skill, map::g_player);
+
+    int resource_avail = 0;
+
+    switch (spell.cost_type()) {
+    case SpellCostType::spirit: {
+        resource_avail = map::g_player->m_sp;
+
+        // If the player is an Exorcist, also take fervor into account (Exorcists can cast with
+        // fervor if SP runs out).
+        if (player_bon::is_bg(Bg::exorcist)) {
+            resource_avail += actor::player_state::g_exorcist_fervor;
+        }
+    } break;
+
+    case SpellCostType::hit_points: {
+        resource_avail = map::g_player->m_hp;
+    }
+    }
+
+    return cost_range.max < resource_avail;
+}
+
 static void try_cast(Spell* const spell)
 {
     const prop::PropHandler& props = map::g_player->m_properties;
@@ -98,27 +125,7 @@ static void try_cast(Spell* const spell)
 
     const SpellSkill skill = actor::spell_skill(*map::g_player, spell->id());
 
-    const Range cost_range = spell->cost_range(skill, map::g_player);
-
-    int resource_avail = 0;
-
-    switch (spell->cost_type()) {
-    case SpellCostType::spirit: {
-        resource_avail = map::g_player->m_sp;
-
-        // If the player is an Exorcist, also take fervor into account
-        // (Exorcists can cast with fervor if SP runs out).
-        if (player_bon::is_bg(Bg::exorcist)) {
-            resource_avail += actor::player_state::g_exorcist_fervor;
-        }
-    } break;
-
-    case SpellCostType::hit_points: {
-        resource_avail = map::g_player->m_hp;
-    }
-    }
-
-    if (cost_range.max >= resource_avail) {
+    if (!can_fully_afford(*spell)) {
         const std::string resource_name =
             (spell->cost_type() == SpellCostType::spirit)
             ? "spirit"
@@ -189,8 +196,11 @@ static void draw_spell_menu_line(
     if (s_is_forgotten[(size_t)spell->id()]) {
         color = is_marked ? colors::light_magenta() : colors::magenta().shaded(20);
     }
+    else if (can_fully_afford(*spell)) {
+        color = is_marked ? colors::light_green() : colors::green();
+    }
     else {
-        color = is_marked ? colors::menu_highlight() : colors::menu_dark();
+        color = is_marked ? colors::gray() : colors::dark_gray();
     }
 
     io::draw_text(name, Panel::inventory_menu, {x, y}, color);
