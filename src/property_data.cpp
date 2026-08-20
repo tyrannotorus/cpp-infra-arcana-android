@@ -457,7 +457,7 @@ static void init_data_list()
     d.name = "Terrified";
     d.name_short = "Terrified";
     d.descr =
-        "Cannot perform melee attacks, -20% ranged hit chance, +20% "
+        "Cannot perform melee attacks, -20% ranged hit chance, +10% "
         "chance to evade attacks.";
     d.msg_start_player = "I am terrified!";
     d.msg_start_mon = "{} looks terrified.";

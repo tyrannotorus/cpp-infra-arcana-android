@@ -1224,7 +1224,7 @@ int Terrified::ability_mod(const AbilityId ability) const
 {
     switch (ability) {
     case AbilityId::dodging:
-        return 20;
+        return 10;
 
     case AbilityId::ranged:
         return -20;
