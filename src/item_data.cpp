@@ -391,7 +391,7 @@ void init()
     d.ranged.dmg_type = DmgType::shotgun;
     d.ranged.ammo_item_id = Id::shotgun_shell;
     d.ranged.attack_msgs = {"fire", "fires"};
-    d.ranged.snd_msg = "I hear a shotgun blast.";
+    d.ranged.snd_msg = "I hear a booming shotgun blast.";
     d.ranged.attack_sfx = audio::SfxId::shotgun_sawed_off_fire;
     d.ranged.makes_ricochet_snd = true;
     d.ranged.reload_sfx = audio::SfxId::shotgun_reload;
