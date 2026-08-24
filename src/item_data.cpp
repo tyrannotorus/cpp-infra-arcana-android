@@ -875,7 +875,7 @@ void init()
         "dagger.",
 
         "Melee attacks performed with a dagger against an unaware "
-        "opponent does +200% damage (in addition to the normal +50% "
+        "opponent do +200% damage (in addition to the normal +50% "
         "damage from stealth attacks).",
 
         "Melee attacks with daggers are silent."};

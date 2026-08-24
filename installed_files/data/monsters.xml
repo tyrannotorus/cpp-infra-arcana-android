@@ -4608,7 +4608,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Flying Polyp</name_the>
             <corpse_name_a>a dead Polyp</corpse_name_a>
             <corpse_name_the>the dead Polyp</corpse_name_the>
-            <description>Flying polyps are a horrible elder race of half polypous, utterly alien entities. They are only partly material and have the power of aerial motion, despite the absence of wings. Their senses does not include sight, but what senses they have can penetrate all material obstructions. They are invulnerable to normal means of damage, though they can be destroyed by certain forms of electrical energy.</description>
+            <description>Flying polyps are a horrible elder race of half polypous, utterly alien entities. They are only partly material and have the power of aerial motion, despite the absence of wings. Their senses do not include sight, but what senses they have can penetrate all material obstructions. They are invulnerable to normal means of damage, though they can be destroyed by certain forms of electrical energy.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
@@ -7321,7 +7321,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Carnivorous Ape</name_the>
             <corpse_name_a>an Ape corpse</corpse_name_a>
             <corpse_name_the>the Ape corpse</corpse_name_the>
-            <description>An extremely aggressive species of great ape. Their pale skin and excellent night vision indicates that they adapted to subterranean life a very long time ago.</description>
+            <description>An extremely aggressive species of great ape. Their pale skin and excellent night vision indicate that they adapted to subterranean life a very long time ago.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
@@ -7415,7 +7415,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Troglodyte</name_the>
             <corpse_name_a>a Troglodyte corpse</corpse_name_a>
             <corpse_name_the>the Troglodyte corpse</corpse_name_the>
-            <description>A small cave-dwelling humanoid. Their mouths are set with rows of serrated teeth, well-adapted for cutting through flesh. However, they are cowardly opportunistic creatures, preferring to stalk lonely prey that they perceive as an easy target - when met with violence, they will usually retreat, at least for a moment.</description>
+            <description>A small cave-dwelling humanoid. Their mouths are set with rows of serrated teeth, well adapted for cutting through flesh. However, they are cowardly opportunistic creatures, preferring to stalk lonely prey that they perceive as an easy target - when confronted with violence, they will usually retreat, at least for a moment.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
@@ -7512,7 +7512,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Abyssal Troglodyte</name_the>
             <corpse_name_a>an Abyssal Troglodyte corpse</corpse_name_a>
             <corpse_name_the>the Abyssal Troglodyte corpse</corpse_name_the>
-            <description>This sub-species has adapted to thriving in particularly deep environments where very little light reaches. They are even more fierce than their counterparts who dwell closer to the surface. Their mouths are set with rows of serrated teeth, well-adapted for cutting through flesh. However, they are cowardly opportunistic creatures, prefering to stalk lonely prey that they perceive as an easy target - when met with violence, they will usually retreat, at least for a moment.</description>
+            <description>This sub-species has adapted to thriving in particularly deep environments where very little light reaches. They are even more fierce than their counterparts who dwell closer to the surface. Their mouths are set with rows of serrated teeth, well adapted for cutting through flesh. However, they are cowardly opportunistic creatures, preferring to stalk lonely prey that they perceive as an easy target - when confronted with violence, they will usually retreat, at least for a moment.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
@@ -8545,7 +8545,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Gla'Suu</name_the>
             <corpse_name_a>a Gla'Suu corpse</corpse_name_a>
             <corpse_name_the>the Gla'Suu corpse</corpse_name_the>
-            <description>A loathsome beast hauling around a great sagging body on strained legs. Through its translucent, stretched skin the vile content of the creature's husk is clearly visible: carrion, human remains in various states of decomposition, trash, and sewage - along with other less recognizable things. Its head droops to the ground, where a tentacled mouth devours whatever filth it happens upon. It occasionally spews forth half-solid chunks of ooze, which after fermenting in the remarkable conditions of the creature's bowels, takes on a form of life of it's own - hunting for biological matter to decompose in order to feed its creator.</description>
+            <description>A loathsome beast hauling around a great sagging body on strained legs. Through its translucent, stretched skin the vile content of the creature's husk is clearly visible: carrion, human remains in various states of decomposition, trash, and sewage - along with other less recognizable things. Its head droops to the ground, where a tentacled mouth devours whatever filth it happens upon. It occasionally spews forth half-solid chunks of ooze, which after fermenting in the remarkable conditions of the creature's bowels, takes on a form of life of its own - hunting for biological matter to decompose in order to feed its creator.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>seems disturbed.</wary_message>
@@ -9062,7 +9062,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>the Hunting Horror</name_the>
             <corpse_name_a>a Hunting Horror corpse</corpse_name_a>
             <corpse_name_the>the Hunting Horror corpse</corpse_name_the>
-            <description>A ropy, winged worm of vast size and vaporous composition. Brought forth from another plane of existence it drifts in endless search of sustenance, its maw hanging so agape it could swallow an ox whole.</description>
+            <description>A ropy, winged worm of vast size and vaporous composition. Brought forth from another plane of existence, it drifts in endless search of sustenance, its maw hanging so agape it could swallow an ox whole.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
@@ -10290,7 +10290,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
             <name_the>The High Priest</name_the>
             <corpse_name_a></corpse_name_a>
             <corpse_name_the></corpse_name_the>
-            <description>The Supreme Wizard of the Cult of Starry Wisdom. He appears incredibly old, like a hideous ancient vampire or a grim reaper. Tattered crimson robes flow from his skeletal frame, his bony fingers extends into razor sharp claws, and he has a grim expression on his face.</description>
+            <description>The Supreme Wizard of the Cult of Starry Wisdom. He appears incredibly old, like a hideous ancient vampire or a grim reaper. Tattered crimson robes flow from his skeletal frame, his bony fingers extend into razor-sharp claws, and he has a grim expression on his face.</description>
             <allow_wielded_weapon_description>false</allow_wielded_weapon_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>

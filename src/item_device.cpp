@@ -287,7 +287,7 @@ ConsumeItem Blaster::run_effect()
     const auto tgt_bucket = actor::seen_foes(*map::g_player);
 
     if (tgt_bucket.empty()) {
-        msg_log::add("It seems to peruse area.");
+        msg_log::add("It seems to peruse the area.");
 
         return ConsumeItem::no;
     }
@@ -357,7 +357,7 @@ ConsumeItem Translocator::run_effect()
     const auto seen_foes = actor::seen_foes(*map::g_player);
 
     if (seen_foes.empty()) {
-        msg_log::add("It seems to peruse area.");
+        msg_log::add("It seems to peruse the area.");
     }
     else {
         // Seen targets are available
