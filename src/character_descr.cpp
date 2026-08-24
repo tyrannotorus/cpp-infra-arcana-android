@@ -245,8 +245,8 @@ void CharacterDescr::setup(const game_summary_data::GameSummaryData& data)
 
     add_properties_descr(data, m_lines);
     add_insanity_descr(data, m_lines);
-    add_item_knowledge_descr(data, m_lines);
     add_traits_descr(data, m_lines);
+    add_item_knowledge_descr(data, m_lines);
     add_history_descr(data, m_lines);
 }
 
