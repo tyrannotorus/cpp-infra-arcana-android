@@ -319,7 +319,14 @@ static void run_explosion_with_lingering_terrain_at(
             blocked);
 
     // TODO: Sound message?
-    Snd snd("", audio::SfxId::END, IgnoreMsgIfOriginSeen::yes, origin, nullptr, SndVol::low, AlertsMon::yes);
+    Snd snd(
+        "",
+        audio::SfxId::END,
+        IgnoreMsgIfOriginSeen::yes,
+        origin,
+        nullptr,
+        SndVol::low,
+        AlertsMon::yes);
 
     snd_emit::run(snd);
 
@@ -383,7 +390,7 @@ void run(
 
     map_parsers::BlocksProjectiles().run(blocked, area);
 
-    auto pos_lists =
+    const std::vector<std::vector<P>> pos_lists =
         positions_reached(
             area,
             origin,
@@ -391,7 +398,14 @@ void run(
             blocked);
 
     if (emit_expl_snd == EmitExplSnd::yes) {
-        Snd snd("I hear an explosion!", audio::SfxId::explosion, IgnoreMsgIfOriginSeen::yes, origin, nullptr, SndVol::high, AlertsMon::yes);
+        Snd snd(
+            "I hear an explosion!",
+            audio::SfxId::explosion,
+            IgnoreMsgIfOriginSeen::yes,
+            origin,
+            nullptr,
+            SndVol::high,
+            AlertsMon::yes);
 
         snd_emit::run(snd);
     }

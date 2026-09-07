@@ -10,6 +10,7 @@
 #include <string>
 
 #include "actor.hpp"
+#include "actor_hit.hpp"
 #include "actor_see.hpp"
 #include "attack_internal.hpp"
 #include "common_text.hpp"
@@ -19,15 +20,21 @@
 #include "item_weapon.hpp"
 #include "map.hpp"
 #include "msg_log.hpp"
+#include "player_bon.hpp"
 #include "property.hpp"
 #include "property_factory.hpp"
 #include "property_handler.hpp"
 #include "random.hpp"
 #include "terrain_mob.hpp"
+#include "text_format.hpp"
 
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+const std::vector<prop::Id> s_eldritch_undoing_vulnerable_props = {
+    prop::Id::outer_being,
+    prop::Id::undead,
+};
 
 // -----------------------------------------------------------------------------
 // attack
@@ -123,6 +130,41 @@ BinaryAnswer query_player_attack_mon_with_ranged_wpn(
     const BinaryAnswer answer = query::yes_or_no();
 
     return answer;
+}
+
+void dmg_unnatural_creature(actor::Actor& actor, actor::Actor* const attacker, const int dmg)
+{
+    Color msg_clr;
+
+    if (actor::is_player(&actor)) {
+        msg_clr = colors::msg_bad();
+    }
+    else if (map::g_player->is_leader_of(&actor)) {
+        msg_clr = colors::white();
+    }
+    else {
+        msg_clr = colors::msg_good();
+    }
+
+    if (actor::can_player_see_actor(actor)) {
+        const std::string name = text_format::first_to_upper(actor::name_the(actor));
+
+        msg_log::add(name + " unravels.", msg_clr);
+    }
+
+    actor::hit(actor, dmg, DmgType::pure, attacker);
+}
+
+bool allow_apply_eldritch_undoing_bon(
+    const actor::Actor& actor,
+    const actor::Actor* const attacker)
+{
+    return (
+        actor::is_player(attacker) &&
+        player_bon::has_trait(TraitId::eldritch_undoing) &&
+        actor::is_alive(actor) &&
+        actor::is_alive(*map::g_player) &&
+        actor.m_properties.has_any(s_eldritch_undoing_vulnerable_props));
 }
 
 }  // namespace attack

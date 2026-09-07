@@ -19,6 +19,7 @@
 #include "actor_player_state.hpp"
 #include "actor_see.hpp"
 #include "array2.hpp"
+#include "attack.hpp"
 #include "attack_data.hpp"
 #include "audio_data.hpp"
 #include "colors.hpp"
@@ -281,8 +282,7 @@ void throw_item(
 
         if (actor_here &&
             ((pos == tgt_pos) ||
-             (actor_here->m_data->actor_size >=
-              actor::Size::humanoid))) {
+             (actor_here->m_data->actor_size >= actor::Size::humanoid))) {
             att_data =
                 ThrowAttData(
                     &actor_throwing,
@@ -322,12 +322,30 @@ void throw_item(
                 }
 
                 if (att_data.dmg > 0) {
-                    actor::hit(
-                        *actor_here,
-                        att_data.dmg,
-                        item_thrown_data.ranged.dmg_type,
-                        &actor_throwing,
-                        AllowWound::yes);
+                    const DmgType dmg_type = item_thrown_data.ranged.dmg_type;
+
+                    const bool do_eldritch_undoing_dmg =
+                        is_physical_dmg_type(dmg_type) &&
+                        attack::allow_apply_eldritch_undoing_bon(*actor_here, &actor_throwing) &&
+                        rnd::percent(attack::g_pct_chance_eldritch_undoing_double_dmg);
+
+                    if (do_eldritch_undoing_dmg) {
+                        attack::dmg_unnatural_creature(
+                            *actor_here,
+                            &actor_throwing,
+                            att_data.dmg * 2);
+                    }
+                    else {
+                        actor::hit(
+                            *actor_here,
+                            att_data.dmg,
+                            dmg_type,
+                            &actor_throwing,
+                            AllowWound::yes);
+                    }
+
+                    // TODO: No blood here? See code around the actor::hit() call in
+                    // attack_melee.cpp.
 
                     actor_here->become_aware_player(actor::AwareSource::attacked);
                 }
@@ -355,13 +373,9 @@ void throw_item(
                     return;
                 }
 
-                const bool always_break_on_throw =
-                    item_thrown_data.ranged
-                        .always_break_on_throw;
+                const bool always_break_on_throw = item_thrown_data.ranged.always_break_on_throw;
 
-                const bool is_throwing_wpn =
-                    item_thrown_data.type ==
-                    ItemType::throwing_wpn;
+                const bool is_throwing_wpn = item_thrown_data.type == ItemType::throwing_wpn;
 
                 if (!always_break_on_throw && is_throwing_wpn) {
                     break_item_one_in_n = 4;

@@ -238,7 +238,9 @@ WpnDmg Item::ranged_dmg(const actor::Actor* const attacker) const
     }
 
     auto incr_min_dmg = [](WpnDmg& w) {
-        w.set_base_min(std::min(w.base_max(), w.base_min() + 1));
+        const int new_base_min = std::min(w.base_max(), w.base_min() + 1);
+
+        w.set_base_min(new_base_min);
     };
 
     if (actor::is_player(attacker)) {

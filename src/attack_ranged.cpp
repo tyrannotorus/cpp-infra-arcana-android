@@ -40,6 +40,7 @@
 #include "map.hpp"
 #include "misc.hpp"
 #include "msg_log.hpp"
+#include "player_bon.hpp"
 #include "pos.hpp"
 #include "property_data.hpp"
 #include "property_handler.hpp"
@@ -447,13 +448,30 @@ static void hit_actor_with_projectile(
 
     const bool is_resisting_special = wpn.is_resisting_weapon_special(*att_data.defender);
 
+    const DmgType dmg_type = wpn.data().ranged.dmg_type;
+
     if (!is_resisting_special && (att_data.dmg > 0)) {
-        actor::hit(
-            *att_data.defender,
-            att_data.dmg,
-            wpn.data().ranged.dmg_type,
-            att_data.attacker,
-            AllowWound::yes);
+        const bool do_eldritch_undoing_dmg =
+            is_physical_dmg_type(dmg_type) &&
+            attack::allow_apply_eldritch_undoing_bon(*att_data.defender, att_data.attacker) &&
+            rnd::percent(attack::g_pct_chance_eldritch_undoing_double_dmg);
+
+        if (do_eldritch_undoing_dmg) {
+            attack::dmg_unnatural_creature(
+                *att_data.defender,
+                att_data.attacker,
+                att_data.dmg * 2);
+        }
+        else {
+            actor::hit(
+                *att_data.defender,
+                att_data.dmg,
+                dmg_type,
+                att_data.attacker,
+                AllowWound::yes);
+        }
+
+        // TODO: No blood here? See code around the actor::hit() call in attack_melee.cpp.
     }
 
     // NOTE: This is run regardless of whether the defender died or not.

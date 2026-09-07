@@ -24,6 +24,8 @@ struct P;
 
 namespace attack
 {
+inline constexpr int g_pct_chance_eldritch_undoing_double_dmg = 25;
+
 enum class AttackSource
 {
     normal,
@@ -52,6 +54,13 @@ void ranged_hit_chance(
 BinaryAnswer query_player_attack_mon_with_ranged_wpn(
     const item::Wpn& wpn,
     const actor::Actor& mon);
+
+// Do pure damage against "unnatural" creatures vulnerable to some effects targeting them.
+void dmg_unnatural_creature(actor::Actor& actor, actor::Actor* attacker, int dmg);
+
+bool allow_apply_eldritch_undoing_bon(
+    const actor::Actor& actor,
+    const actor::Actor* attacker);
 
 }  // namespace attack
 

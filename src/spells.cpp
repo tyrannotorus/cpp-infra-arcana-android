@@ -3809,14 +3809,16 @@ void SpellPurge::run_effect(
         }
     }
 
+    const std::vector<prop::Id> vulnerable_props = {prop::Id::outer_being, prop::Id::undead};
+
     for (actor::Actor* const actor : game_time::g_actors) {
         if ((actor == caster) ||
             !actor->m_pos.is_adjacent(caster->m_pos) ||
-            !actor->m_properties.has(prop::Id::undead)) {
+            !actor->m_properties.has_any(vulnerable_props)) {
             continue;
         }
 
-        // Is adjacent undead creature
+        // Is adjacent vulnerable creature
 
         if (actor::can_player_see_actor(*actor)) {
             const auto name = text_format::first_to_upper(actor::name_the(*actor));
@@ -3826,11 +3828,7 @@ void SpellPurge::run_effect(
             draw_blast_at_cells({actor->m_pos}, colors::light_white());
         }
 
-        actor::hit(
-            *actor,
-            dmg_range().roll(),
-            DmgType::pure,
-            caster);
+        actor::hit(*actor, dmg_range().roll(), DmgType::pure, caster);
 
         if (actor::is_alive(*actor)) {
             prop::Prop* const fear = prop::make(prop::Id::terrified);
@@ -3853,7 +3851,7 @@ std::vector<std::string> SpellPurge::descr_specific(
         "Destroys any altars, monoliths, gongs, or mirrors adjacent to the caster.");
 
     descr.emplace_back(
-        "All Undead creatures adjacent to the caster (seen or not) are "
+        "All Outer Beings and Undead creatures adjacent to the caster (seen or not) are "
         "struck with " +
         dmg_range().str() +
         " damage, and become terrified for " +
@@ -4101,6 +4099,7 @@ std::vector<CancelledPropData> SpellCancellation::negative_effect_types_cancelle
         {prop::Id::fainted},
         {prop::Id::conflict},
         {prop::Id::hallucinating},
+        {prop::Id::light_sensitive},
     };
 }
 
@@ -4256,25 +4255,15 @@ void SpellCancellation::do_damage_vulnerable_creature(
     actor::Actor& actor,
     actor::Actor& caster) const
 {
-    const std::vector<prop::Id> vulnerable_props = {
-        prop::Id::outer_being,
-        prop::Id::undead,
-        prop::Id::summoned,
-    };
+    const std::vector<prop::Id> vulnerable_props = {prop::Id::outer_being, prop::Id::undead};
 
     if (!actor.m_properties.has_any(vulnerable_props)) {
         return;
     }
 
-    if (actor::can_player_see_actor(actor)) {
-        const std::string name = text_format::first_to_lower(actor::name_the(actor));
-
-        msg_log::add(name + " unravels.");
-    }
-
     const int dmg = damage_for_vulnerable_creatures().roll();
 
-    actor::hit(actor, dmg, DmgType::pure, &caster);
+    attack::dmg_unnatural_creature(actor, &caster, dmg);
 
     if (!actor::is_player(&actor)) {
         actor.become_aware_player(actor::AwareSource::spell_victim);
@@ -4289,7 +4278,7 @@ std::vector<std::string> SpellCancellation::descr_specific(
         "Pierces through and removes Spell Shield."};
 
     descr.push_back(
-        "Outer Beings, Undead or Summoned creatures also take " +
+        "Outer Beings and Undead creatures also take " +
         damage_for_vulnerable_creatures().str() +
         " damage.");
 
@@ -4534,7 +4523,7 @@ std::vector<std::string> SpellInscribeBoundarySigil::descr_specific(
 
     descr.emplace_back(
         "Inscribes a magical sigil upon the ground, "
-        "preventing Outer Beings, Undead and Summoned creatures "
+        "preventing Outer Beings and Undead creatures "
         "from entering it or making melee attacks across its boundary.");
 
     descr.emplace_back(

@@ -656,6 +656,17 @@ void ExtraHasted::on_applied()
             PropEndAllowHistoricMsg::yes));
 }
 
+int Ethereal::ability_mod(const AbilityId ability) const
+{
+    switch (ability) {
+    case AbilityId::dodging:
+        return 50;
+
+    default:
+        return 0;
+    }
+}
+
 PropEnded Undead::affect_move_dir(Dir& dir)
 {
     affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
@@ -664,13 +675,6 @@ PropEnded Undead::affect_move_dir(Dir& dir)
 }
 
 PropEnded OuterBeing::affect_move_dir(Dir& dir)
-{
-    affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
-
-    return PropEnded::no;
-}
-
-PropEnded Summoned::affect_move_dir(Dir& dir)
 {
     affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
 

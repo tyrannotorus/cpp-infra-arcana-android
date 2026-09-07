@@ -16,6 +16,7 @@
 #include "actor_player_state.hpp"
 #include "actor_see.hpp"
 #include "array2.hpp"
+#include "attack.hpp"
 #include "config.hpp"
 #include "debug.hpp"
 #include "fov.hpp"
@@ -35,6 +36,8 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+static const int s_eldritch_undoing_hit_chance_bon = 20;
+
 static bool is_defender_aware_of_attack(
     const actor::Actor* const attacker,
     const actor::Actor& defender)
@@ -55,15 +58,13 @@ static bool is_defender_aware_of_attack(
     else if (defender.is_actor_my_leader(map::g_player)) {
         // Hostile monster attacking player-allied monster
 
-        // The player-allied monster is considered aware, if the player
-        // is aware of the attacker.
+        // The player-allied monster is considered aware, if the player is aware of the attacker.
         return actor::is_player_aware_of_me(*attacker);
     }
     else {
         // Player-allied monster attacking hostile monster
 
-        // The hostile monster is considererd aware, if it is aware of
-        // the player.
+        // The hostile monster is considererd aware, if it is aware of the player.
         return actor::is_aware_of_player(defender);
     }
 }
@@ -122,16 +123,6 @@ static int calc_ranged_dist_hit_mod(const int dist, const Range& effective_range
         // Closer than effective range
         return -50 + (dist * 5);
     }
-}
-
-static bool is_player_undead_bane_bon(
-    const actor::Actor* const attacker,
-    const actor::Actor& defender)
-{
-    return (
-        actor::is_player(attacker) &&
-        player_bon::has_trait(TraitId::undead_bane) &&
-        defender.m_properties.has(prop::Id::undead));
 }
 
 static bool is_reduced_pierce_dmg(const DmgType dmg_type, const actor::Actor& defender)
@@ -197,9 +188,8 @@ MeleeAttData::MeleeAttData(
 
     // Attacker gets a penalty against unseen targets
 
-    // NOTE: The AI never melee attacks unseen targets, so in the case of a
-    // monster attacker, we can assume the target is seen. We only need to
-    // check if target is seen when player is attacking.
+    // NOTE: The AI never melee attacks unseen targets, so in the case of a monster attacker, we can
+    // assume the target is seen. We only need to check if target is seen when player is attacking.
     bool can_attacker_see_tgt = true;
 
     if (actor::is_player(attacker)) {
@@ -214,25 +204,15 @@ MeleeAttData::MeleeAttData(
         state_mod += 25;
     }
 
-    const bool apply_undead_bane_bon = is_player_undead_bane_bon(attacker, *defender);
-
-    const bool apply_ethereal_defender_pen =
-        defender->m_properties.has(prop::Id::ethereal) &&
-        !apply_undead_bane_bon;
-
-    if (apply_ethereal_defender_pen) {
-        state_mod -= 50;
-    }
-
     hit_chance_tot = skill_mod + wpn_mod + dodging_mod + state_mod;
+
+    if (attack::allow_apply_eldritch_undoing_bon(*defender, attacker)) {
+        hit_chance_tot += s_eldritch_undoing_hit_chance_bon;
+    }
 
     hit_chance_tot = std::clamp(hit_chance_tot, 5, 99);
 
     WpnDmg wpn_dmg = wpn.melee_dmg(attacker);
-
-    if (apply_undead_bane_bon) {
-        wpn_dmg.set_plus(wpn_dmg.plus() + 2);
-    }
 
     int dmg_pct = 100;
 
@@ -379,21 +359,15 @@ RangedAttData::RangedAttData(
         state_mod += 25;
     }
 
-    const bool apply_undead_bane_bon = is_player_undead_bane_bon(attacker, *defender);
-
-    const bool apply_ethereal_defender_pen =
-        defender->m_properties.has(prop::Id::ethereal) &&
-        !apply_undead_bane_bon;
-
-    if (apply_ethereal_defender_pen) {
-        state_mod -= 50;
-    }
-
     hit_chance_tot = skill_mod + wpn_mod + dodging_mod + dist_mod + state_mod;
 
-    // The Morphic Blaster should have a minimum chance to hit unintended
-    // targets (otherwise it would be annoying that higher ranged skill
-    // level *increases* the chance to accidentally hit something).
+    if (attack::allow_apply_eldritch_undoing_bon(*defender, attacker)) {
+        hit_chance_tot += s_eldritch_undoing_hit_chance_bon;
+    }
+
+    // The Morphic Blaster should have a minimum chance to hit unintended targets (otherwise it
+    // would be annoying that higher ranged skill level *increases* the chance to accidentally hit
+    // something).
     if ((wpn.id() == item::Id::morphic_blaster) && (current_pos != aim_pos)) {
         TRACE
             << wpn.name(ItemNameType::plain, ItemNameInfo::none)
@@ -406,10 +380,6 @@ RangedAttData::RangedAttData(
     hit_chance_tot = std::clamp(hit_chance_tot, 5, 99);
 
     WpnDmg wpn_dmg = wpn.ranged_dmg(attacker);
-
-    if (apply_undead_bane_bon) {
-        wpn_dmg.set_plus(wpn_dmg.plus() + 2);
-    }
 
     const bool is_player_with_aiming_prop =
         actor::is_player(attacker) &&
@@ -507,25 +477,15 @@ ThrowAttData::ThrowAttData(
         state_mod += 25;
     }
 
-    const bool apply_undead_bane_bon = is_player_undead_bane_bon(attacker, *defender);
-
-    const bool apply_ethereal_defender_pen =
-        defender->m_properties.has(prop::Id::ethereal) &&
-        !apply_undead_bane_bon;
-
-    if (apply_ethereal_defender_pen) {
-        state_mod -= 50;
-    }
-
     hit_chance_tot = skill_mod + wpn_mod + dodging_mod + dist_mod + state_mod;
+
+    if (attack::allow_apply_eldritch_undoing_bon(*defender, attacker)) {
+        hit_chance_tot += s_eldritch_undoing_hit_chance_bon;
+    }
 
     hit_chance_tot = std::clamp(hit_chance_tot, 5, 99);
 
     WpnDmg wpn_dmg = item.thrown_dmg(attacker);
-
-    if (apply_undead_bane_bon) {
-        wpn_dmg.set_plus(wpn_dmg.plus() + 2);
-    }
 
     const bool is_player_with_aiming_prop =
         actor::is_player(attacker) &&

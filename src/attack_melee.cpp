@@ -521,12 +521,17 @@ static void melee_hit_actor(
     const DmgType dmg_type = wpn.data().melee.dmg_type;
 
     if (dmg > 0) {
-        actor::hit(
-            defender,
-            dmg,
-            dmg_type,
-            attacker,
-            allow_wound);
+        const bool do_eldritch_undoing_dmg =
+            is_physical_dmg_type(dmg_type) &&
+            attack::allow_apply_eldritch_undoing_bon(defender, attacker) &&
+            rnd::percent(attack::g_pct_chance_eldritch_undoing_double_dmg);
+
+        if (do_eldritch_undoing_dmg) {
+            attack::dmg_unnatural_creature(defender, attacker, dmg * 2);
+        }
+        else {
+            actor::hit(defender, dmg, dmg_type, attacker, allow_wound);
+        }
 
         if (defender.m_data->can_bleed &&
             (is_physical_dmg_type(dmg_type) ||

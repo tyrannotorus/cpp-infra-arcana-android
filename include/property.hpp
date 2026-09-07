@@ -1133,6 +1133,15 @@ public:
     void on_applied() override;
 };
 
+class Ethereal : public Prop
+{
+public:
+    Ethereal() :
+        Prop(Id::ethereal) {}
+
+    int ability_mod(AbilityId ability) const override;
+};
+
 class Undead : public Prop
 {
 public:
@@ -1156,8 +1165,6 @@ class Summoned : public Prop
 public:
     Summoned() :
         Prop(Id::summoned) {}
-
-    PropEnded affect_move_dir(Dir& dir) override;
 
     void on_end() override;
 };

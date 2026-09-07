@@ -219,7 +219,6 @@ static void update_trait_data()
     d.id = TraitId::expert_melee;
     d.title = "Expert Melee Fighter";
     d.trait_prereqs = {TraitId::adept_melee};
-    d.blocked_for_bgs = {Bg::exorcist};
     set_trait_data(d);
 
     // --- Master Melee Fighter ---
@@ -233,9 +232,7 @@ static void update_trait_data()
     // --- Adept Marksman ---
     d.id = TraitId::adept_marksman;
     d.title = "Adept Marksman";
-    d.descr = (
-        "+10% hit chance and +1 minimum damage with firearms and thrown weapons "
-        "(cannot raise maximum damage)");
+    d.descr = "+10% hit chance and +1 minimum damage with firearms and thrown weapons";
     d.blocked_for_bgs = {Bg::ghoul};
     set_trait_data(d);
 
@@ -244,7 +241,7 @@ static void update_trait_data()
     d.id = TraitId::expert_marksman;
     d.title = "Expert Marksman";
     d.trait_prereqs = {TraitId::adept_marksman};
-    d.blocked_for_bgs = {Bg::ghoul, Bg::exorcist};
+    d.blocked_for_bgs = {Bg::ghoul};
     set_trait_data(d);
 
     // --- Master Marksman ---
@@ -576,13 +573,14 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::tough};
     set_trait_data(d);
 
-    // --- Bane of the Undead ---
-    d.id = TraitId::undead_bane;
-    d.title = "Bane of the Undead";
+    // --- Eldritch Undoing ---
+    d.id = TraitId::eldritch_undoing;
+    d.title = "Eldritch Undoing";
     d.descr =
-        "+2 melee and ranged attack damage against all undead "
-        "monsters, +50% hit chance against ethereal undead monsters";
-    d.trait_prereqs = {TraitId::tough, TraitId::fearless, TraitId::stout_spirit};
+        "Physical damage attacks against Outer Beings and Undead creatures "
+        "have a 25% chance of dealing double damage as pure irresistible damage, "
+        "+20% hit chance against such creatures.";
+    d.trait_prereqs = {TraitId::fearless, TraitId::stout_spirit};
     set_trait_data(d);
 
     // --- Electrically Inclined ---
@@ -1203,7 +1201,7 @@ std::vector<ColoredString> bg_descr(const Bg id)
         put("");
         put_trait(TraitId::stout_spirit);
         put("");
-        put_trait(TraitId::undead_bane);
+        put_trait(TraitId::eldritch_undoing);
         break;
 
     case Bg::flagellant:
@@ -1663,7 +1661,7 @@ void pick_bg(const Bg bg)
     switch (s_player_bg) {
     case Bg::exorcist: {
         pick_trait(TraitId::stout_spirit);
-        pick_trait(TraitId::undead_bane);
+        pick_trait(TraitId::eldritch_undoing);
 
         // Mark all scrolls as found, so that they do not yield XP.
         for (auto& d : item::g_data) {

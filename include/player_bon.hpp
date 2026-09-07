@@ -58,7 +58,7 @@ enum class TraitId
     thick_skinned,
     resistant,
     strong_backed,
-    undead_bane,
+    eldritch_undoing,
     elec_incl,
 
     // Unique for Occultists

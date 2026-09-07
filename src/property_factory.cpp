@@ -206,7 +206,7 @@ Prop* make(const prop::Id id)
         return new Prop(id);
 
     case prop::Id::ethereal:
-        return new Prop(id);
+        return new Ethereal();
 
     case prop::Id::ooze:
         return new Prop(id);
