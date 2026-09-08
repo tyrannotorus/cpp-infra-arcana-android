@@ -4,9 +4,6 @@ Copyright Martin Törnqvist <m.tornq@gmail.com>
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <monsters>
-    <!--************************************************************-->
-    <!-- MON_PLAYER -->
-    <!--************************************************************-->
     <monster id="MON_PLAYER">
         <text>
             <name_a></name_a>
@@ -68,9 +65,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_FAILED_REANIMATION -->
-    <!--************************************************************-->
     <monster id="MON_FAILED_REANIMATION">
         <text>
             <name_a>a Failed Reanimation</name_a>
@@ -167,9 +161,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ZOMBIE -->
-    <!--************************************************************-->
     <monster id="MON_ZOMBIE">
         <text>
             <name_a>a Reanimated Corpse</name_a>
@@ -268,9 +259,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WINGED_ZOMBIE -->
-    <!--************************************************************-->
     <monster id="MON_WINGED_ZOMBIE">
         <text>
             <name_a>a Winged Corpse</name_a>
@@ -369,9 +357,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_BLOATED_ZOMBIE -->
-    <!--************************************************************-->
     <monster id="MON_BLOATED_ZOMBIE">
         <text>
             <name_a>a Bloated Corpse</name_a>
@@ -471,9 +456,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CORPSE_MOUND -->
-    <!--************************************************************-->
     <monster id="MON_CORPSE_MOUND">
         <text>
             <name_a>a Corpse Mound</name_a>
@@ -571,9 +553,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MAJOR_CLAPHAM_LEE -->
-    <!--************************************************************-->
     <monster id="MON_MAJOR_CLAPHAM_LEE">
         <text>
             <name_a>Major Clapham-Lee</name_a>
@@ -670,9 +649,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_DEAN_HALSEY -->
-    <!--************************************************************-->
     <monster id="MON_DEAN_HALSEY">
         <text>
             <name_a>Dean Halsey</name_a>
@@ -768,9 +744,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_INTESTINAL_MASS -->
-    <!--************************************************************-->
     <monster id="MON_INTESTINAL_MASS">
         <text>
             <name_a>an Intestinal Mass</name_a>
@@ -863,9 +836,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CRAWLING_HAND -->
-    <!--************************************************************-->
     <monster id="MON_CRAWLING_HAND">
         <text>
             <name_a>a Crawling Hand</name_a>
@@ -958,9 +928,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_THING -->
-    <!--************************************************************-->
     <monster id="MON_THING">
         <text>
             <name_a>Thing</name_a>
@@ -1059,9 +1026,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_FLOATING_SKULL -->
-    <!--************************************************************-->
     <monster id="MON_FLOATING_SKULL">
         <text>
             <name_a>a Floating Skull</name_a>
@@ -1162,9 +1126,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CULTIST -->
-    <!--************************************************************-->
     <monster id="MON_CULTIST">
         <text>
             <name_a>a Cultist</name_a>
@@ -1269,9 +1230,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ZEALOT -->
-    <!--************************************************************-->
     <monster id="MON_ZEALOT">
         <text>
             <name_a>a Blinded Zealot</name_a>
@@ -1363,9 +1321,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_BOG_TCHER -->
-    <!--************************************************************-->
     <monster id="MON_BOG_TCHER">
         <text>
             <name_a>a Bog Tcher</name_a>
@@ -1457,9 +1412,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_KEZIAH_MASON -->
-    <!--************************************************************-->
     <monster id="MON_KEZIAH_MASON">
         <text>
             <name_a>Keziah Mason</name_a>
@@ -1570,9 +1522,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_BROWN_JENKIN -->
-    <!--************************************************************-->
     <monster id="MON_BROWN_JENKIN">
         <text>
             <name_a>Brown Jenkin</name_a>
@@ -1665,9 +1614,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_LENG_SPIDER -->
-    <!--************************************************************-->
     <monster id="MON_LENG_SPIDER">
         <text>
             <name_a>a Leng Spider</name_a>
@@ -1765,9 +1711,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_LENG_DOOMWEAVER -->
-    <!--************************************************************-->
     <monster id="MON_LENG_DOOMWEAVER">
         <text>
             <name_a>a Leng Doomweaver</name_a>
@@ -1864,9 +1807,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_LENG_MATRIARCH -->
-    <!--************************************************************-->
     <monster id="MON_LENG_MATRIARCH">
         <text>
             <name_a>a Leng Matriarch</name_a>
@@ -1970,9 +1910,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CULTIST_PRIEST -->
-    <!--************************************************************-->
     <monster id="MON_CULTIST_PRIEST">
         <text>
             <name_a>a Cultist Priest</name_a>
@@ -2077,9 +2014,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CULTIST_WIZARD -->
-    <!--************************************************************-->
     <monster id="MON_CULTIST_WIZARD">
         <text>
             <name_a>a Wizard</name_a>
@@ -2184,9 +2118,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CULTIST_ARCH_WIZARD -->
-    <!--************************************************************-->
     <monster id="MON_CULTIST_ARCH_WIZARD">
         <text>
             <name_a>an Arch Wizard</name_a>
@@ -2295,9 +2226,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GREEN_SPIDER -->
-    <!--************************************************************-->
     <monster id="MON_GREEN_SPIDER">
         <text>
             <name_a>a Huge Green Spider</name_a>
@@ -2389,9 +2317,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WHITE_SPIDER -->
-    <!--************************************************************-->
     <monster id="MON_WHITE_SPIDER">
         <text>
             <name_a>a Huge White Spider</name_a>
@@ -2483,9 +2408,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_RED_SPIDER -->
-    <!--************************************************************-->
     <monster id="MON_RED_SPIDER">
         <text>
             <name_a>a Huge Red Spider</name_a>
@@ -2577,9 +2499,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_SHADOW_SPIDER -->
-    <!--************************************************************-->
     <monster id="MON_SHADOW_SPIDER">
         <text>
             <name_a>a Shadow Spider</name_a>
@@ -2676,9 +2595,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_RAT -->
-    <!--************************************************************-->
     <monster id="MON_RAT">
         <text>
             <name_a>a Rat</name_a>
@@ -2769,9 +2685,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_TRANSCENDENT_RAT -->
-    <!--************************************************************-->
     <monster id="MON_TRANSCENDENT_RAT">
         <text>
             <name_a>a Rat</name_a>
@@ -2865,9 +2778,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_RAT_THING -->
-    <!--************************************************************-->
     <monster id="MON_RAT_THING">
         <text>
             <name_a>a Rat-thing</name_a>
@@ -2961,9 +2871,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_PIT_VIPER -->
-    <!--************************************************************-->
     <monster id="MON_PIT_VIPER">
         <text>
             <name_a>a Pit Viper</name_a>
@@ -3058,9 +2965,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_SPITTING_COBRA -->
-    <!--************************************************************-->
     <monster id="MON_SPITTING_COBRA">
         <text>
             <name_a>a Spitting Cobra</name_a>
@@ -3159,9 +3063,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_BLACK_MAMBA -->
-    <!--************************************************************-->
     <monster id="MON_BLACK_MAMBA">
         <text>
             <name_a>a Black Mamba</name_a>
@@ -3256,9 +3157,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_EARTH_HOUND -->
-    <!--************************************************************-->
     <monster id="MON_EARTH_HOUND">
         <text>
             <name_a>an Earth Hound</name_a>
@@ -3358,9 +3256,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WATER_HOUND -->
-    <!--************************************************************-->
     <monster id="MON_WATER_HOUND">
         <text>
             <name_a>a Water Hound</name_a>
@@ -3463,9 +3358,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_FIRE_HOUND -->
-    <!--************************************************************-->
     <monster id="MON_FIRE_HOUND">
         <text>
             <name_a>a Fire Hound</name_a>
@@ -3565,9 +3457,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_AIR_HOUND -->
-    <!--************************************************************-->
     <monster id="MON_AIR_HOUND">
         <text>
             <name_a>an Air Hound</name_a>
@@ -3667,9 +3556,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_EARTH_BEAST -->
-    <!--************************************************************-->
     <monster id="MON_EARTH_BEAST">
         <text>
             <name_a>an Earth Beast</name_a>
@@ -3769,9 +3655,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WATER_BEAST -->
-    <!--************************************************************-->
     <monster id="MON_WATER_BEAST">
         <text>
             <name_a>a Water Beast</name_a>
@@ -3873,9 +3756,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_FIRE_BEAST -->
-    <!--************************************************************-->
     <monster id="MON_FIRE_BEAST">
         <text>
             <name_a>a Fire Beast</name_a>
@@ -3974,9 +3854,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_AIR_BEAST -->
-    <!--************************************************************-->
     <monster id="MON_AIR_BEAST">
         <text>
             <name_a>an Air Beast</name_a>
@@ -4076,9 +3953,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ZUUL -->
-    <!--************************************************************-->
     <monster id="MON_ZUUL">
         <text>
             <name_a>Zuul the Gatekeeper</name_a>
@@ -4175,9 +4049,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MI_GO -->
-    <!--************************************************************-->
     <monster id="MON_MI_GO">
         <text>
             <name_a>a Mi-Go</name_a>
@@ -4278,9 +4149,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MI_GO_COMMANDER -->
-    <!--************************************************************-->
     <monster id="MON_MI_GO_COMMANDER">
         <text>
             <name_a>a Mi-Go Commander</name_a>
@@ -4389,9 +4257,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MI_GO_BIO_ENGINEER -->
-    <!--************************************************************-->
     <monster id="MON_MI_GO_BIO_ENGINEER">
         <text>
             <name_a>a Mi-Go Bio Engineer</name_a>
@@ -4494,9 +4359,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MI_GO_OMEGA_SENTINEL -->
-    <!--************************************************************-->
     <monster id="MON_MI_GO_OMEGA_SENTINEL">
         <text>
             <name_a>The Omega Sentinel</name_a>
@@ -4599,9 +4461,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_FLYING_POLYP -->
-    <!--************************************************************-->
     <monster id="MON_FLYING_POLYP">
         <text>
             <name_a>a Flying Polyp</name_a>
@@ -4702,9 +4561,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GREATER_POLYP -->
-    <!--************************************************************-->
     <monster id="MON_GREATER_POLYP">
         <text>
             <name_a>a Greater Polyp</name_a>
@@ -4807,9 +4663,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MIND_LEECH -->
-    <!--************************************************************-->
     <monster id="MON_MIND_LEECH">
         <text>
             <name_a>a Mind Leech</name_a>
@@ -4906,9 +4759,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GHOUL -->
-    <!--************************************************************-->
     <monster id="MON_GHOUL">
         <text>
             <name_a>a Ghoul</name_a>
@@ -5006,9 +4856,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_PICKMAN -->
-    <!--************************************************************-->
     <monster id="MON_PICKMAN">
         <text>
             <name_a>Richard Upton Pickman</name_a>
@@ -5110,9 +4957,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_SHADOW -->
-    <!--************************************************************-->
     <monster id="MON_SHADOW">
         <text>
             <name_a>a Shadow</name_a>
@@ -5206,9 +5050,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_INVIS_STALKER -->
-    <!--************************************************************-->
     <monster id="MON_INVIS_STALKER">
         <text>
             <name_a>an Invisible Stalker</name_a>
@@ -5303,9 +5144,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WOLF -->
-    <!--************************************************************-->
     <monster id="MON_WOLF">
         <text>
             <name_a>a Wolf</name_a>
@@ -5396,9 +5234,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_BLACK_PHILLIP -->
-    <!--************************************************************-->
     <monster id="MON_BLACK_PHILLIP">
         <text>
             <name_a>Black Phillip</name_a>
@@ -5488,9 +5323,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GHOST -->
-    <!--************************************************************-->
     <monster id="MON_GHOST">
         <text>
             <name_a>a Ghost</name_a>
@@ -5589,9 +5421,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WRAITH -->
-    <!--************************************************************-->
     <monster id="MON_WRAITH">
         <text>
             <name_a>a Wraith</name_a>
@@ -5695,9 +5524,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_VOID_TRAVELER -->
-    <!--************************************************************-->
     <monster id="MON_VOID_TRAVELER">
         <text>
             <name_a>a Void Traveler</name_a>
@@ -5798,9 +5624,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ELDER_VOID_TRAVELER -->
-    <!--************************************************************-->
     <monster id="MON_ELDER_VOID_TRAVELER">
         <text>
             <name_a>an Elder Void Traveler</name_a>
@@ -5905,9 +5728,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_RAVEN -->
-    <!--************************************************************-->
     <monster id="MON_RAVEN">
         <text>
             <name_a>a Raven</name_a>
@@ -5999,9 +5819,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GIANT_BAT -->
-    <!--************************************************************-->
     <monster id="MON_GIANT_BAT">
         <text>
             <name_a>a Giant Bat</name_a>
@@ -6094,9 +5911,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_VAMPIRE_BAT -->
-    <!--************************************************************-->
     <monster id="MON_VAMPIRE_BAT">
         <text>
             <name_a>a Vampire Bat</name_a>
@@ -6189,9 +6003,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ABAXU -->
-    <!--************************************************************-->
     <monster id="MON_ABAXU">
         <text>
             <name_a>Abaxu the Destroyer</name_a>
@@ -6291,9 +6102,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_BYAKHEE -->
-    <!--************************************************************-->
     <monster id="MON_BYAKHEE">
         <text>
             <name_a>a Byakhee</name_a>
@@ -6387,9 +6195,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WARPING_ABERRANCE -->
-    <!--************************************************************-->
     <monster id="MON_WARPING_ABERRANCE">
         <text>
             <name_a>a Warping Aberrance</name_a>
@@ -6489,9 +6294,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GIANT_MANTIS -->
-    <!--************************************************************-->
     <monster id="MON_GIANT_MANTIS">
         <text>
             <name_a>a Giant Mantis</name_a>
@@ -6579,9 +6381,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_LOCUST -->
-    <!--************************************************************-->
     <monster id="MON_LOCUST">
         <text>
             <name_a>a Giant Locust</name_a>
@@ -6669,9 +6468,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MUMMY -->
-    <!--************************************************************-->
     <monster id="MON_MUMMY">
         <text>
             <name_a>a Mummy</name_a>
@@ -6783,9 +6579,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CROC_HEAD_MUMMY -->
-    <!--************************************************************-->
     <monster id="MON_CROC_HEAD_MUMMY">
         <text>
             <name_a>a Crocodile Head Mummy</name_a>
@@ -6883,9 +6676,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_KHEPHREN -->
-    <!--************************************************************-->
     <monster id="MON_KHEPHREN">
         <text>
             <name_a>Khephren</name_a>
@@ -7000,9 +6790,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_NITOKRIS -->
-    <!--************************************************************-->
     <monster id="MON_NITOKRIS">
         <text>
             <name_a>Nitokris</name_a>
@@ -7121,9 +6908,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_DEEP_ONE -->
-    <!--************************************************************-->
     <monster id="MON_DEEP_ONE">
         <text>
             <name_a>a Deep One</name_a>
@@ -7215,9 +6999,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_NIDUZA -->
-    <!--************************************************************-->
     <monster id="MON_NIDUZA">
         <text>
             <name_a>Niduza</name_a>
@@ -7312,9 +7093,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_APE -->
-    <!--************************************************************-->
     <monster id="MON_APE">
         <text>
             <name_a>a Carnivorous Ape</name_a>
@@ -7406,9 +7184,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_TROGLODYTE -->
-    <!--************************************************************-->
     <monster id="MON_TROGLODYTE">
         <text>
             <name_a>a Troglodyte</name_a>
@@ -7503,9 +7278,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ABYSSAL_TROGLODYTE -->
-    <!--************************************************************-->
     <monster id="MON_ABYSSAL_TROGLODYTE">
         <text>
             <name_a>an Abyssal Troglodyte</name_a>
@@ -7600,9 +7372,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_WORM_MASS -->
-    <!--************************************************************-->
     <monster id="MON_WORM_MASS">
         <text>
             <name_a>a Worm Mass</name_a>
@@ -7700,9 +7469,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MIND_WORM -->
-    <!--************************************************************-->
     <monster id="MON_MIND_WORM">
         <text>
             <name_a>a Mind Worm</name_a>
@@ -7800,9 +7566,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_PRIMORDIAL_WORM -->
-    <!--************************************************************-->
     <monster id="MON_PRIMORDIAL_WORM">
         <text>
             <name_a>a Primordial Worm</name_a>
@@ -7900,9 +7663,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_DUST_VORTEX -->
-    <!--************************************************************-->
     <monster id="MON_DUST_VORTEX">
         <text>
             <name_a>a Dust Vortex</name_a>
@@ -8003,9 +7763,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_FIRE_VORTEX -->
-    <!--************************************************************-->
     <monster id="MON_FIRE_VORTEX">
         <text>
             <name_a>a Fire Vortex</name_a>
@@ -8107,9 +7864,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_ENERGY_VORTEX -->
-    <!--************************************************************-->
     <monster id="MON_ENERGY_VORTEX">
         <text>
             <name_a>an Energy Vortex</name_a>
@@ -8212,9 +7966,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_OOZE_PUTRID -->
-    <!--************************************************************-->
     <monster id="MON_OOZE_PUTRID">
         <text>
             <name_a>a Putrid Ooze</name_a>
@@ -8319,9 +8070,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_OOZE_LURKING -->
-    <!--************************************************************-->
     <monster id="MON_OOZE_LURKING">
         <text>
             <name_a>a Lurking Ooze</name_a>
@@ -8425,9 +8173,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_OOZE_POISON -->
-    <!--************************************************************-->
     <monster id="MON_OOZE_POISON">
         <text>
             <name_a>a Poison Ooze</name_a>
@@ -8536,9 +8281,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GLASUU -->
-    <!--************************************************************-->
     <monster id="MON_GLASUU">
         <text>
             <name_a>a Gla'Suu</name_a>
@@ -8630,9 +8372,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_STRANGE_COLOR -->
-    <!--************************************************************-->
     <monster id="MON_STRANGE_COLOR">
         <text>
             <name_a>a Strange Color</name_a>
@@ -8736,9 +8475,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GHASTLY_LIGHT -->
-    <!--************************************************************-->
     <monster id="MON_GHASTLY_LIGHT">
         <text>
             <name_a>a Ghastly Light</name_a>
@@ -8841,9 +8577,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_LEVIATHAN -->
-    <!--************************************************************-->
     <monster id="MON_LEVIATHAN">
         <text>
             <name_a>Leviathan</name_a>
@@ -8959,9 +8692,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CHTHONIAN -->
-    <!--************************************************************-->
     <monster id="MON_CHTHONIAN">
         <text>
             <name_a>a Chthonian</name_a>
@@ -9053,9 +8783,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_HUNTING_HORROR -->
-    <!--************************************************************-->
     <monster id="MON_HUNTING_HORROR">
         <text>
             <name_a>a Hunting Horror</name_a>
@@ -9151,9 +8878,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
     <!-- khaga offspring -->
-    <!--************************************************************-->
     <monster id="MON_KHAGA_OFFSPRING">
         <text>
             <name_a>a Khaga Offspring</name_a>
@@ -9262,9 +8987,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_KHAGA -->
-    <!--************************************************************-->
     <monster id="MON_KHAGA">
         <text>
             <name_a>a Khaga</name_a>
@@ -9371,9 +9093,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_SENTRY_DRONE -->
-    <!--************************************************************-->
     <monster id="MON_SENTRY_DRONE">
         <text>
             <name_a>a Sentry Drone</name_a>
@@ -9471,9 +9190,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MIRROR_IMAGE -->
-    <!--************************************************************-->
     <monster id="MON_MIRROR_IMAGE">
         <text>
             <name_a>a Mirror Image</name_a>
@@ -9562,9 +9278,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MOLD -->
-    <!--************************************************************-->
     <monster id="MON_MOLD">
         <text>
             <name_a>Mold</name_a>
@@ -9665,9 +9378,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_CLEAR_MOLD -->
-    <!--************************************************************-->
     <monster id="MON_CLEAR_MOLD">
         <text>
             <name_a>Clear Mold</name_a>
@@ -9769,9 +9479,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_MOLD_HALLUC -->
-    <!--************************************************************-->
     <monster id="MON_MOLD_HALLUC">
         <text>
             <name_a>Hallucinogenic Mold</name_a>
@@ -9876,9 +9583,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_TENTACLE_CLUSTER -->
-    <!--************************************************************-->
     <monster id="MON_TENTACLE_CLUSTER">
         <text>
             <name_a>a Tentacle Cluster</name_a>
@@ -9975,9 +9679,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_GAS_SPORE -->
-    <!--************************************************************-->
     <monster id="MON_GAS_SPORE">
         <text>
             <name_a>a Gas Spore</name_a>
@@ -10072,9 +9773,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_DEATH_FIEND -->
-    <!--************************************************************-->
     <monster id="MON_DEATH_FIEND">
         <text>
             <name_a>a Death Fiend</name_a>
@@ -10184,9 +9882,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_SHAPE_SHIFTER -->
-    <!--************************************************************-->
     <monster id="MON_SHAPESHIFTER">
         <text>
             <name_a>a Shapeshifter</name_a>
@@ -10281,9 +9976,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_THE_HIGH_PRIEST -->
-    <!--************************************************************-->
     <monster id="MON_THE_HIGH_PRIEST">
         <text>
             <name_a>The High Priest</name_a>
@@ -10397,9 +10089,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </starting_allies>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_HIGH_PRIEST_GUARD_WAR_VET -->
-    <!--************************************************************-->
     <monster id="MON_HIGH_PRIEST_GUARD_WAR_VET">
         <text>
             <name_a>Balastha</name_a>
@@ -10494,9 +10183,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_HIGH_PRIEST_GUARD_ROGUE -->
-    <!--************************************************************-->
     <monster id="MON_HIGH_PRIEST_GUARD_ROGUE">
         <text>
             <name_a>Uraga</name_a>
@@ -10589,9 +10275,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
         </spawning>
     </monster>
 
-    <!--************************************************************-->
-    <!-- MON_HIGH_PRIEST_GUARD_GHOUL -->
-    <!--************************************************************-->
     <monster id="MON_HIGH_PRIEST_GUARD_GHOUL">
         <text>
             <name_a>Vrka</name_a>
