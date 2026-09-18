@@ -46,10 +46,7 @@ enum class AbilityAffectedByProperties
 class AbilityValues
 {
 public:
-    AbilityValues()
-    {
-        reset();
-    }
+    AbilityValues() = default;
 
     AbilityValues& operator=(const AbilityValues& other) = default;
 
@@ -65,12 +62,12 @@ public:
         return m_ability_list[(size_t)id];
     }
 
-    void set_val(AbilityId ability, int val);
+    void set(AbilityId ability, int val);
 
-    void change_val(AbilityId ability, int change);
+    void change(AbilityId ability, int change);
 
 private:
-    int m_ability_list[(size_t)AbilityId::END];
+    int m_ability_list[(size_t)AbilityId::END] {};
 };
 
 namespace ability_roll

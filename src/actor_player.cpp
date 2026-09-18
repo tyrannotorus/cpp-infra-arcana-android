@@ -399,7 +399,7 @@ void Actor::load()
     for (int i = 0; i < (int)AbilityId::END; ++i) {
         const int v = saving::get_int();
 
-        m_data->ability_values.set_val((AbilityId)i, v);
+        m_data->ability_values.set((AbilityId)i, v);
     }
 
     player_state::g_player_total_shock_taken = saving::get_int();
