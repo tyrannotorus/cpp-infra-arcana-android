@@ -341,7 +341,7 @@
             <color>COLOR_LIGHT_GREEN</color>
         </graphics>
         <attributes>
-            <hit_points>0</hit_points>
+            <hit_points>1</hit_points>
             <spirit>10</spirit>
             <speed>MONSPEED_FAST</speed>
             <shock_level>MONSHOCK_UNSETTLING</shock_level>
@@ -543,6 +543,10 @@
             <can_spawn_from_tomb>false</can_spawn_from_tomb>
             <can_be_shapeshifted_into>true</can_be_shapeshifted_into>
             <nr_allowed_to_spawn>-1</nr_allowed_to_spawn>
+            <native_room>ROOM_PLAIN</native_room>
+            <native_room>ROOM_MONSTER</native_room>
+            <native_room>ROOM_HUMAN</native_room>
+            <native_room>ROOM_CRYPT</native_room>
         </spawning>
     </type>
 
@@ -573,7 +577,7 @@
             <aware_sfx_hidden>SFX_HISS</aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>0</hit_points>
+            <hit_points>1</hit_points>
             <spirit>1</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_NONE</shock_level>
@@ -599,7 +603,7 @@
         </properties>
         <ai>
             <erratic_move_percent>15</erratic_move_percent>
-            <turns_aware>5</turns_aware>
+            <turns_aware>6</turns_aware>
             <ranged_cooldown_turns>0</ranged_cooldown_turns>
             <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
             <looks>true</looks>
@@ -654,7 +658,7 @@
             <aware_sfx_hidden>SFX_DOG_SNARL</aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>0</hit_points>
+            <hit_points>1</hit_points>
             <spirit>10</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -732,7 +736,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>0</hit_points>
+            <hit_points>1</hit_points>
             <spirit>20</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -809,7 +813,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>0</hit_points>
+            <hit_points>1</hit_points>
             <spirit>20</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_TERRIFYING</shock_level>
@@ -838,11 +842,10 @@
             <property>PROP_R_PHYS</property>
             <property>PROP_R_POISON</property>
             <property>PROP_R_SLEEP</property>
-            <property>PROP_SEE_INVIS</property>
         </properties>
         <ai>
             <erratic_move_percent>15</erratic_move_percent>
-            <turns_aware>7</turns_aware>
+            <turns_aware>12</turns_aware>
             <ranged_cooldown_turns>0</ranged_cooldown_turns>
             <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
             <looks>false</looks>
@@ -899,7 +902,7 @@
             <aware_sfx_hidden>SFX_GHOUL_GROWL</aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>0</hit_points>
+            <hit_points>1</hit_points>
             <spirit>20</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -913,7 +916,6 @@
             <size>MONSIZE_HUMANOID</size>
             <always_prevent_knockback>false</always_prevent_knockback>
             <humanoid/>
-            <!-- TODO: Replace with checking if MONTYPE_GHOUL? -->
             <ghoul/>
             <can_bleed>true</can_bleed>
             <can_leave_corpse>true</can_leave_corpse>
@@ -927,7 +929,7 @@
         </properties>
         <ai>
             <erratic_move_percent>5</erratic_move_percent>
-            <turns_aware>7</turns_aware>
+            <turns_aware>12</turns_aware>
             <ranged_cooldown_turns>0</ranged_cooldown_turns>
             <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
             <looks>true</looks>

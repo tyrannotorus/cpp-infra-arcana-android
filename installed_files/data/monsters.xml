@@ -199,7 +199,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>20</hit_points>
             <speed>MONSPEED_SLOW</speed>
             <melee>60</melee>
             <ranged>60</ranged>
@@ -479,7 +479,7 @@
             <color>COLOR_MAGENTA</color>
         </graphics>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>20</hit_points>
             <spirit>25</spirit>
             <speed>MONSPEED_VERY_FAST</speed>
             <shock_level>MONSHOCK_TERRIFYING</shock_level>
@@ -692,7 +692,7 @@
             <color>COLOR_YELLOW</color>
         </graphics>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>20</hit_points>
             <spirit>40</spirit>
             <melee>60</melee>
             <dodging>10</dodging>
@@ -910,7 +910,7 @@
             <color>COLOR_LIGHT_RED</color>
         </graphics>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>20</hit_points>
             <spirit>30</spirit>
             <shock_level>MONSHOCK_UNSETTLING</shock_level>
             <melee>60</melee>
@@ -1248,7 +1248,7 @@
         <spawning>
             <min_dungeon_level>1</min_dungeon_level>
             <max_dungeon_level>1</max_dungeon_level>
-            <spawn_weight>25</spawn_weight>
+            <spawn_weight>100</spawn_weight>
             <group_size weight="5">MONGROUPSIZE_FEW</group_size>
             <group_size weight="10">MONGROUPSIZE_PACK</group_size>
             <group_size weight="1">MONGROUPSIZE_SWARM</group_size>
@@ -1313,6 +1313,7 @@
             <spirit>8</spirit>
             <shock_level>MONSHOCK_UNSETTLING</shock_level>
             <melee>40</melee>
+            <dodging>10</dodging>
         </attributes>
         <attacks>
             <attack id="ITEMINTR_BITE">
@@ -1325,14 +1326,11 @@
         <spawning>
             <min_dungeon_level>1</min_dungeon_level>
             <max_dungeon_level>3</max_dungeon_level>
+            <spawn_weight>50</spawn_weight>
             <can_be_summoned_by_monster>true</can_be_summoned_by_monster>
             <group_size weight="20">MONGROUPSIZE_FEW</group_size>
             <group_size weight="5">MONGROUPSIZE_PACK</group_size>
             <group_size weight="1">MONGROUPSIZE_SWARM</group_size>
-            <native_room>ROOM_PLAIN</native_room>
-            <native_room>ROOM_MONSTER</native_room>
-            <native_room>ROOM_HUMAN</native_room>
-            <native_room>ROOM_CRYPT</native_room>
         </spawning>
     </monster>
 
@@ -1494,7 +1492,7 @@
             <color>COLOR_BROWN</color>
         </graphics>
         <attributes>
-            <hit_points>32</hit_points>
+            <hit_points>30</hit_points>
             <speed>MONSPEED_SLOW</speed>
             <melee>70</melee>
             <ranged>65</ranged>
@@ -1541,7 +1539,7 @@
             <color>COLOR_LIGHT_BLUE</color>
         </graphics>
         <attributes>
-            <hit_points>16</hit_points>
+            <hit_points>15</hit_points>
             <melee>70</melee>
             <ranged>65</ranged>
             <dodging>20</dodging>
@@ -1586,7 +1584,7 @@
             <color>COLOR_LIGHT_RED</color>
         </graphics>
         <attributes>
-            <hit_points>16</hit_points>
+            <hit_points>15</hit_points>
             <melee>70</melee>
             <ranged>65</ranged>
             <dodging>20</dodging>
@@ -1632,7 +1630,7 @@
             <aware_sfx_hidden>SFX_DOG_SNARL</aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>12</hit_points>
+            <hit_points>10</hit_points>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
             <melee>70</melee>
@@ -1681,7 +1679,7 @@
             <color>COLOR_BROWN</color>
         </graphics>
         <attributes>
-            <hit_points>64</hit_points>
+            <hit_points>65</hit_points>
             <spirit>20</spirit>
             <speed>MONSPEED_SLOW</speed>
             <melee>70</melee>
@@ -1727,7 +1725,7 @@
             <color>COLOR_LIGHT_BLUE</color>
         </graphics>
         <attributes>
-            <hit_points>32</hit_points>
+            <hit_points>30</hit_points>
             <spirit>20</spirit>
             <melee>70</melee>
             <ranged>65</ranged>
@@ -1771,7 +1769,7 @@
             <color>COLOR_LIGHT_RED</color>
         </graphics>
         <attributes>
-            <hit_points>32</hit_points>
+            <hit_points>30</hit_points>
             <spirit>20</spirit>
             <melee>70</melee>
             <ranged>65</ranged>
@@ -1812,7 +1810,7 @@
             <color>COLOR_LIGHT_CYAN</color>
         </graphics>
         <attributes>
-            <hit_points>24</hit_points>
+            <hit_points>20</hit_points>
             <spirit>20</spirit>
             <melee>70</melee>
             <ranged>65</ranged>
@@ -1898,7 +1896,7 @@
         </ai>
         <spawning>
             <min_dungeon_level>13</min_dungeon_level>
-            <max_dungeon_level>999</max_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
             <spawn_weight>25</spawn_weight>
             <unique/>
             <nr_allowed_to_spawn>1</nr_allowed_to_spawn>
@@ -1958,7 +1956,7 @@
             <color>COLOR_GREEN</color>
         </graphics>
         <attributes>
-            <hit_points>18</hit_points>
+            <hit_points>20</hit_points>
             <melee>80</melee>
             <ranged>80</ranged>
         </attributes>
@@ -2002,7 +2000,7 @@
             <color>COLOR_ORANGE</color>
         </graphics>
         <attributes>
-            <hit_points>18</hit_points>
+            <hit_points>20</hit_points>
             <melee>80</melee>
             <ranged>80</ranged>
         </attributes>
@@ -2157,7 +2155,7 @@
             <color>COLOR_DARK_YELLOW</color>
         </graphics>
         <attributes>
-            <hit_points>16</hit_points>
+            <hit_points>15</hit_points>
             <speed>MONSPEED_FAST</speed>
             <shock_level>MONSHOCK_TERRIFYING</shock_level>
             <melee>60</melee>
@@ -2207,7 +2205,7 @@
             <color>COLOR_GREEN</color>
         </graphics>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>20</hit_points>
             <melee>60</melee>
             <dodging>20</dodging>
         </attributes>
@@ -2463,7 +2461,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>20</hit_points>
             <spirit>2</spirit>
             <speed>MONSPEED_FAST</speed>
             <shock_level>MONSHOCK_UNSETTLING</shock_level>
@@ -3220,7 +3218,7 @@
         </ai>
         <spawning>
             <min_dungeon_level>20</min_dungeon_level>
-            <max_dungeon_level>999</max_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
             <spawn_weight>100</spawn_weight>
             <auto_spawn>true</auto_spawn>
             <can_be_summoned_by_monster>false</can_be_summoned_by_monster>
@@ -3264,7 +3262,7 @@
             <aware_sfx_hidden>SFX_FLAPPING_WINGS</aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>24</hit_points>
+            <hit_points>25</hit_points>
             <spirit>20</spirit>
             <speed>MONSPEED_FAST</speed>
             <shock_level>MONSHOCK_TERRIFYING</shock_level>
@@ -3602,7 +3600,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>26</hit_points>
+            <hit_points>25</hit_points>
             <spirit>30</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -3704,7 +3702,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>26</hit_points>
+            <hit_points>25</hit_points>
             <spirit>30</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -4007,7 +4005,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>25</hit_points>
             <spirit>12</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -4179,7 +4177,7 @@
             <aware_sfx_hidden>SFX_APE</aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>19</hit_points>
+            <hit_points>20</hit_points>
             <spirit>6</spirit>
             <speed>MONSPEED_FAST</speed>
             <shock_level>MONSHOCK_UNSETTLING</shock_level>
@@ -4894,7 +4892,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>22</hit_points>
+            <hit_points>25</hit_points>
             <spirit>12</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_UNSETTLING</shock_level>
@@ -5367,7 +5365,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>26</hit_points>
+            <hit_points>25</hit_points>
             <spirit>40</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -5794,7 +5792,7 @@
         </ai>
         <spawning>
             <min_dungeon_level>24</min_dungeon_level>
-            <max_dungeon_level>999</max_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
             <spawn_weight>100</spawn_weight>
             <auto_spawn>true</auto_spawn>
             <can_be_summoned_by_monster>false</can_be_summoned_by_monster>
@@ -5837,7 +5835,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>16</hit_points>
+            <hit_points>15</hit_points>
             <spirit>20</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_FRIGHTENING</shock_level>
@@ -5932,7 +5930,7 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>60</hit_points>
+            <hit_points>50</hit_points>
             <spirit>30</spirit>
             <speed>MONSPEED_NORMAL</speed>
             <shock_level>MONSHOCK_TERRIFYING</shock_level>
@@ -5982,7 +5980,7 @@
         </ai>
         <spawning>
             <min_dungeon_level>20</min_dungeon_level>
-            <max_dungeon_level>999</max_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
             <spawn_weight>100</spawn_weight>
             <auto_spawn>true</auto_spawn>
             <can_be_summoned_by_monster>false</can_be_summoned_by_monster>
@@ -6717,7 +6715,7 @@
         </ai>
         <spawning>
             <min_dungeon_level>24</min_dungeon_level>
-            <max_dungeon_level>999</max_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
             <spawn_weight>100</spawn_weight>
             <auto_spawn>true</auto_spawn>
             <can_be_summoned_by_monster>false</can_be_summoned_by_monster>
