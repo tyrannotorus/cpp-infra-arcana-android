@@ -488,6 +488,12 @@ int Premonition::ability_mod(const AbilityId ability) const
 int Entangled::ability_mod(AbilityId ability) const
 {
     switch (ability) {
+    case AbilityId::ranged:
+        return -10;
+
+    case AbilityId::melee:
+        return -20;
+
     case AbilityId::dodging:
         return -20;
 
@@ -587,6 +593,9 @@ bool Entangled::try_player_end_with_machete()
 int Stuck::ability_mod(const AbilityId ability) const
 {
     switch (ability) {
+    case AbilityId::melee:
+        return -20;
+
     case AbilityId::dodging:
         return -20;
 
