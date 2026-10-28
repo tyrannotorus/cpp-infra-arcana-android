@@ -114,6 +114,7 @@ static const PropTextData s_prop_text_data[] = {
         PropTextCategory::can,
         {
             {prop::Id::darkvision, "see in darkness"},
+            {prop::Id::see_invis, "see invisible creatures"},
         },
     },
 
@@ -167,6 +168,25 @@ static std::string prop_text_category_prefix_str(PropTextCategory category)
         return "They cannot";
     case PropTextCategory::can:
         return "They can";
+    case PropTextCategory::custom:
+        return "";
+    }
+    return "";
+}
+
+static std::string conjuction_str(PropTextCategory category)
+{
+    switch (category) {
+    case PropTextCategory::cannot_be_harmed_by:
+        return "or";
+    case PropTextCategory::unaffected_by:
+        return "or";
+    case PropTextCategory::cannot_be:
+        return "or";
+    case PropTextCategory::cannot:
+        return "or";
+    case PropTextCategory::can:
+        return "and";
     case PropTextCategory::custom:
         return "";
     }
@@ -443,11 +463,14 @@ static bool has_natural_property(
     return actor_data.natural_props[(size_t)id];
 }
 
-// Adds strings "foo", "bar", "baz" to "base string" as "base string foo, bar, or baz". Used for
-// building sentences like "[...] cannot be harmed by fire or poison".
-static void append_list_joined_with_or(
+// Adds strings "foo", "bar", "baz" to "base string" as "base string foo, bar, [and/or] baz".
+//
+// Used for building sentences like "[...] cannot be harmed by fire or poison".
+//
+static void append_list_joined_with_conjunction(
     std::string& base_str,
-    const std::vector<std::string>& strings)
+    const std::vector<std::string>& strings,
+    const std::string& conjunction)
 {
     // This function should only ever be used to append to things with an actual base string
     // (e.g. "They cannot be harmed by"):
@@ -463,7 +486,7 @@ static void append_list_joined_with_or(
         base_str += " ";
 
         if ((nr_strings >= 2) && (i == (nr_strings - 1))) {
-            base_str += "or ";
+            base_str += conjunction + " ";
         }
 
         base_str += strings[i];
@@ -491,13 +514,13 @@ static std::string get_mon_natural_properties_descr(const actor::ActorData& acto
                 }
             }
             else {
-                const std::string prefix =
-                    prop_text_category_prefix_str(
-                        prop_text_data.category);
+                const std::string prefix = prop_text_category_prefix_str(prop_text_data.category);
 
                 text_format::append_with_space(descr, prefix);
 
-                append_list_joined_with_or(descr, applicable_strings);
+                const std::string conjuction = conjuction_str(prop_text_data.category);
+
+                append_list_joined_with_conjunction(descr, applicable_strings, conjuction);
 
                 descr += ".";
             }
