@@ -297,8 +297,7 @@ std::string Opening::descr_identified() const
 {
     return (
         "When activated, this device opens all locks, lids and "
-        "doors in the surrounding area (except heavy doors "
-        "operated externally by a switch).");
+        "doors in the surrounding area.");
 }
 
 void Opening::run_effect()
