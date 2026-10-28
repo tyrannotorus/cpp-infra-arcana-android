@@ -416,9 +416,7 @@ static terrain::Terrain* get_ground_blocking_projectile(
     }
 }
 
-static void apply_ranged_attack_props(
-    const Projectile& projectile,
-    item::Wpn& wpn)
+static void apply_ranged_attack_props(const Projectile& projectile, item::Wpn& wpn)
 {
     ItemAttackProp att_prop = wpn.prop_applied_on_ranged(projectile.att_data->attacker);
 
@@ -426,7 +424,8 @@ static void apply_ranged_attack_props(
         attack::try_apply_attack_property_on_actor(
             att_prop,
             *projectile.actor_hit,
-            wpn.data().ranged.dmg_type);
+            wpn.data().ranged.dmg_type,
+            projectile.att_data->attacker);
     }
 }
 
@@ -1087,14 +1086,17 @@ DidAction ranged(
     states::draw();
 
     if ((did_attack == DidAction::yes) && attacker) {
-        // Attacking ends cloaking and sanctuary.
+        // HACK: Attacking ends cloaking and sanctuary.
         attacker->m_properties.end_prop(prop::Id::cloaked);
         attacker->m_properties.end_prop(prop::Id::sanctuary);
 
+        // HACK: All ranged attacks stops the monster from gripping the player.
+        prop::stop_gripping_player(*attacker);
+
         if (actor::is_player(attacker) ||
             attacker->is_actor_my_leader(map::g_player)) {
-            // Attacker is player, or a monster allied to the
-            // player, alert all encountered monsters.
+            // Attacker is player, or a monster allied to the player - alert all encountered
+            // monsters.
             for (actor::Actor* const actor : projectile_data.actors_seen) {
                 if (actor::is_player(actor)) {
                     continue;

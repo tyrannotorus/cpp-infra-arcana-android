@@ -473,7 +473,8 @@ static void apply_melee_attack_props(
         attack::try_apply_attack_property_on_actor(
             att_prop,
             defender,
-            wpn.data().melee.dmg_type);
+            wpn.data().melee.dmg_type,
+            attacker);
     }
 
     // NOTE: The 'can_bleed' flag is used as a condition here for which monsters can be weakened by
@@ -678,11 +679,16 @@ static void attack_actor(
     if (attacker) {
         bump_awareness_after_melee_attack(*attacker, defender);
 
-        // Attacking ends cloaking and sanctuary.
+        // HACK: Attacking ends cloaking and sanctuary.
         attacker->m_properties.end_prop(prop::Id::cloaked);
         attacker->m_properties.end_prop(prop::Id::sanctuary);
 
         attacker->m_properties.on_melee_attack();
+
+        // HACK: If attacking another creature than the player, stop gripping the player.
+        if (!actor::is_player(&defender)) {
+            prop::stop_gripping_player(*attacker);
+        }
 
         if (attack_source == attack::AttackSource::normal) {
             game_time::tick();

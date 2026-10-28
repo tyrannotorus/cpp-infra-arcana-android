@@ -76,8 +76,14 @@ std::string hit_size_punctuation_str(const HitSize hit_size)
 void try_apply_attack_property_on_actor(
     const ItemAttackProp& att_prop,
     actor::Actor& actor,
-    const DmgType dmg_type)
+    const DmgType dmg_type,
+    const actor::Actor* attacker)
 {
+    // HACK: Do not allow applying "gripped" on monsters (too much trouble to support).
+    if ((att_prop.prop->id() == prop::Id::gripped) && !actor::is_player(&actor)) {
+        return;
+    }
+
     if (!rnd::percent(att_prop.pct_chance_to_apply)) {
         return;
     }
@@ -100,6 +106,19 @@ void try_apply_attack_property_on_actor(
     }
 
     actor.m_properties.apply(prop_cpy);
+
+    // HACK: Add gripping actor if "gripped" is applied.
+    if (prop_cpy->id() == prop::Id::gripped) {
+        // NOTE: We retrieve the gripped property again from the actor and add the actor to this
+        // property - the actor cannot be added to the applied property. The reason is that the
+        // gripped property stores a list of all creatures that is gripping, and there may already
+        // be creatures on an existing property currently gripping.
+        auto* const gripped =
+            static_cast<prop::Gripped*>(
+                actor.m_properties.prop(prop::Id::gripped));
+
+        gripped->add_actor_gripping(*attacker);
+    }
 }
 
 BinaryAnswer query_player_attack_mon_with_ranged_wpn(

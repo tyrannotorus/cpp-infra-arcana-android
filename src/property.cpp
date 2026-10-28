@@ -268,6 +268,17 @@ void run_alter_env_effect(const P& origin, const int change_pos_one_in_n)
     }
 }
 
+void stop_gripping_player(const actor::Actor& actor)
+{
+    if (map::g_player->m_properties.has(prop::Id::gripped)) {
+        auto* const gripped =
+            static_cast<prop::Gripped*>(
+                map::g_player->m_properties.prop(prop::Id::gripped));
+
+        gripped->remove_actor_gripping(actor);
+    }
+}
+
 Prop::Prop(Id id) :
     m_id(id),
     m_data(&g_data[(size_t)id]),
@@ -1273,9 +1284,7 @@ PropEnded Nailed::affect_move_dir(Dir& dir)
 
     // Allow the player to melee attack adjacent known monsters
     if (actor::is_player(m_owner)) {
-        const auto intended_target =
-            m_owner->m_pos +
-            dir_utils::offset(dir);
+        const auto intended_target = m_owner->m_pos + dir_utils::offset(dir);
 
         if (is_player_aware_of_hostile_mon_at(intended_target)) {
             return PropEnded::no;
@@ -1285,9 +1294,7 @@ PropEnded Nailed::affect_move_dir(Dir& dir)
     dir = Dir::center;
 
     if (actor::is_player(m_owner)) {
-        msg_log::add(
-            "I struggle to tear out the spike!",
-            colors::msg_bad());
+        msg_log::add("I struggle to tear out the spike!", colors::msg_bad());
     }
     else {
         // Is monster
@@ -1296,9 +1303,7 @@ PropEnded Nailed::affect_move_dir(Dir& dir)
                 text_format::first_to_upper(
                     actor::name_the(*m_owner));
 
-            msg_log::add(
-                actor_name_the + " struggles in pain!",
-                colors::msg_good());
+            msg_log::add(actor_name_the + " struggles in pain!", colors::msg_good());
         }
     }
 
@@ -1341,6 +1346,148 @@ int Nailed::ability_mod(const AbilityId ability) const
     default:
         return 0;
     }
+}
+
+PropEnded Gripped::affect_move_dir(Dir& dir)
+{
+    if (dir == Dir::center) {
+        return PropEnded::no;
+    }
+
+    // Allow the player to melee attack adjacent known monsters
+    if (actor::is_player(m_owner)) {
+        const auto intended_target = m_owner->m_pos + dir_utils::offset(dir);
+
+        if (is_player_aware_of_hostile_mon_at(intended_target)) {
+            return PropEnded::no;
+        }
+    }
+
+    dir = Dir::center;
+
+    if (actor::is_player(m_owner)) {
+        msg_log::add("I struggle to tear free!", colors::msg_bad());
+    }
+
+    if (rnd::coin_toss()) {
+        m_owner->m_properties.end_prop(id());
+
+        return PropEnded::yes;
+    }
+
+    return PropEnded::no;
+}
+
+PropEnded Gripped::on_actor_turn()
+{
+    // Additional properties that prevent gripping if the gripper has any of these properties.
+    //
+    // NOTE: Being unable to act also prevents gripping, so properties like paralyzed are not
+    // necessary to include here.
+    //
+    const std::vector<prop::Id> gripper_props_preventing_grip = {
+        prop::Id::burning,
+        prop::Id::terrified,
+        prop::Id::confused,
+        prop::Id::weakened,
+    };
+
+    auto should_remove = [&](const actor::Actor* actor) {
+        const bool gripping_actor_exists =
+            std::find(
+                std::begin(game_time::g_actors),
+                std::end(game_time::g_actors),
+                actor) != std::end(game_time::g_actors);
+
+        return (
+            !gripping_actor_exists ||
+            !m_owner->m_pos.is_adjacent(actor->m_pos) ||
+            !actor::is_alive(*actor) ||
+            !actor->m_properties.allow_act() ||
+            actor->m_properties.has_any(gripper_props_preventing_grip));
+    };
+
+    m_actors_gripping.erase(
+        std::remove_if(
+            std::begin(m_actors_gripping),
+            std::end(m_actors_gripping),
+            should_remove),
+        std::end(m_actors_gripping));
+
+    if (m_actors_gripping.empty()) {
+        TRACE << "No gripping actors remaining, ending gripping" << "\n";
+        end_gripping();
+
+        return PropEnded::yes;
+    }
+
+    return PropEnded::no;
+}
+
+int Gripped::ability_mod(const AbilityId ability) const
+{
+    switch (ability) {
+    case AbilityId::ranged:
+        return -10;
+
+    case AbilityId::melee:
+        return -20;
+
+    case AbilityId::dodging:
+        return -20;
+
+    default:
+        return 0;
+    }
+}
+
+void Gripped::add_actor_gripping(const actor::Actor& actor)
+{
+    TRACE << "Adding actor as gripping: " << actor::name_a(actor) << "\n";
+
+    if (!is_actor_gripping(actor)) {
+        m_actors_gripping.push_back(&actor);
+    }
+}
+
+void Gripped::remove_actor_gripping(const actor::Actor& actor)
+{
+    TRACE << "Removing actor as gripping: " << actor::name_a(actor) << "\n";
+
+    m_actors_gripping.erase(
+        std::remove(
+            std::begin(m_actors_gripping),
+            std::end(m_actors_gripping),
+            &actor),
+        std::end(m_actors_gripping));
+
+    if (m_actors_gripping.empty()) {
+        TRACE << "No gripping actors remaining, ending gripping" << "\n";
+        end_gripping();
+    }
+}
+
+bool Gripped::is_actor_gripping(const actor::Actor& actor) const
+{
+    return (
+        std::find(
+            std::begin(m_actors_gripping),
+            std::end(m_actors_gripping),
+            &actor) != std::end(m_actors_gripping));
+}
+
+void Gripped::end_gripping()
+{
+    prop::PropEndConfig cfg(
+        prop::PropEndAllowCallEndHook::no,
+        prop::PropEndAllowMsg::yes,
+        prop::PropEndAllowHistoricMsg::yes);
+
+    if (!m_owner->m_properties.allow_act()) {
+        cfg.allow_msg = PropEndAllowMsg::no;
+    }
+
+    m_owner->m_properties.end_prop(id(), cfg);
 }
 
 void Wound::save() const

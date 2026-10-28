@@ -83,6 +83,8 @@ extern const std::string g_property_ending_suffix;
 
 void run_alter_env_effect(const P& origin, int change_pos_one_in_n = 6);
 
+void stop_gripping_player(const actor::Actor& actor);
+
 class Prop
 {
 public:
@@ -862,6 +864,25 @@ public:
 
 private:
     int m_nr_spikes {1};
+};
+
+class Gripped : public Prop
+{
+public:
+    Gripped() :
+        Prop(Id::gripped) {}
+
+    PropEnded affect_move_dir(Dir& dir) override;
+    PropEnded on_actor_turn() override;
+    int ability_mod(AbilityId ability) const override;
+    void add_actor_gripping(const actor::Actor& actor);
+    void remove_actor_gripping(const actor::Actor& actor);
+    bool is_actor_gripping(const actor::Actor& actor) const;
+
+private:
+    void end_gripping();
+
+    std::vector<const actor::Actor*> m_actors_gripping {nullptr};
 };
 
 class Wound : public Prop

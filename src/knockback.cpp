@@ -37,9 +37,10 @@
 // -----------------------------------------------------------------------------
 static const std::vector<prop::Id> s_prop_ids_cannot_knock_back = {
     prop::Id::entangled,
-    prop::Id::stuck,
     prop::Id::ethereal,
+    prop::Id::gripped,
     prop::Id::ooze,
+    prop::Id::stuck,
 };
 
 static const std::vector<terrain::Id> s_terrain_ids_deep = {
@@ -49,22 +50,23 @@ static const std::vector<terrain::Id> s_terrain_ids_deep = {
 static bool can_creature_be_knocked_back(const actor::Actor& actor)
 {
     if (
-        // To prevent killing the bot by knocking it into chasms:
+        // To prevent killing the bot by knocking it into chasms.
         config::is_bot_playing() ||
+        // This creature can never be knocked back?
         actor.m_data->prevent_knockback ||
+        // Also, giant creatures can never be knocked back.
         (actor.m_data->actor_size >= actor::Size::giant)) {
         return false;
     }
 
-    const bool prop_prevents_knockback =
-        std::any_of(
-            std::cbegin(s_prop_ids_cannot_knock_back),
-            std::cend(s_prop_ids_cannot_knock_back),
-            [&actor](const auto id) {
-                return actor.m_properties.has(id);
-            });
+    // Properties preventing knockback.
+    if (actor.m_properties.has_any(s_prop_ids_cannot_knock_back)) {
+        return false;
+    }
 
-    if (prop_prevents_knockback) {
+    // Creature cannot be knocked back if gripping the player.
+    const prop::Prop* const gripped = map::g_player->m_properties.prop(prop::Id::gripped);
+    if (gripped && (static_cast<const prop::Gripped*>(gripped)->is_actor_gripping(actor))) {
         return false;
     }
 

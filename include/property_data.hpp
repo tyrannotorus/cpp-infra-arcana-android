@@ -136,6 +136,7 @@ enum class Id
     allies_ghoul_player,
     aiming,
     nailed,
+    gripped,
     wound,
     hit_chance_penalty_curse,
     increased_shock_curse,

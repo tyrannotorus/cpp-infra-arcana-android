@@ -36,6 +36,7 @@
 - Clairvoyance (now a spell, see above) also detects inscribed terrain.
 - Hallucination duration now stacks when more is applied (similar to poison).
 - Being terrified now only gives +10% evasion instead of +20%.
+- Added a "gripped" status (one or several monsters are gripping the player).
 
 # Insanity events
 - Added hallucination insanity event.

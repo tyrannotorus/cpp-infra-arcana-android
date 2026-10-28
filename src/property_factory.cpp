@@ -370,6 +370,9 @@ Prop* make(const prop::Id id)
     case prop::Id::temporal_echo:
         return new TemporalEcho();
 
+    case prop::Id::gripped:
+        return new Gripped();
+
     case prop::Id::END:
         break;
     }

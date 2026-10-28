@@ -26,6 +26,7 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_BREEDS_SCATTERED", prop::Id::breeds_scattered},
     {"PROP_BURNING", prop::Id::burning},
     {"PROP_BURROWING", prop::Id::burrowing},
+    {"PROP_CLAIRVOYANCE", prop::Id::clairvoyance},
     {"PROP_CLOAKED", prop::Id::cloaked},
     {"PROP_CONFLICT", prop::Id::conflict},
     {"PROP_CONFUSED", prop::Id::confused},
@@ -49,18 +50,19 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_FRENZIES_FOLLOWERS", prop::Id::frenzies_followers},
     {"PROP_FRENZIES_SELF", prop::Id::frenzies_self},
     {"PROP_FRENZY_PLAYER_ON_SEEN", prop::Id::frenzy_player_on_seen},
+    {"PROP_GRIPPED", prop::Id::gripped},
     {"PROP_HALLUCINATING", prop::Id::hallucinating},
     {"PROP_HASTED", prop::Id::hasted},
     {"PROP_INFECTED", prop::Id::infected},
     {"PROP_INVIS", prop::Id::invis},
     {"PROP_LIGHT_SENSITIVE", prop::Id::light_sensitive},
     {"PROP_MAGIC_CARAPACE", prop::Id::magic_carapace},
-    {"PROP_CLAIRVOYANCE", prop::Id::clairvoyance},
     {"PROP_MAJOR_CLAPHAM_SUMMON", prop::Id::major_clapham_summon},
     {"PROP_MELEE_COOLDOWN", prop::Id::melee_cooldown},
     {"PROP_MOVES_THROUGH_EARTH", prop::Id::moves_through_earth},
     {"PROP_OOZE", prop::Id::ooze},
     {"PROP_OTHERS_TERRIFIED_ON_DEATH", prop::Id::others_terrified_on_death},
+    {"PROP_OUTER_BEING", prop::Id::outer_being},
     {"PROP_PARALYZED", prop::Id::paralyzed},
     {"PROP_POISONED", prop::Id::poisoned},
     {"PROP_PREMONITION", prop::Id::premonition},
@@ -99,11 +101,10 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_TELE_CTRL", prop::Id::tele_ctrl},
     {"PROP_TERRIFIED", prop::Id::terrified},
     {"PROP_TINY_FLYING", prop::Id::tiny_flying},
+    {"PROP_UNDEAD", prop::Id::undead},
     {"PROP_VOMITS_OOZE", prop::Id::vomits_ooze},
     {"PROP_VORTEX", prop::Id::vortex},
     {"PROP_WATER_CREATURE", prop::Id::water_creature},
-    {"PROP_UNDEAD", prop::Id::undead},
-    {"PROP_OUTER_BEING", prop::Id::outer_being},
     {"PROP_WEAKENED", prop::Id::weakened},
     {"PROP_ZEALOT_STOP", prop::Id::zealot_stop},
     {"PROP_ZUUL_POSSESS_PRIEST", prop::Id::zuul_possess_priest},
@@ -632,14 +633,27 @@ static void init_data_list()
     add(d);
 
     d.id = prop::Id::nailed;
+    // NOTE: The "short" name is handled by the Nailed property implemenation.
     d.name = "Nailed";
-    d.descr =
-        "Fastened by a spike. Tearing it out will be rather painful.";
+    d.descr = "Fastened by a spike. Tearing it out will be rather painful.";
     d.msg_start_player = "I am fastened by a spike!";
     d.msg_start_mon = "{} is fastened by a spike.";
     d.msg_end_player = "I tear free!";
     d.msg_end_mon = "{} tears free!";
     d.allow_display_turns = false;
+    d.alignment = prop::PropAlignment::bad;
+    add(d);
+
+    d.id = prop::Id::gripped;
+    d.name = "Gripped";
+    d.name_short = "Gripped";
+    d.descr = "Gripped by a creature.";
+    d.msg_start_player = "I am gripped!";
+    d.msg_start_mon = "";
+    d.msg_end_player = "I tear free!";
+    d.msg_end_mon = "";
+    d.allow_display_turns = false;
+    d.force_interrupt_player_on_start = true;
     d.alignment = prop::PropAlignment::bad;
     add(d);
 

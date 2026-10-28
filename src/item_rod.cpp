@@ -545,16 +545,17 @@ std::string Unbinding::descr_identified() const
 {
     return (
         "When activated, this device breaks the user free from any bonds "
-        "(entangled, stuck, nailed), and ends slowing.");
+        "(entangled, stuck, gripped, nailed), and ends slowing.");
 }
 
 void Unbinding::run_effect()
 {
     std::vector<prop::Id> props_ended = {
-        prop::Id::slowed,
         prop::Id::entangled,
-        prop::Id::stuck,
+        prop::Id::gripped,
         prop::Id::nailed,
+        prop::Id::stuck,
+        prop::Id::slowed,
     };
 
     const bool is_identified = map::g_player->m_properties.has_any(props_ended);

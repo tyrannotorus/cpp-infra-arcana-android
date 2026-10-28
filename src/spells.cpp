@@ -5796,7 +5796,15 @@ bool SpellKnockBack::allow_mon_cast_now(
     (void)mon;
     (void)skill;
 
-    return !seen_targets.empty();
+    // Do not knock back gripped targets, it would just look strange that they even tried.
+    const bool is_any_target_gripped = std::any_of(
+        std::begin(seen_targets),
+        std::end(seen_targets),
+        [](const actor::Actor* target) {
+            return target->m_properties.has(prop::Id::gripped);
+        });
+
+    return !seen_targets.empty() && !is_any_target_gripped;
 }
 
 // -----------------------------------------------------------------------------

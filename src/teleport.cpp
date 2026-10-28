@@ -221,16 +221,28 @@ static void handle_properties_ended_by_teleporting(actor::Actor& actor)
 {
     const std::vector<prop::Id> props_ended = {
         prop::Id::entangled,
+        prop::Id::gripped,
+        prop::Id::nailed,
         prop::Id::stuck,
-        prop::Id::nailed};
+    };
 
     const prop::PropEndConfig cfg(
         prop::PropEndAllowCallEndHook::no,
         prop::PropEndAllowMsg::no,
-        prop::PropEndAllowHistoricMsg::yes);
+        prop::PropEndAllowHistoricMsg::no);
 
     for (const prop::Id id : props_ended) {
         actor.m_properties.end_prop(id, cfg);
+    }
+}
+
+// Removes this actor as gripper if player is being gripped (possibly ending the property).
+static void handle_actor_gripping_player(actor::Actor& actor)
+{
+    prop::Prop* const gripped = map::g_player->m_properties.prop(prop::Id::gripped);
+
+    if (gripped) {
+        static_cast<prop::Gripped*>(gripped)->remove_actor_gripping(actor);
     }
 }
 
@@ -357,6 +369,7 @@ void teleport(
     }
 
     handle_properties_ended_by_teleporting(actor);
+    handle_actor_gripping_player(actor);
 
     // Hostile void travelers "intercept" players teleporting, and calls the player to them.
     const bool is_affected_by_void_traveler =
