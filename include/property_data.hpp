@@ -88,7 +88,6 @@ enum class Id
     spawns_zombie_parts_on_destroyed,
     breeds,
     breeds_scattered,       // Mold
-    vomits_ooze,            // Gla'Suu
     confuses_adjacent,      // "Strange color" confusing player when seen
     frenzy_player_on_seen,  // Ghastly Light
     aura_of_decay,          // Damages adjacent hostile creatures

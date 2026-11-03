@@ -148,7 +148,7 @@ enum class SpellId
     force_bolt,
     heal_others,
     knockback,
-    mi_go_hypno,
+    hypno,
     summon_random,
     summon_tentacles,
     summon_water_creature,
@@ -231,7 +231,7 @@ terrain::DidOpen run_opening_spell_effect_at(const P& pos, SpellSkill skill);
 
 terrain::DidClose run_close_spell_effect_at(const P& pos, SpellSkill skill);
 
-void run_mi_go_hypno_effect(actor::Actor& target);
+void run_hypno_spell_effect(actor::Actor& target, SpellSkill skill);
 
 bool allow_properties_prevent_player_intr_spell(SpellId id);
 
@@ -2060,10 +2060,10 @@ private:
     Range regen_duration() const;
 };
 
-class SpellMiGoHypno : public Spell
+class SpellHypno : public Spell
 {
 public:
-    SpellMiGoHypno() = default;
+    SpellHypno() = default;
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,

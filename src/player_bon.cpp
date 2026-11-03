@@ -283,7 +283,8 @@ static void update_trait_data()
     d.title = "Crippling Strikes";
     d.descr =
         "Your melee attacks have 60% chance to weaken the target "
-        "creature for 2-3 turns (reducing their melee damage by half)";
+        "creature for 2-3 turns, reducing their melee damage by half "
+        "(does not work on Outer Beings due to their otherwordly anatomy)";
     d.trait_prereqs = {TraitId::dexterous, TraitId::adept_melee};
     d.bg_prereq = Bg::rogue;
     set_trait_data(d);

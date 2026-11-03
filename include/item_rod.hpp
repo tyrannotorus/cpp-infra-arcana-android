@@ -191,13 +191,13 @@ protected:
     void run_effect() override;
 };
 
-class MiGoHypno : public Rod
+class Hypno : public Rod
 {
 public:
-    MiGoHypno(item::ItemData* const item_data) :
+    Hypno(item::ItemData* const item_data) :
         Rod(item_data) {}
 
-    ~MiGoHypno() = default;
+    ~Hypno() = default;
 
     std::string real_name() const override;
 

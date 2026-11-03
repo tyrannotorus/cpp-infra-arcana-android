@@ -304,9 +304,6 @@ Prop* make(const prop::Id id)
     case prop::Id::others_terrified_on_death:
         return new OthersTerrifiedOnDeath();
 
-    case prop::Id::vomits_ooze:
-        return new VomitsOoze();
-
     case prop::Id::confuses_adjacent:
         return new ConfusesAdjacent();
 

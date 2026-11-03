@@ -870,18 +870,17 @@ std::string CrawlingPitRoom::get_random_monster_type() const
         for (const auto& it : actor::g_data) {
             const actor::ActorData& d = it.second;
 
-            // NOTE: We do not allow Spitting Cobras, because it's
-            // VERY tedious to fight swarms of them (attack, get
-            // blinded, back away, repeat...).
+            // NOTE: We do not allow Spitting Cobras, because it's VERY tedious to fight swarms of
+            // them (attack, get blinded, back away, repeat...).
             if (d.is_snake && (d.id != "MON_SPITTING_COBRA")) {
                 actor_id_bucket.push_back(d.id);
             }
         }
     }
 
-    // Worm Masses
+    // Carrion worms
     if (map::g_dlvl <= g_dlvl_last_mid_game) {
-        actor_id_bucket.emplace_back("MON_WORM_MASS");
+        actor_id_bucket.emplace_back("MON_CARRION_WORM");
     }
 
     // Mind Worms

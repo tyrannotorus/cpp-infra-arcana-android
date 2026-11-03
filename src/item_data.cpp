@@ -27,6 +27,7 @@ using StrToIdMap = std::unordered_map<std::string, item::Id>;
 static const StrToIdMap s_str_to_intr_item_id_map = {
     {"ITEMINTR_BITE", item::Id::intr_bite},
     {"ITEMINTR_CLAW", item::Id::intr_claw},
+    {"ITEMINTR_CRUSH", item::Id::intr_crush},
     {"ITEMINTR_DUST_ENGULF", item::Id::intr_dust_engulf},
     {"ITEMINTR_EARTH_BREATH", item::Id::intr_earth_breath},
     {"ITEMINTR_ENERGY_ENGULF", item::Id::intr_energy_engulf},
@@ -1360,6 +1361,12 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::melee_wpn_intr);
+    d.id = Id::intr_crush;
+    d.melee.attack_msgs = {"", "crushes"};
+    d.melee.dmg_type = DmgType::blunt;
+    g_data[(size_t)d.id] = d;
+
+    reset_data(d, ItemType::melee_wpn_intr);
     d.id = Id::intr_maul;
     d.melee.attack_msgs = {"", "mauls"};
     d.melee.dmg_type = DmgType::blunt;
@@ -1888,7 +1895,7 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::rod);
-    d.id = Id::rod_mi_go_hypno;
+    d.id = Id::rod_hypno;
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::rod);

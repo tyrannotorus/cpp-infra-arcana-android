@@ -48,6 +48,16 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+
+// Properties on the attacked creature preventing crippling strikes (from the trait).
+static const std::vector<prop::Id> s_props_prevent_crippling_strikes = {
+    prop::Id::ethereal,
+    prop::Id::ooze,
+    prop::Id::outer_being,
+    prop::Id::small_crawling,
+    prop::Id::tiny_flying,
+};
+
 static void print_player_melee_miss_actor_msg()
 {
     msg_log::add("I miss.");
@@ -477,21 +487,20 @@ static void apply_melee_attack_props(
             attacker);
     }
 
-    // NOTE: The 'can_bleed' flag is used as a condition here for which monsters can be weakened by
-    // crippling strikes - it should be a good enough rule so that crippling strikes can only be
-    // applied against monsters where it makes sense.
     if (actor::is_player(attacker) &&
         player_bon::has_trait(TraitId::crippling_strikes) &&
-        defender.m_data->can_bleed &&
-        // TODO: This prevents applying on Worm Masses, but it's hacky, and only makes sense *right
-        //       now*, there should be some better attribute to control this.
-        !defender.m_properties.has(prop::Id::splits_on_death) &&
         rnd::percent(60)) {
-        prop::Prop* weak = prop::make(prop::Id::weakened);
+        const bool allow_crippling_strikes_on_defender =
+            defender.m_data->can_bleed &&
+            !defender.m_properties.has_any(s_props_prevent_crippling_strikes);
 
-        weak->set_duration(rnd::range(2, 3));
+        if (allow_crippling_strikes_on_defender) {
+            prop::Prop* weak = prop::make(prop::Id::weakened);
 
-        defender.m_properties.apply(weak);
+            weak->set_duration(rnd::range(2, 3));
+
+            defender.m_properties.apply(weak);
+        }
     }
 }
 

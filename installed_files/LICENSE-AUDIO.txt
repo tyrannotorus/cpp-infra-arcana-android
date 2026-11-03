@@ -1009,6 +1009,20 @@ License:             CC0 1.0 Universal (CC0 1.0)
 Original title:      Distant waterfall
 Changes made:        Cut most of the sound, changed speed etc.
 
+File:                sfx_outer_shriek.ogg
+Source:              https://freesound.org/people/Darsycho/sounds/442564/
+Author:              Darsycho (username on freesound.org)
+License:             CC0 1.0 Universal (CC0 1.0)
+Original title:      monster shriek.ogg
+Changes made:        Cut parts of the sound.
+
+File:                sfx_colossal_spawn.ogg
+Source:              https://freesound.org/people/jkerman/sounds/648480/
+Author:              jkerman (username on freesound.org)
+License:             Attribution 4.0 International (CC BY 4.0)
+Original title:      Ancient Roar of Death
+Changes made:        Cut must of the sound, applied effects.
+
 File:                musica_cthulhiana_fragment_madness.ogg
 Source:              Track "Madness" from music album "Fragment" (2010, Prowler/Ghost Records)
 Author:              Musica Cthulhiana

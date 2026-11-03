@@ -634,8 +634,8 @@ bool is_corpse(const actor::Actor& actor)
 
 std::string death_msg(const actor::Actor& actor)
 {
-    // Do not print a standard split message if this monster will split on
-    // death (it will print a split message instead)
+    // Do not print a standard split message if this monster will split on death (it will print a
+    // split message instead).
     if (actor.m_properties.has(prop::Id::splits_on_death)) {
         const auto* const splits =
             static_cast<const prop::SplitsOnDeath*>(
@@ -646,9 +646,7 @@ std::string death_msg(const actor::Actor& actor)
         }
     }
 
-    const std::string actor_name_the =
-        text_format::first_to_upper(
-            actor::name_the(actor));
+    const std::string actor_name_the = text_format::first_to_upper(actor::name_the(actor));
 
     std::string msg_end;
 

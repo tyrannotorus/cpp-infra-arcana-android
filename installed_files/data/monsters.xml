@@ -1935,7 +1935,7 @@
             </attack>
         </attacks>
         <spells>
-            <spell skill="SPELLSKILL_BASIC">SPELL_MI_GO_HYPNO</spell>
+            <spell skill="SPELLSKILL_BASIC">SPELL_HYPNO</spell>
         </spells>
         <spawning>
             <min_dungeon_level>6</min_dungeon_level>
@@ -1976,7 +1976,7 @@
             </attack>
         </attacks>
         <spells>
-            <spell skill="SPELLSKILL_BASIC">SPELL_MI_GO_HYPNO</spell>
+            <spell skill="SPELLSKILL_BASIC">SPELL_HYPNO</spell>
         </spells>
         <spawning>
             <min_dungeon_level>12</min_dungeon_level>
@@ -4409,138 +4409,55 @@
         </spawning>
     </monster>
 
-    <monster id="MON_WORM_MASS">
+    <monster id="MON_CARRION_WORM">
+        <base>MONTYPE_WORM</base>
         <text>
-            <name_a>a Worm Mass</name_a>
-            <name_the>the Worm Mass</name_the>
-            <corpse_name_a></corpse_name_a>
-            <corpse_name_the></corpse_name_the>
-            <description>A slithering conglomeration of carnivorous worms.</description>
-            <allow_wield_description>false</allow_wield_description>
-            <allow_speed_description>true</allow_speed_description>
+            <name_a>a Carrion Worm</name_a>
+            <name_the>the Carrion Worm</name_the>
+            <corpse_name_a>a dead Carrion Worm</corpse_name_a>
+            <corpse_name_the>the dead Carrion Worm</corpse_name_the>
+            <description>A carnivorous worm.</description>
             <wary_message>seems disturbed.</wary_message>
-            <smell_message></smell_message>
-            <aware_message_seen></aware_message_seen>
-            <aware_message_hidden></aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
         </text>
         <graphics>
-            <tile>TILE_MASS_OF_WORMS</tile>
-            <character>w</character>
             <color>COLOR_WHITE</color>
         </graphics>
-        <audio>
-            <aware_sfx_seen></aware_sfx_seen>
-            <aware_sfx_hidden></aware_sfx_hidden>
-        </audio>
         <attributes>
-            <hit_points>7</hit_points>
-            <spirit>1</spirit>
-            <speed>MONSPEED_SLOW</speed>
-            <shock_level>MONSHOCK_UNSETTLING</shock_level>
+            <hit_points>6</hit_points>
             <melee>40</melee>
-            <ranged>0</ranged>
             <dodging>-30</dodging>
-            <stealth>0</stealth>
-            <searching>0</searching>
-            <can_open_doors>false</can_open_doors>
-            <can_bash_doors>false</can_bash_doors>
-            <size>MONSIZE_FLOOR</size>
-            <always_prevent_knockback>true</always_prevent_knockback>
-            <can_bleed>true</can_bleed>
-            <can_leave_corpse>false</can_leave_corpse>
-            <prioritize_destroying_corpse>false</prioritize_destroying_corpse>
         </attributes>
         <attacks>
             <attack id="ITEMINTR_BITE">
                 <damage>2</damage>
             </attack>
         </attacks>
-        <properties>
-            <property>PROP_SMALL_CRAWLING</property>
-            <property>PROP_SPLITS_ON_DEATH</property>
-            <property>PROP_R_BLIND</property>
-            <property>PROP_R_POISON</property>
-            <property>PROP_R_DISEASE</property>
-            <property>PROP_R_PARA</property>
-            <property>PROP_REDUCED_PIERCE_DMG</property>
-            <property>PROP_SHORT_HEARING_RANGE</property>
-            <property>PROP_FLAMMABLE</property>
-        </properties>
-        <ai>
-            <erratic_move_percent>35</erratic_move_percent>
-            <turns_aware>8</turns_aware>
-            <ranged_cooldown_turns>0</ranged_cooldown_turns>
-            <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
-            <looks>false</looks>
-            <avoids_blocking_friend>true</avoids_blocking_friend>
-            <attacks>true</attacks>
-            <paths_to_target_when_aware>false</paths_to_target_when_aware>
-            <moves_to_target_when_los>true</moves_to_target_when_los>
-            <moves_to_lair>false</moves_to_lair>
-            <moves_to_leader>false</moves_to_leader>
-            <moves_randomly_when_unaware>true</moves_randomly_when_unaware>
-        </ai>
         <spawning>
             <min_dungeon_level>1</min_dungeon_level>
             <max_dungeon_level>9</max_dungeon_level>
-            <spawn_weight>100</spawn_weight>
-            <auto_spawn>true</auto_spawn>
-            <can_be_summoned_by_monster>true</can_be_summoned_by_monster>
-            <can_spawn_from_tomb>false</can_spawn_from_tomb>
-            <can_be_shapeshifted_into>false</can_be_shapeshifted_into>
-            <nr_allowed_to_spawn>-1</nr_allowed_to_spawn>
-            <group_size>MONGROUPSIZE_FEW</group_size>
-            <native_room>ROOM_PLAIN</native_room>
-            <native_room>ROOM_MONSTER</native_room>
-            <native_room>ROOM_CAVE</native_room>
-            <native_room>ROOM_FOREST</native_room>
+            <can_spawn_from_tomb>true</can_spawn_from_tomb>
+            <group_size weight="4">MONGROUPSIZE_FEW</group_size>
+            <group_size weight="12" min_dungeon_level="+2">MONGROUPSIZE_PACK</group_size>
+            <group_size weight="1" min_dungeon_level="+4">MONGROUPSIZE_SWARM</group_size>
         </spawning>
     </monster>
 
     <monster id="MON_MIND_WORM">
+        <base>MONTYPE_WORM</base>
         <text>
             <name_a>a Mind Worm</name_a>
             <name_the>the Mind Worm</name_the>
-            <corpse_name_a></corpse_name_a>
-            <corpse_name_the></corpse_name_the>
+            <corpse_name_a>a dead Mind Worm</corpse_name_a>
+            <corpse_name_the>the dead Mind Worm</corpse_name_the>
             <description>A predacious worm about the size of an adult human's arm. Its bite causes heavy disorientation in the victim.</description>
-            <allow_wield_description>false</allow_wield_description>
-            <allow_speed_description>true</allow_speed_description>
-            <wary_message>seems disturbed.</wary_message>
-            <smell_message></smell_message>
-            <aware_message_seen></aware_message_seen>
-            <aware_message_hidden></aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
         </text>
         <graphics>
-            <tile>TILE_WORM</tile>
-            <character>w</character>
             <color>COLOR_VIOLET</color>
         </graphics>
-        <audio>
-            <aware_sfx_seen></aware_sfx_seen>
-            <aware_sfx_hidden></aware_sfx_hidden>
-        </audio>
         <attributes>
             <hit_points>12</hit_points>
-            <spirit>4</spirit>
-            <speed>MONSPEED_SLOW</speed>
-            <shock_level>MONSHOCK_UNSETTLING</shock_level>
             <melee>60</melee>
-            <ranged>0</ranged>
             <dodging>-10</dodging>
-            <stealth>0</stealth>
-            <searching>0</searching>
-            <can_open_doors>false</can_open_doors>
-            <can_bash_doors>false</can_bash_doors>
-            <size>MONSIZE_FLOOR</size>
-            <always_prevent_knockback>true</always_prevent_knockback>
-            <can_bleed>true</can_bleed>
-            <can_leave_corpse>false</can_leave_corpse>
-            <prioritize_destroying_corpse>false</prioritize_destroying_corpse>
         </attributes>
         <attacks>
             <attack id="ITEMINTR_BITE">
@@ -4548,66 +4465,25 @@
                 <property_applied duration="9">PROP_CONFUSED</property_applied>
             </attack>
         </attacks>
-        <properties>
-            <property>PROP_SMALL_CRAWLING</property>
-            <property>PROP_R_BLIND</property>
-            <property>PROP_R_POISON</property>
-            <property>PROP_R_DISEASE</property>
-            <property>PROP_SHORT_HEARING_RANGE</property>
-            <property>PROP_FLAMMABLE</property>
-        </properties>
-        <ai>
-            <erratic_move_percent>35</erratic_move_percent>
-            <turns_aware>10</turns_aware>
-            <ranged_cooldown_turns>0</ranged_cooldown_turns>
-            <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
-            <looks>false</looks>
-            <avoids_blocking_friend>true</avoids_blocking_friend>
-            <attacks>true</attacks>
-            <paths_to_target_when_aware>false</paths_to_target_when_aware>
-            <moves_to_target_when_los>true</moves_to_target_when_los>
-            <moves_to_lair>false</moves_to_lair>
-            <moves_to_leader>false</moves_to_leader>
-            <moves_randomly_when_unaware>true</moves_randomly_when_unaware>
-        </ai>
         <spawning>
             <min_dungeon_level>6</min_dungeon_level>
             <max_dungeon_level>19</max_dungeon_level>
-            <spawn_weight>100</spawn_weight>
-            <auto_spawn>true</auto_spawn>
-            <can_be_summoned_by_monster>true</can_be_summoned_by_monster>
-            <can_spawn_from_tomb>false</can_spawn_from_tomb>
-            <can_be_shapeshifted_into>true</can_be_shapeshifted_into>
-            <nr_allowed_to_spawn>-1</nr_allowed_to_spawn>
             <group_size weight="4">MONGROUPSIZE_FEW</group_size>
             <group_size weight="12">MONGROUPSIZE_PACK</group_size>
             <group_size weight="1">MONGROUPSIZE_SWARM</group_size>
-            <native_room>ROOM_PLAIN</native_room>
-            <native_room>ROOM_MONSTER</native_room>
-            <native_room>ROOM_CAVE</native_room>
-            <native_room>ROOM_FOREST</native_room>
         </spawning>
     </monster>
 
     <monster id="MON_PRIMORDIAL_WORM">
+        <base>MONTYPE_WORM</base>
         <text>
             <name_a>a Primordial Worm</name_a>
             <name_the>the Primordial Worm</name_the>
             <corpse_name_a>a dead Primordial Worm</corpse_name_a>
             <corpse_name_the>the dead Primordial Worm</corpse_name_the>
             <description>This living fossil appears to have crept unchanged from the dawn of time through untold millions of years. Both a predator and a scavenger, it bites and tears with voracious jaws.</description>
-            <allow_wield_description>false</allow_wield_description>
-            <allow_speed_description>true</allow_speed_description>
-            <wary_message>seems disturbed.</wary_message>
-            <smell_message></smell_message>
-            <aware_message_seen></aware_message_seen>
-            <aware_message_hidden></aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
         </text>
         <graphics>
-            <tile>TILE_WORM</tile>
-            <character>w</character>
             <color>COLOR_SEPIA</color>
         </graphics>
         <audio>
@@ -4615,67 +4491,22 @@
             <aware_sfx_hidden></aware_sfx_hidden>
         </audio>
         <attributes>
-            <hit_points>24</hit_points>
-            <spirit>8</spirit>
+            <hit_points>25</hit_points>
             <speed>MONSPEED_NORMAL</speed>
-            <shock_level>MONSHOCK_UNSETTLING</shock_level>
             <melee>60</melee>
-            <ranged>0</ranged>
             <dodging>-10</dodging>
-            <stealth>0</stealth>
-            <searching>0</searching>
-            <can_open_doors>false</can_open_doors>
-            <can_bash_doors>false</can_bash_doors>
-            <size>MONSIZE_FLOOR</size>
-            <always_prevent_knockback>true</always_prevent_knockback>
-            <can_bleed>true</can_bleed>
-            <can_leave_corpse>true</can_leave_corpse>
-            <prioritize_destroying_corpse>false</prioritize_destroying_corpse>
         </attributes>
         <attacks>
             <attack id="ITEMINTR_BITE">
                 <damage>7</damage>
             </attack>
         </attacks>
-        <properties>
-            <property>PROP_SMALL_CRAWLING</property>
-            <property>PROP_R_BLIND</property>
-            <property>PROP_R_POISON</property>
-            <property>PROP_R_DISEASE</property>
-            <property>PROP_SHORT_HEARING_RANGE</property>
-            <property>PROP_CORPSE_EATER</property>
-            <property>PROP_FLAMMABLE</property>
-        </properties>
-        <ai>
-            <erratic_move_percent>35</erratic_move_percent>
-            <turns_aware>10</turns_aware>
-            <ranged_cooldown_turns>0</ranged_cooldown_turns>
-            <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
-            <looks>false</looks>
-            <avoids_blocking_friend>true</avoids_blocking_friend>
-            <attacks>true</attacks>
-            <paths_to_target_when_aware>false</paths_to_target_when_aware>
-            <moves_to_target_when_los>true</moves_to_target_when_los>
-            <moves_to_lair>false</moves_to_lair>
-            <moves_to_leader>false</moves_to_leader>
-            <moves_randomly_when_unaware>true</moves_randomly_when_unaware>
-        </ai>
         <spawning>
             <min_dungeon_level>20</min_dungeon_level>
             <max_dungeon_level>26</max_dungeon_level>
-            <spawn_weight>75</spawn_weight>
-            <auto_spawn>true</auto_spawn>
-            <can_be_summoned_by_monster>true</can_be_summoned_by_monster>
-            <can_spawn_from_tomb>false</can_spawn_from_tomb>
-            <can_be_shapeshifted_into>true</can_be_shapeshifted_into>
-            <nr_allowed_to_spawn>-1</nr_allowed_to_spawn>
             <group_size weight="4">MONGROUPSIZE_FEW</group_size>
             <group_size weight="12">MONGROUPSIZE_PACK</group_size>
             <group_size weight="1">MONGROUPSIZE_SWARM</group_size>
-            <native_room>ROOM_PLAIN</native_room>
-            <native_room>ROOM_MONSTER</native_room>
-            <native_room>ROOM_CAVE</native_room>
-            <native_room>ROOM_FOREST</native_room>
         </spawning>
     </monster>
 
@@ -5254,90 +5085,6 @@
         </spawning>
     </monster>
 
-    <monster id="MON_GLASUU">
-        <text>
-            <name_a>a Gla'Suu</name_a>
-            <name_the>the Gla'Suu</name_the>
-            <corpse_name_a>a Gla'Suu corpse</corpse_name_a>
-            <corpse_name_the>the Gla'Suu corpse</corpse_name_the>
-            <description>A loathsome beast hauling around a great sagging body on strained legs. Through its translucent, stretched skin the vile content of the creature's husk is clearly visible: carrion, human remains in various states of decomposition, trash, and sewage - along with other less recognizable things. Its head droops to the ground, where a tentacled mouth devours whatever filth it happens upon. It occasionally spews forth half-solid chunks of ooze, which after fermenting in the remarkable conditions of the creature's bowels, takes on a form of life of its own - hunting for biological matter to decompose in order to feed its creator.</description>
-            <allow_wield_description>false</allow_wield_description>
-            <allow_speed_description>true</allow_speed_description>
-            <wary_message>seems disturbed.</wary_message>
-            <smell_message>It smells like filth and decrepitude here.</smell_message>
-            <aware_message_seen></aware_message_seen>
-            <aware_message_hidden></aware_message_hidden>
-            <spell_message_sound></spell_message_sound>
-            <spell_message_visual></spell_message_visual>
-        </text>
-        <graphics>
-            <tile>TILE_GLASUU</tile>
-            <character>W</character>
-            <color>COLOR_LIGHT_WHITE</color>
-        </graphics>
-        <audio>
-            <aware_sfx_seen></aware_sfx_seen>
-            <aware_sfx_hidden></aware_sfx_hidden>
-        </audio>
-        <attributes>
-            <hit_points>26</hit_points>
-            <spirit>40</spirit>
-            <speed>MONSPEED_SLOW</speed>
-            <shock_level>MONSHOCK_TERRIFYING</shock_level>
-            <melee>0</melee>
-            <ranged>0</ranged>
-            <dodging>-20</dodging>
-            <stealth>0</stealth>
-            <searching>0</searching>
-            <can_open_doors>false</can_open_doors>
-            <can_bash_doors>true</can_bash_doors>
-            <size>MONSIZE_HUMANOID</size>
-            <always_prevent_knockback>false</always_prevent_knockback>
-            <can_bleed>true</can_bleed>
-            <can_leave_corpse>true</can_leave_corpse>
-            <prioritize_destroying_corpse>false</prioritize_destroying_corpse>
-        </attributes>
-        <attacks>
-        </attacks>
-        <properties>
-            <property>PROP_OUTER_BEING</property>
-            <property>PROP_CORPSE_EATER</property>
-            <property>PROP_VOMITS_OOZE</property>
-            <property>PROP_R_POISON</property>
-            <property>PROP_R_DISEASE</property>
-        </properties>
-        <ai>
-            <erratic_move_percent>50</erratic_move_percent>
-            <turns_aware>5</turns_aware>
-            <ranged_cooldown_turns>0</ranged_cooldown_turns>
-            <is_pausing_on_player_seen>false</is_pausing_on_player_seen>
-            <looks>true</looks>
-            <avoids_blocking_friend>false</avoids_blocking_friend>
-            <attacks>false</attacks>
-            <paths_to_target_when_aware>false</paths_to_target_when_aware>
-            <moves_to_target_when_los>false</moves_to_target_when_los>
-            <moves_to_lair>false</moves_to_lair>
-            <moves_to_leader>false</moves_to_leader>
-            <moves_randomly_when_unaware>true</moves_randomly_when_unaware>
-        </ai>
-        <spawning>
-            <min_dungeon_level>3</min_dungeon_level>
-            <max_dungeon_level>12</max_dungeon_level>
-            <spawn_weight>100</spawn_weight>
-            <auto_spawn>true</auto_spawn>
-            <can_be_summoned_by_monster>true</can_be_summoned_by_monster>
-            <can_spawn_from_tomb>false</can_spawn_from_tomb>
-            <can_be_shapeshifted_into>true</can_be_shapeshifted_into>
-            <nr_allowed_to_spawn>-1</nr_allowed_to_spawn>
-            <group_size>MONGROUPSIZE_ALONE</group_size>
-            <native_room>ROOM_PLAIN</native_room>
-            <native_room>ROOM_MONSTER</native_room>
-            <native_room>ROOM_CAVE</native_room>
-            <native_room>ROOM_DAMP</native_room>
-            <native_room>ROOM_CRYPT</native_room>
-        </spawning>
-    </monster>
-
     <monster id="MON_STRANGE_COLOR">
         <text>
             <name_a>a Strange Color</name_a>
@@ -5587,9 +5334,9 @@
             </attack>
         </attacks>
         <spells>
+            <spell skill="SPELLSKILL_BASIC">SPELL_HYPNO</spell>
             <spell skill="SPELLSKILL_EXPERT">SPELL_CANCELLATION</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_CURSE</spell>
-            <spell skill="SPELLSKILL_MASTER">SPELL_MI_GO_HYPNO</spell>
             <spell skill="SPELLSKILL_MASTER">SPELL_SUMMON_WATER_CREATURE</spell>
         </spells>
         <properties>
@@ -6452,6 +6199,174 @@
         </starting_allies>
     </monster>
 
+    <monster id="MON_WRITHING_MASS">
+        <base>MONTYPE_OUTER_MASS</base>
+        <text>
+            <name_a>a Writhing Mass</name_a>
+            <name_the>the Writhing Mass</name_the>
+            <corpse_name_a></corpse_name_a>
+            <corpse_name_the></corpse_name_the>
+            <description>A formless horror manifested by realms beyond human comprehension. Sinewy limbs constantly form and disappear within its shifting mass. Its very appearance seems to evoke a primordial revulsion.</description>
+        </text>
+        <graphics>
+            <tile>TILE_WRITHING_MASS</tile>
+            <character>x</character>
+            <color>COLOR_LIGHT_RED</color>
+        </graphics>
+        <audio>
+            <aware_sfx_seen>SFX_OUTER_SHRIEK_2</aware_sfx_seen>
+            <aware_sfx_hidden>SFX_OUTER_SHRIEK_1</aware_sfx_hidden>
+        </audio>
+        <attributes>
+            <hit_points>20</hit_points>
+            <melee>60</melee>
+            <can_leave_corpse>false</can_leave_corpse>
+            <size>MONSIZE_FLOOR</size>
+        </attributes>
+        <attacks>
+            <attack id="ITEMINTR_STRIKE">
+                <damage>5</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
+        </attacks>
+        <properties>
+            <property>PROP_REDUCED_PIERCE_DMG</property>
+        </properties>
+        <spawning>
+            <min_dungeon_level>1</min_dungeon_level>
+            <max_dungeon_level>9</max_dungeon_level>
+            <group_size weight="8">MONGROUPSIZE_ALONE</group_size>
+            <group_size weight="4" min_dungeon_level="+2">MONGROUPSIZE_FEW</group_size>
+            <group_size weight="1" min_dungeon_level="+4">MONGROUPSIZE_PACK</group_size>
+        </spawning>
+    </monster>
+
+    <monster id="MON_WRETCHED_STRIDER">
+        <base>MONTYPE_OUTER_MASS</base>
+        <text>
+            <name_a>a Wretched Strider</name_a>
+            <name_the>the Wretched Strider</name_the>
+            <corpse_name_a>a Wretched Strider corpse</corpse_name_a>
+            <corpse_name_the>the Wretched Strider corpse</corpse_name_the>
+            <description>It trudges forward, dragging its massive body. Voracious tentacles reach out from around its gaping maw in search of sustenance.</description>
+        </text>
+        <graphics>
+            <tile>TILE_WRETCHED_STRIDER</tile>
+            <character>X</character>
+            <color>COLOR_LIGHT_WHITE</color>
+        </graphics>
+        <audio>
+            <aware_sfx_seen>SFX_OUTER_SHRIEK_2</aware_sfx_seen>
+            <aware_sfx_hidden>SFX_OUTER_SHRIEK_1</aware_sfx_hidden>
+        </audio>
+        <attributes>
+            <hit_points>35</hit_points>
+            <melee>60</melee>
+            <size>MONSIZE_HUMANOID</size>
+        </attributes>
+        <attacks>
+            <attack id="ITEMINTR_CRUSH">
+                <damage>7</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
+        </attacks>
+        <spawning>
+            <min_dungeon_level>7</min_dungeon_level>
+            <max_dungeon_level>19</max_dungeon_level>
+            <group_size weight="8">MONGROUPSIZE_ALONE</group_size>
+            <group_size weight="4" min_dungeon_level="+2">MONGROUPSIZE_FEW</group_size>
+            <group_size weight="1" min_dungeon_level="+4">MONGROUPSIZE_PACK</group_size>
+        </spawning>
+    </monster>
+
+    <monster id="MON_GLASUU">
+        <base>MONTYPE_OUTER_MASS</base>
+        <text>
+            <name_a>Gla'Suu</name_a>
+            <name_the>Gla'Suu</name_the>
+            <corpse_name_a>the corpse of Gla'Suu</corpse_name_a>
+            <corpse_name_the>the corpse of Gla'Suu</corpse_name_the>
+            <description>A loathsome beast hauling its great, sagging body on strained legs. Through its translucent, stretched skin, the vile contents of its husk are visible: carrion, human remains in various states of decomposition, and other, less recognizable things. This mystical being warps the space around it, dragging its victims towards its ravenous herd.</description>
+        </text>
+        <graphics>
+            <tile>TILE_WRETCHED_STRIDER</tile>
+            <character>X</character>
+            <color>COLOR_GRAY</color>
+        </graphics>
+        <attributes>
+            <hit_points>45</hit_points>
+            <melee>60</melee>
+            <size>MONSIZE_HUMANOID</size>
+        </attributes>
+        <properties>
+            <property>PROP_VORTEX</property>
+        </properties>
+        <attacks>
+            <attack id="ITEMINTR_CRUSH">
+                <damage>7</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
+        </attacks>
+        <attacks>
+        </attacks>
+        <spawning>
+            <min_dungeon_level>12</min_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
+            <spawn_weight>100</spawn_weight>
+            <can_be_summoned_by_monster>false</can_be_summoned_by_monster>
+            <can_be_shapeshifted_into>false</can_be_shapeshifted_into>
+            <unique/>
+            <nr_allowed_to_spawn>1</nr_allowed_to_spawn>
+            <group_size>MONGROUPSIZE_ALONE</group_size>
+        </spawning>
+        <starting_allies>
+            <monster id="MON_WRITHING_MASS" min="3" max="4"/>
+            <monster id="MON_WRETCHED_STRIDER" min="1" max="2"/>
+        </starting_allies>
+    </monster>
+
+    <monster id="MON_COLOSSAL_SPAWN">
+        <base>MONTYPE_OUTER_MASS</base>
+        <text>
+            <name_a>a Colossal Spawn</name_a>
+            <name_the>the Colossal Spawn</name_the>
+            <corpse_name_a>a Colossal Spawn corpse</corpse_name_a>
+            <corpse_name_the>the Colossal Spawn corpse</corpse_name_the>
+            <description>An immense manifestation of chaos and destruction, whose presence is a dire revelation of what horrors may breach the boundaries between worlds. Dozens of eyes and gaping mouths are scattered across its viscous, spherical body, and ropy limbs reach and feel about with sudden, violent movements. Its alien mind exerts a telepathic influence, capable of forcing its victims into an unnatural sleep.</description>
+        </text>
+        <graphics>
+            <tile>TILE_COLOSSAL_SPAWN</tile>
+            <character>X</character>
+            <color>COLOR_GRAY_BROWN</color>
+        </graphics>
+        <audio>
+            <aware_sfx_seen>SFX_COLOSSAL_SPAWN</aware_sfx_seen>
+            <aware_sfx_hidden>SFX_COLOSSAL_SPAWN</aware_sfx_hidden>
+        </audio>
+        <attributes>
+            <hit_points>80</hit_points>
+            <spirit>50</spirit>
+            <melee>60</melee>
+            <size>MONSIZE_GIANT</size>
+            <always_prevent_knockback>true</always_prevent_knockback>
+            <shock_level>MONSHOCK_MIND_SHATTERING</shock_level>
+        </attributes>
+        <attacks>
+            <attack id="ITEMINTR_CRUSH">
+                <damage>12</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
+        </attacks>
+        <spells>
+            <spell skill="SPELLSKILL_BASIC">SPELL_HYPNO</spell>
+        </spells>
+        <spawning>
+            <min_dungeon_level>20</min_dungeon_level>
+            <max_dungeon_level>-1</max_dungeon_level>
+            <group_size>MONGROUPSIZE_ALONE</group_size>
+        </spawning>
+    </monster>
+
     <monster id="MON_TENTACLE_CLUSTER">
         <text>
             <name_a>a Tentacle Cluster</name_a>
@@ -6528,6 +6443,7 @@
             <max_dungeon_level>3</max_dungeon_level>
             <spawn_weight>5</spawn_weight>
             <auto_spawn>true</auto_spawn>
+            <!-- NOTE: The Summon Tentacles spell ignores this -->
             <can_be_summoned_by_monster>false</can_be_summoned_by_monster>
             <can_spawn_from_tomb>false</can_spawn_from_tomb>
             <can_be_shapeshifted_into>false</can_be_shapeshifted_into>

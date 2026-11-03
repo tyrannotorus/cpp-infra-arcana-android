@@ -154,8 +154,7 @@ void PlayerGhoulClaw::on_melee_hit(actor::Actor& actor_hit, const int dmg)
 
 void PlayerGhoulClaw::on_melee_kill(actor::Actor& actor_killed)
 {
-    // TODO: See TODO note in melee hit hook for Ghoul claw concerning
-    // "constructed monsters".
+    // TODO: See TODO note in melee hit hook for Ghoul claw concerning "constructed monsters".
 
     const auto& d = *actor_killed.m_data;
 
@@ -165,7 +164,7 @@ void PlayerGhoulClaw::on_melee_kill(actor::Actor& actor_killed)
         !is_ethereal &&
         d.can_leave_corpse &&
         rnd::one_in(3)) {
-        actor::spawn(actor_killed.m_pos, {"MON_WORM_MASS"})
+        actor::spawn(actor_killed.m_pos, {"MON_CARRION_WORM"})
             .make_aware_of_player()
             .set_leader(map::g_player);
     }

@@ -593,12 +593,12 @@ void Mist::run_effect()
     identify(Verbose::yes);
 }
 
-std::string MiGoHypno::real_name() const
+std::string Hypno::real_name() const
 {
     return "Sleep";
 }
 
-std::string MiGoHypno::descr_identified() const
+std::string Hypno::descr_identified() const
 {
     return (
         "When activated, this device selects a single nearby seen creature, "
@@ -606,7 +606,7 @@ std::string MiGoHypno::descr_identified() const
         "It is unknown how the target selection works.");
 }
 
-void MiGoHypno::run_effect()
+void Hypno::run_effect()
 {
     const int max_dist = g_fov_radi_int;
 
@@ -630,7 +630,7 @@ void MiGoHypno::run_effect()
 
     actor::Actor* const target = rnd::element(target_bucket);
 
-    spells::run_mi_go_hypno_effect(*target);
+    spells::run_hypno_spell_effect(*target, SpellSkill::expert);
 
     if (actor::can_player_see_actor(*target)) {
         identify(Verbose::yes);

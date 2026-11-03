@@ -108,7 +108,7 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
     {"SPELL_KNOCKBACK", SpellId::knockback},
     {"SPELL_LIGHT", SpellId::light},
     {"SPELL_MIRROR_IMAGE", SpellId::mirror_images},
-    {"SPELL_MI_GO_HYPNO", SpellId::mi_go_hypno},
+    {"SPELL_HYPNO", SpellId::hypno},
     {"SPELL_PESTILENCE", SpellId::pestilence},
     {"SPELL_POISON", SpellId::poison},
     {"SPELL_PREMONITION", SpellId::premonition},
@@ -966,8 +966,8 @@ Spell* make(const SpellId spell_id)
     case SpellId::cancellation:
         return new SpellCancellation();
 
-    case SpellId::mi_go_hypno:
-        return new SpellMiGoHypno();
+    case SpellId::hypno:
+        return new SpellHypno();
 
     case SpellId::burn:
         return new SpellBurn();
@@ -1141,8 +1141,10 @@ terrain::DidClose run_close_spell_effect_at(
     return did_close;
 }
 
-void run_mi_go_hypno_effect(actor::Actor& target)
+void run_hypno_spell_effect(actor::Actor& target, SpellSkill skill)
 {
+    (void)skill;
+
     prop::Prop* prop_fainted = prop::make(prop::Id::fainted);
 
     prop_fainted->set_duration(rnd::range(2, 10));
@@ -7337,6 +7339,8 @@ bool SpellSummon::allow_mon_cast_now(
 {
     (void)skill;
 
+    // TODO: Make a summon bucket here and check it's actually possible to summon something?
+
     // Always allow casting with a visible target.
     if (!seen_targets.empty()) {
         return true;
@@ -7575,43 +7579,43 @@ std::vector<std::string> SpellHeal::descr_specific(
 }
 
 // -----------------------------------------------------------------------------
-// Mi-Go hypnosis
+// Hypnosis
 // -----------------------------------------------------------------------------
-int SpellMiGoHypno::mon_cooldown() const
+int SpellHypno::mon_cooldown() const
 {
     return 5;
 }
 
-std::string SpellMiGoHypno::name(const SpellNameType name_type) const
+std::string SpellHypno::name(const SpellNameType name_type) const
 {
     const std::string a = (name_type == SpellNameType::a) ? "a " : "";
 
     return a + "Hypnosis";
 }
 
-SpellId SpellMiGoHypno::id() const
+SpellId SpellHypno::id() const
 {
-    return SpellId::mi_go_hypno;
+    return SpellId::hypno;
 }
 
-SpellDomain SpellMiGoHypno::domain() const
+SpellDomain SpellHypno::domain() const
 {
     return SpellDomain::END;
 }
 
-SpellShock SpellMiGoHypno::shock_type() const
+SpellShock SpellHypno::shock_type() const
 {
     return SpellShock::mild;
 }
 
-std::vector<std::string> SpellMiGoHypno::descr_specific(const SpellSkill skill) const
+std::vector<std::string> SpellHypno::descr_specific(const SpellSkill skill) const
 {
     (void)skill;
 
     return {};
 }
 
-int SpellMiGoHypno::base_max_cost(
+int SpellHypno::base_max_cost(
     const SpellSkill skill,
     const actor::Actor* const caster) const
 {
@@ -7621,14 +7625,14 @@ int SpellMiGoHypno::base_max_cost(
     return 7;
 }
 
-bool SpellMiGoHypno::is_noisy(const SpellSkill skill) const
+bool SpellHypno::is_noisy(const SpellSkill skill) const
 {
     (void)skill;
 
     return true;
 }
 
-void SpellMiGoHypno::run_effect(
+void SpellHypno::run_effect(
     actor::Actor* const caster,
     const SpellSkill skill,
     const std::vector<actor::Actor*>& seen_targets,
@@ -7654,8 +7658,8 @@ void SpellMiGoHypno::run_effect(
         msg_log::add("There is a sharp droning in my head!");
     }
 
-    if (rnd::coin_toss()) {
-        spells::run_mi_go_hypno_effect(*target);
+    if (rnd::fraction(6, 10)) {
+        spells::run_hypno_spell_effect(*target, skill);
     }
     else {
         if (actor::is_player(target)) {
@@ -7664,7 +7668,7 @@ void SpellMiGoHypno::run_effect(
     }
 }
 
-bool SpellMiGoHypno::allow_mon_cast_now(
+bool SpellHypno::allow_mon_cast_now(
     const actor::Actor& mon,
     const std::vector<actor::Actor*>& seen_targets,
     SpellSkill skill) const

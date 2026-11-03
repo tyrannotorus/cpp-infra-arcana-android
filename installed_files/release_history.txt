@@ -52,6 +52,7 @@
 # Monsters
 - Winged Corpses now have a melee attack cooldown period, similar to Ravens.
 - All monsters (except Ghouls) now very slowly regenerate hit points.
+- Added more monsters and reworked some existing monsters
 
 # Map generation
 - Added inscribed terrain (urns, pillars) to the special levels.

@@ -168,6 +168,7 @@ Item* make(const Id item_id, const int nr_items)
     case Id::intr_kick:
     case Id::intr_lightning_breath:
     case Id::intr_maul:
+    case Id::intr_crush:
     case Id::intr_net_throw:
     case Id::intr_punch:
     case Id::intr_punch_knockback:
@@ -464,8 +465,8 @@ Item* make(const Id item_id, const int nr_items)
         r = new rod::Unbinding(d);
         break;
 
-    case Id::rod_mi_go_hypno:
-        r = new rod::MiGoHypno(d);
+    case Id::rod_hypno:
+        r = new rod::Hypno(d);
         break;
 
     case Id::medical_bag:

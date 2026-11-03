@@ -1534,18 +1534,6 @@ protected:
     int max_dist() const override;
 };
 
-class VomitsOoze : public Prop
-{
-public:
-    VomitsOoze() :
-        Prop(Id::vomits_ooze) {}
-
-    void on_std_turn() override;
-
-private:
-    bool m_has_triggered_before {false};
-};
-
 class ConfusesAdjacent : public Prop
 {
 public:

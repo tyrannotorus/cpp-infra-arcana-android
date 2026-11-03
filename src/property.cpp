@@ -2761,29 +2761,25 @@ void SplitsOnDeath::on_death()
         return;
     }
 
-    const bool is_player_seeing_owner =
-        actor::can_player_see_actor(*m_owner);
+    const bool is_player_seeing_owner = actor::can_player_see_actor(*m_owner);
 
     const int actor_max_hp = actor::max_hp(*m_owner);
 
-    // Do not allow splitting if HP is reduced to this point (if the monster
-    // is killed "hard" enough, it doesn't split)
-    const bool is_very_destroyed =
-        m_owner->m_hp <=
-        (actor_max_hp * (-5));
+    // Do not allow splitting if HP is reduced to this point (if the monster is killed "hard"
+    // enough, it doesn't split).
+    const bool is_very_destroyed = m_owner->m_hp <= (actor_max_hp * (-5));
 
     const auto pos = m_owner->m_pos;
 
-    const auto f_id = map::g_terrain.at(pos)->id();
+    const auto terrain_id = map::g_terrain.at(pos)->id();
 
     if (is_very_destroyed ||
         m_owner->m_properties.has(prop::Id::burning) ||
-        (f_id == terrain::Id::chasm) ||
+        (terrain_id == terrain::Id::chasm) ||
         (game_time::g_actors.size() >= g_max_nr_actors_on_map)) {
         if (is_player_seeing_owner) {
             // Print a standard death message
             m_prevent_std_death_msg = false;
-
             actor::print_mon_death_msg(*m_owner);
         }
 
@@ -2794,9 +2790,7 @@ void SplitsOnDeath::on_death()
 
     if (is_player_seeing_owner) {
         // NOTE: This is printed instead of the standard death message
-        const std::string name =
-            text_format::first_to_upper(
-                actor::name_the(*m_owner));
+        const std::string name = text_format::first_to_upper(actor::name_the(*m_owner));
 
         msg_log::add(name + " splits.");
     }
@@ -2876,9 +2870,8 @@ PropActResult CorpseEater::on_act()
 
     auto did_action = DidAction::no;
 
-    // NOTE: Always try to feed if the player is the leader of the monster
-    // (its very annoying if your pet refuses to feed when it stands on a
-    // corpse), otherwise only occasionally feed.
+    // NOTE: Always try to feed if the player is the leader of the monster (its very annoying if
+    // your pet refuses to feed when it stands on a corpse), otherwise only occasionally feed.
     if (m_owner->is_actor_my_leader(map::g_player) || rnd::coin_toss()) {
         actor::try_eat_corpse(*m_owner);
 
@@ -3310,81 +3303,6 @@ actor::AllowSpawnAdjToCurrentActors BreedsScattered::allow_adj_to_actors() const
 int BreedsScattered::max_dist() const
 {
     return 4;
-}
-
-void VomitsOoze::on_std_turn()
-{
-    const int spawn_new_one_in_n = m_has_triggered_before ? 15 : 5;
-
-    if (actor::is_player(m_owner) ||
-        !actor::is_alive(*m_owner) ||
-        !actor::is_aware_of_player(*m_owner) ||
-        m_owner->m_properties.has(prop::Id::burning) ||
-        m_owner->m_properties.has(prop::Id::paralyzed) ||
-        (game_time::g_actors.size() >= g_max_nr_actors_on_map) ||
-        !rnd::one_in(spawn_new_one_in_n)) {
-        return;
-    }
-
-    std::string ooze_ids[] = {
-        "MON_OOZE_PUTRID",
-        "MON_OOZE_LURKING",
-        "MON_OOZE_POISON"};
-
-    std::vector<std::string> id_bucket;
-
-    for (const std::string& id : ooze_ids) {
-        const actor::ActorData& d = actor::g_data[id];
-
-        if (map::g_dlvl >= d.spawn_min_dlvl) {
-            id_bucket.push_back(id);
-        }
-    }
-
-    // Robustness - always allow at least Putrid Ooze
-    if (id_bucket.empty()) {
-        id_bucket.emplace_back("MON_OOZE_PUTRID");
-    }
-
-    if (actor::can_player_see_actor(*m_owner)) {
-        const auto parent_name =
-            text_format::first_to_upper(
-                actor::name_the(*m_owner));
-
-        msg_log::add(parent_name + " spews ooze.");
-    }
-
-    std::string id_to_spawn = rnd::element(id_bucket);
-
-    actor::Actor* const leader =
-        m_owner->m_leader
-        ? m_owner->m_leader
-        : m_owner;
-
-    actor::MonSpawnResult spawned =
-        actor::spawn(m_owner->m_pos, {id_to_spawn})
-            .set_leader(leader);
-
-    std::for_each(
-        std::begin(spawned.monsters),
-        std::end(spawned.monsters),
-        [](auto* const spawned_mon) {
-            Prop* prop_waiting = prop::make(prop::Id::waiting);
-
-            prop_waiting->set_duration(1);
-
-            spawned_mon->m_properties.apply(prop_waiting);
-        });
-
-    draw_blast_at_seen_actors(spawned.monsters, colors::white());
-
-    map::update_vision();
-
-    if (actor::is_aware_of_player(*m_owner)) {
-        spawned.make_aware_of_player();
-    }
-
-    m_has_triggered_before = true;
 }
 
 void ConfusesAdjacent::on_std_turn()

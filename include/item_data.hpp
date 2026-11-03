@@ -91,6 +91,7 @@ enum class Id
     //
     intr_bite,
     intr_claw,
+    intr_crush,
     intr_dust_engulf,
     intr_earth_breath,
     intr_energy_engulf,
@@ -202,7 +203,7 @@ enum class Id
     rod_deafening,
     rod_displacement,
     rod_door_creation,
-    rod_mi_go_hypno,
+    rod_hypno,
     rod_mist,
     rod_opening,
     rod_shockwave,
