@@ -26,7 +26,7 @@ class Terrain;
 namespace prop
 {
 enum class Id;
-};  // namespace prop
+}  // namespace prop
 
 namespace actor
 {
@@ -36,7 +36,7 @@ class Actor;
 namespace audio
 {
 enum class SfxId;
-};  // namespace audio
+}  // namespace audio
 
 namespace terrain
 {

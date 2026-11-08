@@ -203,8 +203,8 @@ TEST_CASE("Melee attack data has reduced damage against pierce resistance")
 
     map::g_player->m_pos = p1;
 
-    // Worm Mass
-    actor::Actor& mon = *actor::make("MON_WORM_MASS", p2);
+    // Ooze
+    actor::Actor& mon = *actor::make("MON_OOZE_PUTRID", p2);
 
     actor::update_player_fov();
 
