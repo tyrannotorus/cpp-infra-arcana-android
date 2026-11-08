@@ -8,11 +8,7 @@ and whether any significant changes have been made).
 
 Most of the audio files have been downloaded from freesound.org. For
 these files, the author and license is specified according to the
-information found on the Freesound web page. If you know that this
-information is wrong (for example due to a false claim by a user on
-Freesound that they are the original author of a sound), please notify
-me at email address m.tornq@gmail.com, so that I can take action such as
-updating the attribution or removing the audio file.
+information found on the Freesound web page.
 
 LICENSES USED
 
