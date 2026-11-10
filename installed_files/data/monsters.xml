@@ -1063,7 +1063,7 @@
         </attributes>
         <attacks>
             <attack id="ITEMINTR_BITE">
-                <damage>4</damage>
+                <damage>3</damage>
             </attack>
         </attacks>
         <properties>
