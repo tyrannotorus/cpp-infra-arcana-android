@@ -84,6 +84,10 @@
                 <damage>6</damage>
                 <property_applied percent_chance="25">PROP_INFECTED</property_applied>
             </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
         </attacks>
         <ai>
             <erratic_move_percent>35</erratic_move_percent>
@@ -121,6 +125,10 @@
             <attack id="ITEMINTR_CLAW">
                 <damage>6</damage>
                 <property_applied percent_chance="25">PROP_INFECTED</property_applied>
+            </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
             </attack>
         </attacks>
         <spawning>
@@ -254,6 +262,10 @@
                 <damage>6</damage>
                 <property_applied percent_chance="25">PROP_INFECTED</property_applied>
             </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
         </attacks>
         <properties>
             <property>PROP_MAJOR_CLAPHAM_SUMMON</property>
@@ -306,6 +318,10 @@
                 <damage>6</damage>
                 <property_applied percent_chance="25">PROP_INFECTED</property_applied>
             </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
         </attacks>
         <ai>
             <turns_aware>20</turns_aware>
@@ -357,6 +373,10 @@
                 <damage>0</damage>
                 <property_applied>PROP_INFECTED</property_applied>
             </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
+            </attack>
         </attacks>
         <properties>
             <property>PROP_UNDEAD</property>
@@ -404,8 +424,9 @@
             <melee>50</melee>
         </attributes>
         <attacks>
-            <attack id="ITEMINTR_STRANGLE">
+            <attack id="ITEMINTR_CRUSH">
                 <damage>4</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
             </attack>
         </attacks>
         <properties>
@@ -3622,11 +3643,12 @@
             <item_set percent_chance="50">ITEMSET_MINOR_TREASURE</item_set>
         </items>
         <attacks>
-            <!--
-                TODO: Mummies should also have something like grip/strangle
-            -->
-            <attack id="ITEMINTR_MAUL">
+            <attack id="ITEMINTR_STRIKE">
                 <damage>6</damage>
+            </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
             </attack>
         </attacks>
         <spells>
@@ -3814,11 +3836,12 @@
             <item_set min="1" max="2">ITEMSET_MINOR_TREASURE</item_set>
         </items>
         <attacks>
-            <!--
-                TODO: Mummies should also have something like grip/strangle
-            -->
-            <attack id="ITEMINTR_MAUL">
-                <damage>6</damage>
+            <attack id="ITEMINTR_STRIKE">
+                <damage>7</damage>
+            </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
             </attack>
         </attacks>
         <properties>
@@ -3919,11 +3942,12 @@
             <item_set min="1" max="2">ITEMSET_MINOR_TREASURE</item_set>
         </items>
         <attacks>
-            <!--
-                TODO: Mummies should also have something like grip/strangle
-            -->
-            <attack id="ITEMINTR_MAUL">
-                <damage>6</damage>
+            <attack id="ITEMINTR_STRIKE">
+                <damage>7</damage>
+            </attack>
+            <attack id="ITEMINTR_SEIZE">
+                <damage>0</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
             </attack>
         </attacks>
         <properties>
@@ -6414,6 +6438,10 @@
         <attacks>
             <attack id="ITEMINTR_STRIKE">
                 <damage>5</damage>
+            </attack>
+            <attack id="ITEMINTR_CRUSH">
+                <damage>4</damage>
+                <property_applied duration="indefinite">PROP_GRIPPED</property_applied>
             </attack>
         </attacks>
         <properties>

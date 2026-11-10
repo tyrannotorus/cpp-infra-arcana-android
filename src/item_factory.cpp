@@ -169,6 +169,7 @@ Item* make(const Id item_id, const int nr_items)
     case Id::intr_lightning_breath:
     case Id::intr_maul:
     case Id::intr_crush:
+    case Id::intr_seize:
     case Id::intr_net_throw:
     case Id::intr_punch:
     case Id::intr_punch_knockback:

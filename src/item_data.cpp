@@ -45,6 +45,7 @@ static const StrToIdMap s_str_to_intr_item_id_map = {
     {"ITEMINTR_PUS_SPEW", item::Id::intr_pus_spew},
     {"ITEMINTR_PUTRID_SPIT", item::Id::intr_putrid_spit},
     {"ITEMINTR_RAVEN_PECK", item::Id::intr_raven_peck},
+    {"ITEMINTR_SEIZE", item::Id::intr_seize},
     {"ITEMINTR_SNAKE_VENOM_SPIT", item::Id::intr_snake_venom_spit},
     {"ITEMINTR_SPEAR_THRUST", item::Id::intr_spear_thrust},
     {"ITEMINTR_SPORES", item::Id::intr_spores},
@@ -1363,6 +1364,12 @@ void init()
     reset_data(d, ItemType::melee_wpn_intr);
     d.id = Id::intr_crush;
     d.melee.attack_msgs = {"", "crushes"};
+    d.melee.dmg_type = DmgType::blunt;
+    g_data[(size_t)d.id] = d;
+
+    reset_data(d, ItemType::melee_wpn_intr);
+    d.id = Id::intr_seize;
+    d.melee.attack_msgs = {"", "seizes me"};
     d.melee.dmg_type = DmgType::blunt;
     g_data[(size_t)d.id] = d;
 

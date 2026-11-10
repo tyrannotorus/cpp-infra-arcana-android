@@ -86,8 +86,7 @@ enum class Id
 
     // Intrinsic attacks for monsters
     //
-    // NOTE: There is a string -> id map for these entries, see
-    // item_data.cpp.
+    // NOTE: There is a string -> id map for these entries, see item_data.cpp.
     //
     intr_bite,
     intr_claw,
@@ -109,6 +108,7 @@ enum class Id
     intr_pus_spew,
     intr_putrid_spit,
     intr_raven_peck,
+    intr_seize,  // Intended as a zero damage grip attack.
     intr_snake_venom_spit,
     intr_spear_thrust,
     intr_spores,
