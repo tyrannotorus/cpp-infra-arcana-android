@@ -7,8 +7,12 @@
 #include "actor.hpp"
 #include "actor_factory.hpp"
 #include "actor_move.hpp"
+#include "attack_internal.hpp"
 #include "catch.hpp"
 #include "game.hpp"
+#include "game_time.hpp"
+#include "global.hpp"
+#include "item_att_property.hpp"
 #include "item_data.hpp"
 #include "item_factory.hpp"
 #include "map.hpp"
@@ -53,6 +57,25 @@ static int nr_game_history_entries_matching(const std::string& search_str)
             [&search_str](const HistoryEvent& event) {
                 return event.msg.find(search_str) != std::string::npos;
             }));
+}
+
+// Applies "gripped" on the player the same way as a monster melee attack does.
+static void grip_player(const actor::Actor& gripper)
+{
+    ItemAttackProp att_prop(prop::make(prop::Id::gripped));
+    att_prop.prop->set_indefinite();
+
+    attack::try_apply_attack_property_on_actor(
+        att_prop,
+        *map::g_player,
+        DmgType::blunt,
+        &gripper);
+}
+
+static const prop::Gripped* player_gripped_prop()
+{
+    return static_cast<const prop::Gripped*>(
+        map::g_player->m_properties.prop(prop::Id::gripped));
 }
 
 TEST_CASE("Infection triggers disease")
@@ -669,4 +692,192 @@ TEST_CASE("Apply downgrade of existing property, new property is indefinite")
 
     REQUIRE(nr_game_history_entries_matching("A perpetual curse") == 0);
     REQUIRE(nr_game_history_entries_matching("My doom was written") == 1);
+}
+
+TEST_CASE("Gripped is not applied on monsters")
+{
+    test_utils::init_all();
+
+    map::g_player->m_pos.set(10, 10);
+
+    actor::Actor* const gripper = actor::make("MON_WRITHING_MASS", {11, 10});
+    actor::Actor* const victim = actor::make("MON_ZOMBIE", {12, 10});
+
+    ItemAttackProp att_prop(prop::make(prop::Id::gripped));
+    att_prop.prop->set_indefinite();
+
+    attack::try_apply_attack_property_on_actor(
+        att_prop,
+        *victim,
+        DmgType::blunt,
+        gripper);
+
+    REQUIRE(!victim->m_properties.has(prop::Id::gripped));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Player gripped by multiple creatures is released when all grippers stop gripping")
+{
+    test_utils::init_all();
+
+    map::g_player->m_pos.set(10, 10);
+
+    const actor::Actor* const mon_1 = actor::make("MON_WRITHING_MASS", {11, 10});
+    const actor::Actor* const mon_2 = actor::make("MON_WRITHING_MASS", {9, 10});
+    const actor::Actor* const mon_3 = actor::make("MON_WRITHING_MASS", {10, 11});
+
+    grip_player(*mon_1);
+    grip_player(*mon_2);
+
+    // The same creature gripping again shall not be registered twice.
+    grip_player(*mon_2);
+
+    REQUIRE(map::g_player->m_properties.has(prop::Id::gripped));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_1));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_2));
+    REQUIRE(!player_gripped_prop()->is_actor_gripping(*mon_3));
+
+    // A creature that is not gripping stops gripping - no effect.
+    prop::stop_gripping_player(*mon_3);
+
+    REQUIRE(map::g_player->m_properties.has(prop::Id::gripped));
+
+    prop::stop_gripping_player(*mon_1);
+
+    REQUIRE(map::g_player->m_properties.has(prop::Id::gripped));
+    REQUIRE(!player_gripped_prop()->is_actor_gripping(*mon_1));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_2));
+
+    // The last gripper stops gripping (only once, despite gripping twice).
+    prop::stop_gripping_player(*mon_2);
+
+    REQUIRE(!map::g_player->m_properties.has(prop::Id::gripped));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Gripping creatures release the player when not adjacent or dead")
+{
+    test_utils::init_all();
+
+    prop::PropHandler& properties = map::g_player->m_properties;
+
+    map::g_player->m_pos.set(10, 10);
+
+    actor::Actor* const mon_1 = actor::make("MON_WRITHING_MASS", {11, 10});
+    actor::Actor* const mon_2 = actor::make("MON_WRITHING_MASS", {9, 9});
+
+    grip_player(*mon_1);
+    grip_player(*mon_2);
+
+    // Both grippers are adjacent and alive.
+    properties.on_turn_begin();
+
+    REQUIRE(properties.has(prop::Id::gripped));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_1));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_2));
+
+    // One gripper is no longer adjacent.
+    mon_1->m_pos.set(12, 10);
+
+    properties.on_turn_begin();
+
+    REQUIRE(properties.has(prop::Id::gripped));
+    REQUIRE(!player_gripped_prop()->is_actor_gripping(*mon_1));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_2));
+
+    // Moving back does not make the creature grip again.
+    mon_1->m_pos.set(11, 10);
+
+    properties.on_turn_begin();
+
+    REQUIRE(!player_gripped_prop()->is_actor_gripping(*mon_1));
+
+    // The last gripper dies.
+    mon_2->m_state = ActorState::corpse;
+
+    properties.on_turn_begin();
+
+    REQUIRE(!properties.has(prop::Id::gripped));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Gripping creature releases the player when affected by certain properties")
+{
+    const auto prop_id =
+        GENERATE(
+            prop::Id::burning,
+            prop::Id::terrified,
+            prop::Id::confused,
+            prop::Id::weakened,
+            prop::Id::paralyzed);
+
+    test_utils::init_all();
+
+    prop::PropHandler& properties = map::g_player->m_properties;
+
+    map::g_player->m_pos.set(10, 10);
+
+    actor::Actor* const mon_1 = actor::make("MON_WRITHING_MASS", {11, 10});
+    actor::Actor* const mon_2 = actor::make("MON_WRITHING_MASS", {9, 10});
+
+    grip_player(*mon_1);
+    grip_player(*mon_2);
+
+    prop::Prop* const prop = prop::make(prop_id);
+    prop->set_indefinite();
+
+    // Force the effect, the gripping creature may resist some properties.
+    mon_1->m_properties.apply(prop, prop::PropSrc::intr, true, Verbose::no);
+
+    REQUIRE(mon_1->m_properties.has(prop_id));
+
+    properties.on_turn_begin();
+
+    REQUIRE(properties.has(prop::Id::gripped));
+    REQUIRE(!player_gripped_prop()->is_actor_gripping(*mon_1));
+    REQUIRE(player_gripped_prop()->is_actor_gripping(*mon_2));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Gripped player cannot move, but eventually tears free")
+{
+    test_utils::init_all();
+
+    const P start_pos(10, 10);
+
+    map::g_player->m_pos = start_pos;
+
+    const actor::Actor* const mon = actor::make("MON_WRITHING_MASS", {11, 10});
+
+    grip_player(*mon);
+
+    REQUIRE(map::g_player->m_properties.has(prop::Id::gripped));
+
+    // Try to move away from the gripping creature until tearing free (bounded loop, the chance to
+    // tear free is 50% per attempt).
+    for (int i = 0; i < 1000; ++i) {
+        if (!map::g_player->m_properties.has(prop::Id::gripped)) {
+            break;
+        }
+
+        game_time::g_allow_tick = true;
+        actor::do_move_action(*map::g_player, Dir::left);
+
+        // Struggling to tear free never moves the player, even on the attempt that succeeds.
+        REQUIRE(map::g_player->m_pos == start_pos);
+    }
+
+    REQUIRE(!map::g_player->m_properties.has(prop::Id::gripped));
+
+    // Now the player can move.
+    game_time::g_allow_tick = true;
+    actor::do_move_action(*map::g_player, Dir::left);
+
+    REQUIRE(map::g_player->m_pos == start_pos.with_x_offset(-1));
+
+    test_utils::cleanup_all();
 }

@@ -882,7 +882,7 @@ public:
 private:
     void end_gripping();
 
-    std::vector<const actor::Actor*> m_actors_gripping {nullptr};
+    std::vector<const actor::Actor*> m_actors_gripping {};
 };
 
 class Wound : public Prop
