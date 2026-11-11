@@ -158,7 +158,7 @@ static void filter_current_options(config::OptionSubmenuType submenu_type)
 
 static P parse_dims_from_font_name(const std::string& font_name)
 {
-    std::regex pattern(R"(^(\d+)x(\d+))");
+    static const std::regex pattern(R"(^(\d+)x(\d+))");
 
     std::smatch match;
 
@@ -511,6 +511,10 @@ namespace config
 {
 void init()
 {
+    s_current_options.clear();
+    s_options.clear();
+    s_font_image_names.clear();
+
     //
     // Register options here.
     //
