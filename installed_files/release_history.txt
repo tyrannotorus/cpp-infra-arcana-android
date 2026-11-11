@@ -15,6 +15,8 @@
 - Spell shock cost is now shown in the spell casting menu.
 - Status effects like confusion or burning no longer prevents casting Crimson Passage to end the effect.
 - The Purge spell (that Exorcists start with) now also targets Outer Beings (new concept) in addition to Undead creatures.
+- Failing to concentrate when casting a spell (e.g. while burning or doomed) no longer costs any spirit or health, it only spends a turn.
+- Failing to concentrate when reading a manuscript no longer destroys the manuscript, it only spends a turn.
 
 # Backgrounds (classes), traits
 - Occultists can pick traits to improve spell domains again, instead of getting automatic spell upgrades. This is a reversion to how it worked prior to v20.0, but the spell domain traits now also have level requirements (4 and 8 for "lesser" and "greater" casting, respectively).
@@ -23,6 +25,7 @@
 - Occultists also start with the Cool-headed trait.
 - Meditative now requires Strong Spirit instead of Stout Spirit (in addition to Cool-headed).
 - Sage now reduces spirit cost to zero when casting in focused state, instead of increasing skill level.
+- The focused state from Meditative now prevents failing to concentrate when casting spells or reading manuscripts.
 - Most Exorcist spell traits now provide or upgrade multiple spells.
 - Exorcists only get extra traits at levels 2 and 6 (instead of 2, 4 and 6).
 - Exorcists start with a Heavy Coat (2 armor)

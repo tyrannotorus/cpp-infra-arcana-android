@@ -1315,11 +1315,24 @@ void Spell::cast(
         }
     }
 
-    bool allow_cast = true;
-
     const int hp_before = caster->m_hp;
 
+    const bool is_focused_player =
+        actor::is_player(caster) &&
+        caster->m_properties.has(prop::Id::meditative_focused);
+
     if (spell_src == SpellSrc::learned) {
+        // Check properties which MAY allow casting (focused casters cannot fail to concentrate).
+        if (allow_properties_prevent_intr_spell && !is_focused_player) {
+            const bool allow_cast = properties.allow_cast_intr_spell_chance(Verbose::yes);
+
+            if (!allow_cast) {
+                game_time::tick();
+
+                return;
+            }
+        }
+
         const Range range = cost_range(skill, caster);
 
         if (range.min > 0) {
@@ -1332,20 +1345,9 @@ void Spell::cast(
 
             apply_spell_cost(*caster, range.roll(), cost_type());
         }
-
-        // Check properties which MAY allow casting.
-        allow_cast = true;
-
-        if (allow_properties_prevent_intr_spell) {
-            allow_cast = properties.allow_cast_intr_spell_chance(Verbose::yes);
-        }
     }
 
-    const bool is_focused_player =
-        actor::is_player(caster) &&
-        caster->m_properties.has(prop::Id::meditative_focused);
-
-    if (allow_cast && actor::is_alive(*caster)) {
+    if (actor::is_alive(*caster)) {
         TRACE
             << "Running spell effect for spell "
             << "'" << name() << "', "
@@ -1377,7 +1379,6 @@ void Spell::cast(
         actor::is_player(caster) &&
         actor::is_alive(*caster) &&
         !player_bon::is_bg(Bg::exorcist) &&
-        allow_cast &&
         (base_max_cost(skill, caster) > 0);
 
     if (allow_side_effect && rnd::one_in(7)) {

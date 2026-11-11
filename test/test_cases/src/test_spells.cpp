@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
+#include <memory>
+
 #include "actor.hpp"
 #include "actor_factory.hpp"
 #include "catch.hpp"
@@ -13,6 +15,7 @@
 #include "item_factory.hpp"
 #include "item_scroll.hpp"
 #include "map.hpp"
+#include "player_bon.hpp"
 #include "player_spells.hpp"
 #include "pos.hpp"
 #include "property_data.hpp"
@@ -296,4 +299,184 @@ TEST_CASE("Test spell shield")
         REQUIRE(mon->m_hp == actor::max_hp(*mon));
         REQUIRE(mon->m_properties.has(prop::Id::r_spell));
     }
+}
+
+static void init_doomed_caster()
+{
+    auto& player = *map::g_player;
+
+    // Exorcists never trigger random spell side effects, which could otherwise alter the map,
+    // spawn monsters, or harm the player.
+    player_bon::pick_bg(Bg::exorcist);
+
+    // Enough spirit that the spell cost can never kill the player.
+    player.m_base_max_sp = 100;
+
+    // Prevent shock from accumulating over many casts.
+    prop::Prop* const r_shock = prop::make(prop::Id::r_shock);
+    r_shock->set_indefinite();
+    player.m_properties.apply(r_shock);
+
+    // Doomed gives a chance to fail casting intrinsic spells and reading manuscripts.
+    prop::Prop* const doomed = prop::make(prop::Id::doomed);
+    doomed->set_indefinite();
+    player.m_properties.apply(doomed);
+}
+
+TEST_CASE("Miscasting a spell spends a turn, but costs no spirit")
+{
+    test_utils::init_all();
+
+    init_doomed_caster();
+
+    auto& player = *map::g_player;
+
+    // NOTE: Bless cannot be used here, since Blessed ends Doomed.
+    const std::unique_ptr<const Spell> see_invis(spells::make(SpellId::see_invis));
+
+    int nr_miscasts = 0;
+    int nr_successful_casts = 0;
+
+    for (int i = 0; (i < 1000) && (nr_miscasts < 3); ++i) {
+        player.m_sp = actor::max_sp(player);
+        player.m_properties.end_prop(prop::Id::see_invis);
+
+        const int turn_before = game_time::turn_nr();
+
+        game_time::g_allow_tick = true;
+
+        see_invis->cast(&player, SpellSkill::basic, SpellSrc::learned, {});
+
+        REQUIRE(player.m_properties.has(prop::Id::doomed));
+        REQUIRE(game_time::turn_nr() == (turn_before + 1));
+
+        if (player.m_properties.has(prop::Id::see_invis)) {
+            ++nr_successful_casts;
+
+            REQUIRE(player.m_sp < actor::max_sp(player));
+        }
+        else {
+            ++nr_miscasts;
+
+            REQUIRE(player.m_sp == actor::max_sp(player));
+        }
+    }
+
+    REQUIRE(nr_miscasts == 3);
+    REQUIRE(nr_successful_casts > 0);
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Focused player never miscasts")
+{
+    test_utils::init_all();
+
+    init_doomed_caster();
+
+    auto& player = *map::g_player;
+
+    const std::unique_ptr<const Spell> see_invis(spells::make(SpellId::see_invis));
+
+    for (int i = 0; i < 200; ++i) {
+        prop::Prop* const focused = prop::make(prop::Id::meditative_focused);
+        focused->set_indefinite();
+        player.m_properties.apply(focused);
+
+        player.m_sp = actor::max_sp(player);
+        player.m_properties.end_prop(prop::Id::see_invis);
+
+        const int turn_before = game_time::turn_nr();
+
+        // Allow ticking, so that an unexpected tick fails the turn check below instead of
+        // triggering an assert.
+        game_time::g_allow_tick = true;
+
+        see_invis->cast(&player, SpellSkill::basic, SpellSrc::learned, {});
+
+        REQUIRE(player.m_properties.has(prop::Id::doomed));
+        REQUIRE(player.m_properties.has(prop::Id::see_invis));
+        REQUIRE(!player.m_properties.has(prop::Id::meditative_focused));
+        REQUIRE(game_time::turn_nr() == turn_before);
+    }
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Failing to read a manuscript spends a turn, but does not consume it")
+{
+    test_utils::init_all();
+
+    init_doomed_caster();
+
+    auto& player = *map::g_player;
+
+    const std::unique_ptr<item::Item> scroll(item::make(item::Id::scroll_see_invis));
+
+    int nr_failures = 0;
+    int nr_successful_reads = 0;
+
+    for (int i = 0; (i < 1000) && (nr_failures < 3); ++i) {
+        player.m_properties.end_prop(prop::Id::see_invis);
+
+        const int turn_before = game_time::turn_nr();
+
+        game_time::g_allow_tick = true;
+
+        const ConsumeItem consumed = scroll->activate(&player);
+
+        REQUIRE(player.m_properties.has(prop::Id::doomed));
+        REQUIRE(game_time::turn_nr() == (turn_before + 1));
+
+        if (player.m_properties.has(prop::Id::see_invis)) {
+            ++nr_successful_reads;
+
+            REQUIRE(consumed == ConsumeItem::yes);
+        }
+        else {
+            ++nr_failures;
+
+            REQUIRE(consumed == ConsumeItem::no);
+        }
+    }
+
+    REQUIRE(nr_failures == 3);
+    REQUIRE(nr_successful_reads > 0);
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Focused player never fails to read a manuscript")
+{
+    test_utils::init_all();
+
+    init_doomed_caster();
+
+    auto& player = *map::g_player;
+
+    const std::unique_ptr<item::Item> scroll(item::make(item::Id::scroll_see_invis));
+
+    for (int i = 0; i < 200; ++i) {
+        prop::Prop* const focused = prop::make(prop::Id::meditative_focused);
+        focused->set_indefinite();
+        player.m_properties.apply(focused);
+
+        player.m_properties.end_prop(prop::Id::see_invis);
+
+        const int turn_before = game_time::turn_nr();
+
+        // Allow ticking, so that an unexpected tick fails the turn check below instead of
+        // triggering an assert.
+        game_time::g_allow_tick = true;
+
+        const ConsumeItem consumed = scroll->activate(&player);
+
+        REQUIRE(consumed == ConsumeItem::yes);
+        REQUIRE(player.m_properties.has(prop::Id::doomed));
+        REQUIRE(player.m_properties.has(prop::Id::see_invis));
+        REQUIRE(!player.m_properties.has(prop::Id::meditative_focused));
+        REQUIRE(game_time::turn_nr() == turn_before);
+    }
+
+    test_utils::cleanup_all();
 }

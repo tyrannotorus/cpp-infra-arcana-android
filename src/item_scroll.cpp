@@ -357,17 +357,16 @@ ConsumeItem Scroll::activate(actor::Actor* const actor)
         msg_log::add("I recite the forbidden incantations on the manuscript...");
     }
 
-    const std::string crumble_str = "The Manuscript crumbles to dust.";
+    // Check properties which MAY allow reading, with a random chance (focused readers cannot fail
+    // to concentrate).
+    const bool is_focused = actor->m_properties.has(prop::Id::meditative_focused);
 
-    // Check properties which MAY allow reading, with a random chance
-    if (!actor->m_properties.allow_read_chance(Verbose::yes)) {
-        msg_log::add(crumble_str);
-
+    if (!is_focused && !actor->m_properties.allow_read_chance(Verbose::yes)) {
         game_time::tick();
 
         TRACE_FUNC_END;
 
-        return ConsumeItem::yes;
+        return ConsumeItem::no;
     }
 
     // OK, we are fully allowed to read the scroll - cast the spell
@@ -382,7 +381,7 @@ ConsumeItem Scroll::activate(actor::Actor* const actor)
 
     spell->cast(map::g_player, skill, SpellSrc::manuscript, seen_foes);
 
-    msg_log::add(crumble_str);
+    msg_log::add("The Manuscript crumbles to dust.");
 
     identify(Verbose::yes);
 

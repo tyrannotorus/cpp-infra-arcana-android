@@ -463,9 +463,10 @@ static void update_trait_data()
     d.title = "Meditative";
     d.descr =
         "Applies a focused state which allows the next spell to be "
-        "cast without spending a turn, and with the casting cost "
-        "reduced by 1 point - it takes 125-150 turns to regain this "
-        "state after a spell is cast";
+        "cast without spending a turn, without any chance of failing "
+        "to concentrate, and with the casting cost reduced by 1 point "
+        "- it takes 125-150 turns to regain this state after a spell "
+        "is cast";
     d.on_picked = []() {
         prop::Prop* prop = prop::make(prop::Id::meditative_focused);
 
