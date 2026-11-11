@@ -16,6 +16,7 @@ cmake \
     -B build \
     ${export_compile_commands_opt} \
     -DIA_DEBUG_SANITIZE=0 \
+    -G Ninja \
     $*
 
 cmake --build build --target ia-debug -- -j$(nproc)
