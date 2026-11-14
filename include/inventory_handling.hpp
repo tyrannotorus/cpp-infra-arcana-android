@@ -16,7 +16,6 @@
 #include "colors.hpp"
 #include "global.hpp"
 #include "inventory.hpp"
-#include "io.hpp"
 #include "state.hpp"
 
 namespace item
@@ -39,7 +38,7 @@ public:
 
     virtual ~InvState() = default;
 
-    void cycle_graphics(io::GraphicsCycle cycle) override;
+    void cycle_graphics(GraphicsCycle cycle) override;
 
     void on_window_resized() override;
 

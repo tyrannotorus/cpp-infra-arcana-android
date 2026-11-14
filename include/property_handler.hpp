@@ -21,10 +21,7 @@
 #include "property.hpp"
 #include "property_data.hpp"
 
-namespace io
-{
 enum class GraphicsCycle;
-}  // namespace io
 
 namespace item
 {
@@ -184,7 +181,7 @@ public:
 
     int ability_mod(AbilityId ability) const;
 
-    void cycle_graphics(io::GraphicsCycle cycle) const;
+    void cycle_graphics(GraphicsCycle cycle) const;
 
     // TODO: Ensure all of these are used:
     std::optional<std::string> override_actor_name_the() const;

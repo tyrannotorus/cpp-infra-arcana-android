@@ -9,8 +9,9 @@
 #include <algorithm>
 
 #include "config.hpp"
+#include "coords.hpp"
+#include "flash.hpp"
 #include "global.hpp"
-#include "io.hpp"
 #include "panel.hpp"
 #include "pos.hpp"
 #include "rect.hpp"
@@ -27,7 +28,7 @@ static P get_view_dims()
 {
     const auto map_panel_gui_dims = panels::dims(Panel::map);
 
-    return io::gui_to_map_coords(map_panel_gui_dims);
+    return coords::gui_to_map(map_panel_gui_dims);
 }
 
 // -----------------------------------------------------------------------------
@@ -84,7 +85,7 @@ void show(const P& map_pos, const ForceCentering force_centering)
     // positions. This prevents showing an attack flash animation the player if they are knocked
     // back (typically changes the viewport).
     if (s_p0 != p0_before) {
-        io::clear_all_flash_animations();
+        flash::clear_all();
     }
 }
 

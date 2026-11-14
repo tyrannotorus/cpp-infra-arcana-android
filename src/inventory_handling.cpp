@@ -27,6 +27,7 @@
 #include "drop.hpp"
 #include "game_commands.hpp"
 #include "game_time.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "item.hpp"
 #include "item_curse.hpp"
@@ -269,9 +270,9 @@ StateId InvState::id() const
     return StateId::inventory;
 }
 
-void InvState::cycle_graphics(const io::GraphicsCycle cycle)
+void InvState::cycle_graphics(const GraphicsCycle cycle)
 {
-    if (cycle != io::GraphicsCycle::slow) {
+    if (cycle != GraphicsCycle::slow) {
         return;
     }
 

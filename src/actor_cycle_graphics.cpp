@@ -9,15 +9,15 @@
 #include "actor.hpp"
 #include "actor_player_state.hpp"
 #include "colors.hpp"
-#include "io.hpp"
+#include "graphics_cycle.hpp"
 #include "property_handler.hpp"
 #include "random.hpp"
 
 namespace actor
 {
-void cycle_graphics(Actor& actor, const io::GraphicsCycle cycle)
+void cycle_graphics(Actor& actor, const GraphicsCycle cycle)
 {
-    if (actor::is_player(&actor) && (cycle == io::GraphicsCycle::fast)) {
+    if (actor::is_player(&actor) && (cycle == GraphicsCycle::fast)) {
         actor::player_state::g_lantern_color =
             rnd::coin_toss()
             ? colors::yellow().shaded(rnd::range(20, 40))

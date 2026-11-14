@@ -1030,7 +1030,7 @@ void AudioBufferSizeOption::change(const OptionChangeCommand command) const
         << s_audio_buffer_size
         << "\n";
 
-    io::init_sdl_audio();
+    audio::init_mixer();
 }
 
 std::string InputModeOption::name() const
@@ -1195,7 +1195,7 @@ void TilesModeOption::change(OptionChangeCommand command) const
     s_is_tiles_mode = !s_is_tiles_mode;
 
     update_render_dims();
-    io::init_other();
+    io::init_video();
 }
 
 std::string FontOption::name() const
@@ -1255,7 +1255,7 @@ void FontOption::change(OptionChangeCommand command) const
     s_font_name = s_font_image_names[font_idx];
 
     update_render_dims();
-    io::init_other();
+    io::init_video();
 }
 
 std::string FullscreenOption::name() const
@@ -1355,7 +1355,7 @@ void RendererTypeOption::change(OptionChangeCommand command) const
 
     s_renderer_type = (RendererType)(renderer_type_nr);
 
-    io::init_other();
+    io::init_video();
 }
 
 std::string VideoScaleOption::name() const
@@ -2011,7 +2011,7 @@ void BaseDelayOption::change(OptionChangeCommand command) const
 //         if (command == OptionChangeCommand::enter) {
 //                 set_default_variables();
 //                 update_render_dims();
-//                 io::init_other();
+//                 io::init_video();
 //                 audio::init();
 //                 states::draw();
 //                 io::update_screen();

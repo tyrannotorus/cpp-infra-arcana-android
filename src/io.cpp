@@ -18,15 +18,14 @@
 #include "SDL_events.h"
 #include "SDL_filesystem.h"
 #include "SDL_image.h"
-#include "SDL_mixer.h"
 #include "SDL_rect.h"
 #include "SDL_render.h"
 #include "SDL_stdinc.h"
 #include "SDL_surface.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
-#include "audio.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "direction.hpp"
 #include "io_internal.hpp"
@@ -501,47 +500,11 @@ void cleanup_sdl()
     SDL_Quit();
 }
 
-void init_sdl_audio()
-{
-    cleanup_sdl_audio();
-
-    const int audio_freq = 44100;
-    const Uint16 audio_format = MIX_DEFAULT_FORMAT;
-    const int audio_channels = MIX_DEFAULT_CHANNELS;
-    const int audio_buffers = config::audio_buffer_size();
-
-    const int result =
-        Mix_OpenAudio(
-            audio_freq,
-            audio_format,
-            audio_channels,
-            audio_buffers);
-
-    if (result == -1) {
-        TRACE_ERROR_RELEASE
-            << "Failed to init SDL_mixer"
-            << "\n"
-            << SDL_GetError()
-            << "\n";
-
-        ASSERT(false);
-    }
-
-    Mix_AllocateChannels(audio::g_allocated_channels);
-}
-
-void cleanup_sdl_audio()
-{
-    Mix_AllocateChannels(0);
-
-    Mix_CloseAudio();
-}
-
-void init_other()
+void init_video()
 {
     TRACE_FUNC_BEGIN;
 
-    cleanup_other();
+    cleanup_video();
 
     init_window();
     init_renderer();
@@ -556,12 +519,11 @@ void init_other()
     }
 
     init_input();
-    init_animation();
 
     TRACE_FUNC_END;
 }
 
-void cleanup_other()
+void cleanup_video()
 {
     TRACE_FUNC_BEGIN;
 
@@ -582,7 +544,7 @@ void on_user_toggle_fullscreen()
 {
     TRACE_FUNC_BEGIN;
 
-    init_other();
+    init_video();
 
     states::draw();
     update_screen();
@@ -594,7 +556,7 @@ void on_user_toggle_scaling()
 {
     TRACE_FUNC_BEGIN;
 
-    init_other();
+    init_video();
 
     states::draw();
     update_screen();
@@ -604,7 +566,7 @@ void on_user_toggle_scaling()
 
 void set_clip_rect_to_panel(const Panel panel)
 {
-    auto px_area = gui_to_px_rect(panels::area(panel));
+    auto px_area = coords::gui_to_px_rect(panels::area(panel));
 
     px_area = px_area.scaled_up(config::video_scale_factor());
 
@@ -687,14 +649,14 @@ void draw_character_at_px(
 
 void draw_character(const CharacterDrawObj& obj)
 {
-    const P px_pos = gui_to_px_coords(obj.panel, obj.pos);
+    const P px_pos = coords::gui_to_px(obj.panel, obj.pos);
 
     draw_character_at_px(obj.character, px_pos, obj.color, obj.draw_bg, obj.bg_color);
 }
 
 void draw_tile(const TileDrawObj& obj)
 {
-    P px_pos = map_to_px_coords(obj.panel, obj.pos);
+    P px_pos = coords::map_to_px(obj.panel, obj.pos);
 
     P map_cell_px_dims(config::map_cell_px_w(), config::map_cell_px_h());
 
@@ -740,7 +702,7 @@ void draw_tile(const TileDrawObj& obj)
 
 void cover_panel(const Panel panel, const Color& color)
 {
-    const auto px_area = gui_to_px_rect(panels::area(panel));
+    const auto px_area = coords::gui_to_px_rect(panels::area(panel));
 
     draw_rectangle_filled(px_area, color);
 }
@@ -755,7 +717,7 @@ void cover_area(
     const auto screen_area = area.with_offset(panel_p0);
 
     const auto px_area =
-        gui_to_px_rect(screen_area)
+        coords::gui_to_px_rect(screen_area)
             .with_offset(g_rendering_px_offset);
 
     draw_rectangle_filled(px_area, color);
@@ -780,7 +742,7 @@ void cover_cell(const Panel panel, const P& offset)
 void draw_logo(Color color)
 {
     // Set pixel position *before* applying rendering offset and scaling
-    const int screen_px_w = panel_px_w(Panel::screen);
+    const int screen_px_w = coords::panel_px_w(Panel::screen);
 
     P img_px_dims;
 
@@ -791,7 +753,7 @@ void draw_logo(Color color)
         &img_px_dims.x,
         &img_px_dims.y);
 
-    P px_pos((screen_px_w - img_px_dims.x) / 2, gui_to_px_coords_y(1));
+    P px_pos((screen_px_w - img_px_dims.x) / 2, coords::gui_to_px_y(1));
 
     // * Now apply offset and scaling *
 

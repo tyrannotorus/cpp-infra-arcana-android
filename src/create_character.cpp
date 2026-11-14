@@ -24,6 +24,7 @@
 #include "game.hpp"
 #include "game_summary_data.hpp"
 #include "global.hpp"
+#include "graphics_cycle.hpp"
 #include "init.hpp"
 #include "inventory_handling.hpp"
 #include "io.hpp"
@@ -1091,7 +1092,7 @@ void EnterNameState::draw()
     std::string name_str = m_current_str;
 
     if ((m_current_str.size() < g_player_name_max_len) &&
-        ((io::graphics_cycle_nr(io::GraphicsCycle::fast) % 2) == 0)) {
+        ((graphics_cycle::nr(GraphicsCycle::fast) % 2) == 0)) {
         name_str += "_";
     }
 

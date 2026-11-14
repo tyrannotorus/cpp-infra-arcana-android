@@ -7,6 +7,7 @@
 #include "draw_box.hpp"
 
 #include "config.hpp"
+#include "coords.hpp"
 #include "io.hpp"
 #include "pos.hpp"
 #include "rect.hpp"
@@ -221,7 +222,7 @@ void draw_box(R border, const Color& color)
 {
     // Convert border from gui coordinates to pixel coordinates
     // NOTE: All coordinates are pixel coordinates from this point
-    border = io::gui_to_px_rect(border);
+    border = coords::gui_to_px_rect(border);
 
     const int cell_w = config::gui_cell_px_w();
     const int cell_h = config::gui_cell_px_h();

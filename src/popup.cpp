@@ -20,6 +20,7 @@
 #include "config.hpp"
 #include "debug.hpp"
 #include "draw_box.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "msg_log.hpp"
 #include "panel.hpp"
@@ -647,7 +648,7 @@ void NumberQueryPopupState::update_input_str()
     }
 
     if (m_has_player_entered_value &&
-        ((io::graphics_cycle_nr(io::GraphicsCycle::fast) % 2) == 0)) {
+        ((graphics_cycle::nr(GraphicsCycle::fast) % 2) == 0)) {
         m_input_str += "_";
     }
 }

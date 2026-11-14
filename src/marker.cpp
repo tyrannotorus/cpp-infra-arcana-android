@@ -24,6 +24,7 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "explosion.hpp"
 #include "game_commands.hpp"
@@ -854,7 +855,7 @@ void ThrowingExplosive::on_draw()
 
             const P view_pos = viewport::to_view_pos(p);
 
-            const P px_pos = io::map_to_px_coords(view_pos);
+            const P px_pos = coords::map_to_px(view_pos);
 
             const P px_dims(
                 config::map_cell_px_w(),

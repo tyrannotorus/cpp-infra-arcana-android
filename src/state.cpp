@@ -102,7 +102,7 @@ void start()
     }
 }
 
-void cycle_graphics(const io::GraphicsCycle cycle)
+void cycle_graphics(const GraphicsCycle cycle)
 {
     if (is_empty()) {
         return;

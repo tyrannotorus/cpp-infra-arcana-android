@@ -11,6 +11,7 @@
 #include "SDL.h"
 #include "SDL_video.h"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "io_internal.hpp"
 #include "version.hpp"
@@ -123,7 +124,7 @@ static void update_rendering_offsets()
 
     const auto window_logical_px_dims = window_px_dims.scaled_down(scale_factor);
 
-    const auto screen_panel_logical_px_dims = io::panel_px_dims(Panel::screen);
+    const auto screen_panel_logical_px_dims = coords::panel_px_dims(Panel::screen);
 
     const auto rendering_px_offset =
         calc_rendering_offsets(
@@ -149,7 +150,7 @@ static SDL_Window* init_window_fullscreen()
         << window_size.y
         << "\n";
 
-    panels::init(io::px_to_gui_coords(window_size));
+    panels::init(coords::px_to_gui(window_size));
 
     auto* const window = create_sdl_window(window_size, IsFullscreen::yes);
 
@@ -178,7 +179,7 @@ static SDL_Window* init_window_windowed()
           << window_logical_size.y
           << "\n";
 
-    panels::init(io::px_to_gui_coords(window_logical_size));
+    panels::init(coords::px_to_gui(window_logical_size));
 
     auto* const window = create_sdl_window(window_size, IsFullscreen::no);
 
@@ -240,7 +241,7 @@ void init_window()
 
 void try_set_window_gui_cells(P new_gui_dims)
 {
-    const auto new_logical_px_size = io::gui_to_px_coords(new_gui_dims);
+    const auto new_logical_px_size = coords::gui_to_px(new_gui_dims);
 
     const auto new_px_size =
         new_logical_px_size.scaled_up(
@@ -270,7 +271,7 @@ void on_window_resized()
     config::set_window_px_w(new_px_dims.x);
     config::set_window_px_h(new_px_dims.y);
 
-    panels::init(io::px_to_gui_coords(new_logical_px_dims));
+    panels::init(coords::px_to_gui(new_logical_px_dims));
 
     update_rendering_offsets();
 
@@ -299,7 +300,7 @@ P sdl_window_gui_dims()
         px_dims.scaled_down(
             config::video_scale_factor());
 
-    return io::px_to_gui_coords(logical_px_dims);
+    return coords::px_to_gui(logical_px_dims);
 }
 
 #ifndef NDEBUG

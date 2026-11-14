@@ -6,6 +6,7 @@
 
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "gfx.hpp"
 #include "io.hpp"
 #include "io_internal.hpp"
@@ -18,7 +19,7 @@
 // -----------------------------------------------------------------------------
 static void draw_filled_rect(const P& view_pos, const Color& color)
 {
-    const auto px_pos = io::gui_to_px_coords(Panel::map, view_pos);
+    const auto px_pos = coords::gui_to_px(Panel::map, view_pos);
 
     const auto px_dims =
         P(config::gui_cell_px_w(),

@@ -19,7 +19,7 @@ public:
 
     void draw() override;
 
-    void cycle_graphics(io::GraphicsCycle cycle);
+    void cycle_graphics(GraphicsCycle cycle);
 
     void update() override;
 

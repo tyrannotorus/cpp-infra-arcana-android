@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "global.hpp"
-#include "io.hpp"
 #include "state.hpp"
 #include "time.hpp"
 
@@ -80,7 +79,7 @@ public:
 
     void on_start() override;
 
-    void cycle_graphics(io::GraphicsCycle cycle) override;
+    void cycle_graphics(GraphicsCycle cycle) override;
 
     void draw() override;
 

@@ -13,7 +13,9 @@
 #include "audio_data.hpp"
 #include "colors.hpp"
 #include "direction.hpp"
+#include "flash.hpp"
 #include "gfx.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "panel.hpp"
 #include "pos.hpp"
@@ -42,18 +44,14 @@ bool is_down_left_held = false;
 
 void init_sdl() {}
 
-void init_other()
+void init_video()
 {
     panels::init({100, 100});
 }
 
 void cleanup_sdl() {}
 
-void cleanup_other() {}
-
-void init_sdl_audio() {}
-
-void cleanup_sdl_audio() {}
+void cleanup_video() {}
 
 void update_screen() {}
 
@@ -66,76 +64,6 @@ P get_native_resolution()
 
 void on_user_toggle_fullscreen() {}
 void on_user_toggle_scaling() {}
-
-R gui_to_px_rect(const R&)
-{
-    return {};
-}
-
-int gui_to_px_coords_x(const int)
-{
-    return 0;
-}
-
-int gui_to_px_coords_y(const int)
-{
-    return 0;
-}
-
-int map_to_px_coords_x(const int)
-{
-    return 0;
-}
-
-int map_to_px_coords_y(const int)
-{
-    return 0;
-}
-
-P gui_to_px_coords(const P&)
-{
-    return {};
-}
-
-P gui_to_px_coords(const int, const int)
-{
-    return {};
-}
-
-P map_to_px_coords(const P&)
-{
-    return {};
-}
-
-P map_to_px_coords(const int, const int)
-{
-    return {};
-}
-
-P px_to_gui_coords(const P&)
-{
-    return {};
-}
-
-P px_to_map_coords(const P&)
-{
-    return {};
-}
-
-P gui_to_map_coords(const P&)
-{
-    return {};
-}
-
-P gui_to_px_coords(const Panel, const P&)
-{
-    return {};
-}
-
-P map_to_px_coords(const Panel, const P&)
-{
-    return {};
-}
 
 void draw_map_obj(const MapDrawObj&) {}
 
@@ -215,23 +143,6 @@ Dir controller_support_mode_dir_held()
     return Dir::END;
 }
 
-int graphics_cycle_nr(const GraphicsCycle)
-{
-    return 0;
-}
-
-void flash_at(const P&, const Color&, const int)
-{
-}
-
-void flash_at_actor(const actor::Actor&, const Color&, const int)
-{
-}
-
-void draw_flash_animations() {}
-
-void clear_all_flash_animations() {}
-
 std::string sdl_pref_dir()
 {
     return "./";
@@ -264,4 +175,35 @@ void set_music_volume(const int) {}
 
 void fade_out_music() {}
 
+void init_mixer() {}
+
+void cleanup_mixer() {}
+
 }  // namespace audio
+
+// -----------------------------------------------------------------------------
+// graphics_cycle
+// -----------------------------------------------------------------------------
+namespace graphics_cycle
+{
+int nr(const GraphicsCycle)
+{
+    return 0;
+}
+
+}  // namespace graphics_cycle
+
+// -----------------------------------------------------------------------------
+// flash
+// -----------------------------------------------------------------------------
+namespace flash
+{
+void at(const P&, const Color&, const int) {}
+
+void at_actor(const actor::Actor&, const Color&, const int) {}
+
+void draw() {}
+
+void clear_all() {}
+
+}  // namespace flash

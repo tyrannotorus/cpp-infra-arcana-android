@@ -26,6 +26,7 @@
 #include "debug.hpp"
 #include "direction.hpp"
 #include "explosion.hpp"
+#include "flash.hpp"
 #include "game.hpp"
 #include "game_time.hpp"
 #include "inventory.hpp"
@@ -126,7 +127,7 @@ static void communicate_sigil_trigger(const terrain::Trap& trap, const actor::Ac
     if (can_player_see_trap) {
         const int flash_speed_pct = 15;
 
-        io::flash_at(trap.pos(), colors::yellow(), flash_speed_pct);
+        flash::at(trap.pos(), colors::yellow(), flash_speed_pct);
     }
 
     if (actor::is_player(&actor)) {
@@ -170,7 +171,7 @@ static void communicate_sigil_destroyed(const terrain::Trap& trap)
 
         const int flash_speed_pct = 50;
 
-        io::flash_at(trap.pos(), colors::gray(), flash_speed_pct);
+        flash::at(trap.pos(), colors::gray(), flash_speed_pct);
 
         msg_log::add(sigil_fade_msg(trap));
     }

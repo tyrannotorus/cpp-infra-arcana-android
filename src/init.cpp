@@ -63,13 +63,13 @@ void init_io()
     TRACE_FUNC_BEGIN;
 
     io::init_sdl();
-    io::init_sdl_audio();
+    audio::init_mixer();
 
     paths::init();
 
     config::init();
     colors::init();
-    io::init_other();
+    io::init_video();
 
     io::clear_screen();
 
@@ -110,8 +110,8 @@ void cleanup_io()
 
     audio::cleanup();
     query::cleanup();
-    io::cleanup_other();
-    io::cleanup_sdl_audio();
+    io::cleanup_video();
+    audio::cleanup_mixer();
     io::cleanup_sdl();
 
     TRACE_FUNC_END;

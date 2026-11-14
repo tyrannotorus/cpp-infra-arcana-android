@@ -16,11 +16,6 @@
 #include "info_screen_state.hpp"
 #include "state.hpp"
 
-namespace io
-{
-enum class GraphicsCycle;
-}  // namespace io
-
 enum class MorePromptOnMsg
 {
     no,

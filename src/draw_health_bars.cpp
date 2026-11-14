@@ -13,6 +13,7 @@
 #include "actor_see.hpp"
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "game_time.hpp"
 #include "io.hpp"
 #include "panel.hpp"
@@ -60,7 +61,7 @@ static void draw_health_bar(const actor::Actor& actor)
 
     const auto view_pos = viewport::to_view_pos(map_pos);
 
-    P px_pos = io::map_to_px_coords(Panel::map, view_pos);
+    P px_pos = coords::map_to_px(Panel::map, view_pos);
 
     px_pos.y -= 2;
 

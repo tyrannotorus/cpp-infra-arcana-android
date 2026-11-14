@@ -21,8 +21,8 @@
 #include "debug.hpp"
 #include "game.hpp"
 #include "gfx.hpp"
+#include "graphics_cycle.hpp"
 #include "hints.hpp"
-#include "io.hpp"
 #include "map.hpp"
 #include "msg_log.hpp"
 #include "player_bon.hpp"
@@ -1437,9 +1437,9 @@ int PropHandler::ability_mod(const AbilityId ability) const
     return modifier;
 }
 
-void PropHandler::cycle_graphics(io::GraphicsCycle cycle) const
+void PropHandler::cycle_graphics(GraphicsCycle cycle) const
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         for (const auto& prop : m_props) {
             prop->cycle_graphics();
         }

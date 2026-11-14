@@ -22,6 +22,7 @@
 #include "common_text.hpp"
 #include "debug.hpp"
 #include "direction.hpp"
+#include "flash.hpp"
 #include "game_time.hpp"
 #include "global.hpp"
 #include "inventory.hpp"
@@ -324,7 +325,7 @@ void try_sprain_player()
 
 void attack_terrain(const P& att_pos, const item::Item& wpn)
 {
-    io::flash_at(att_pos, colors::gray());
+    flash::at(att_pos, colors::gray());
 
     terrain::Terrain* const terrain = map::g_terrain.at(att_pos);
 
@@ -357,7 +358,7 @@ void attack_terrain(const P& att_pos, const item::Item& wpn)
 
 void attack_corpse(actor::Actor& mon, const item::Item& wpn)
 {
-    io::flash_at(mon.m_pos, colors::light_red());
+    flash::at(mon.m_pos, colors::light_red());
 
     std::string corpse_name =
         map::g_seen.at(mon.m_pos)
@@ -440,7 +441,7 @@ actor::Actor* get_corpse_to_bash_at(const P& pos)
 
 void do_fake_attack_on_unseen_terrain(const P& pos, const item::Item& wpn)
 {
-    io::flash_at(pos, colors::gray());
+    flash::at(pos, colors::gray());
 
     print_player_attack_unseen_terrain_msg(wpn);
 

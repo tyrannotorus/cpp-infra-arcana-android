@@ -24,12 +24,15 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "create_character.hpp"
 #include "debug.hpp"
 #include "draw_health_bars.hpp"
 #include "draw_map.hpp"
+#include "flash.hpp"
 #include "game_over.hpp"
 #include "game_time.hpp"
+#include "graphics_cycle.hpp"
 #include "init.hpp"
 #include "insanity.hpp"
 #include "io.hpp"
@@ -506,7 +509,7 @@ void GameState::on_start()
     s_start_time = current_time();
 }
 
-void GameState::cycle_graphics(const io::GraphicsCycle cycle)
+void GameState::cycle_graphics(const GraphicsCycle cycle)
 {
     for (auto* const t : map::g_terrain) {
         t->cycle_graphics(cycle);
@@ -535,7 +538,7 @@ void GameState::draw()
 
     // NOTE: This must be drawn BEFORE life bars and other such overlay
     // graphics - otherwise the life bars will flash as well.
-    io::draw_flash_animations();
+    flash::draw();
 
     if (config::display_health_bars()) {
         draw_health_bars();
@@ -543,7 +546,7 @@ void GameState::draw()
 
     // If the player is dead, fade to red.
     if (!actor::is_alive(*map::g_player)) {
-        const int current_cycle = io::graphics_cycle_nr(io::GraphicsCycle::fast);
+        const int current_cycle = graphics_cycle::nr(GraphicsCycle::fast);
 
         if (current_cycle > s_death_overlay_last_update_cycle) {
             s_death_overlay_last_update_cycle = current_cycle;
@@ -554,7 +557,7 @@ void GameState::draw()
         }
 
         io::draw_rectangle_filled_mod_blending(
-            io::gui_to_px_rect(panels::area(Panel::map)),
+            coords::gui_to_px_rect(panels::area(Panel::map)),
             colors::red().tinted(s_death_overlay_tint));
     }
 }

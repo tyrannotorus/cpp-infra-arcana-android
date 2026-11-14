@@ -9,10 +9,7 @@
 
 #include <memory>
 
-namespace io
-{
 enum class GraphicsCycle;
-}  // namespace io
 
 enum class StateId
 {
@@ -65,7 +62,7 @@ public:
 
     // This is called continuously, and can be used for cycling what to draw
     // (e.g. animating the color of a monster, or scrolling text, etc).
-    virtual void cycle_graphics(const io::GraphicsCycle cycle)
+    virtual void cycle_graphics(const GraphicsCycle cycle)
     {
         (void)cycle;
     }
@@ -134,7 +131,7 @@ void run_until_state_done(std::unique_ptr<State> state);
 
 void start();
 
-void cycle_graphics(io::GraphicsCycle cycle);
+void cycle_graphics(GraphicsCycle cycle);
 
 void draw();
 

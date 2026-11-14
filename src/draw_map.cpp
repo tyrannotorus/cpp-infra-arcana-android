@@ -17,6 +17,7 @@
 #include "array2.hpp"
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "game_time.hpp"
 #include "gfx.hpp"
@@ -678,7 +679,7 @@ static void draw_player_pending_direction()
         return;
     }
 
-    const P player_px_pos = io::map_to_px_coords(viewport::to_view_pos(map::g_player->m_pos));
+    const P player_px_pos = coords::map_to_px(viewport::to_view_pos(map::g_player->m_pos));
 
     const int cell_px_w = config::map_cell_px_w();
     const int cell_px_h = config::map_cell_px_h();

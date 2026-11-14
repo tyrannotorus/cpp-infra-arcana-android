@@ -65,6 +65,7 @@ set(COMMON_SRC
     include/common_text.hpp
     include/config.hpp
     include/config_options.hpp
+    include/coords.hpp
     include/create_character.hpp
     include/debug.hpp
     include/direction.hpp
@@ -75,6 +76,7 @@ set(COMMON_SRC
     include/draw_map.hpp
     include/drop.hpp
     include/explosion.hpp
+    include/flash.hpp
     include/flood.hpp
     include/fov.hpp
     include/game.hpp
@@ -85,6 +87,7 @@ set(COMMON_SRC
     include/game_time.hpp
     include/gfx.hpp
     include/global.hpp
+    include/graphics_cycle.hpp
     include/gods.hpp
     include/highscore.hpp
     include/hints.hpp
@@ -215,6 +218,7 @@ set(COMMON_SRC
     src/colors.cpp
     src/common_text.cpp
     src/config.cpp
+    src/coords.cpp
     src/create_character.cpp
     src/debug.cpp
     src/direction.cpp
@@ -350,9 +354,9 @@ SET(SRC
     ${COMMON_SRC}
 
     src/audio.cpp
+    src/flash.cpp
+    src/graphics_cycle.cpp
     src/io.cpp
-    src/io_animation.cpp
-    src/io_coordinates.cpp
     src/io_draw_obj.cpp
     src/io_input.cpp
     src/io_primitives.cpp

@@ -22,6 +22,7 @@
 #include "bash.hpp"
 #include "colors.hpp"
 #include "debug.hpp"
+#include "flash.hpp"
 #include "game_time.hpp"
 #include "global.hpp"
 #include "io.hpp"
@@ -679,7 +680,7 @@ static void attack_actor(
 
     if (att_result >= ActionResult::success) {
         if (actor::can_player_see_actor(defender)) {
-            io::flash_at_actor(defender, colors::light_red());
+            flash::at_actor(defender, colors::light_red());
         }
 
         melee_hit_actor(att_data.dmg, defender, attacker, origin, wpn);

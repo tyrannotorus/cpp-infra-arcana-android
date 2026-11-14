@@ -33,6 +33,7 @@
 #include "game.hpp"
 #include "game_time.hpp"
 #include "gfx.hpp"
+#include "graphics_cycle.hpp"
 #include "hints.hpp"
 #include "insanity.hpp"
 #include "inventory.hpp"
@@ -567,9 +568,9 @@ bool Terrain::is_corrupted_color() const
     return (m_nr_turns_color_corrupted > 0);
 }
 
-void Terrain::cycle_graphics(const io::GraphicsCycle cycle)
+void Terrain::cycle_graphics(const GraphicsCycle cycle)
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         m_burn_color_bg.set_rgb(
             (uint8_t)rnd::range(80, 255),
             0,
@@ -3036,9 +3037,9 @@ Color Brazier::color() const
     return m_flicker_color;
 }
 
-void Brazier::cycle_graphics_hook(const io::GraphicsCycle cycle)
+void Brazier::cycle_graphics_hook(const GraphicsCycle cycle)
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         // NOTE: The color is also affected for lit terrains when the map is drawn.
         m_flicker_color =
             rnd::coin_toss()

@@ -15,6 +15,8 @@
 #include "config.hpp"
 #include "debug.hpp"
 #include "direction.hpp"
+#include "flash.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "io_internal.hpp"
 #include "pos.hpp"
@@ -572,10 +574,10 @@ InputData read_input()
 
         // Do not cycle graphics if window has been resized recently.
         if (s_last_window_resize_ms == 0) {
-            should_redraw_cycling = step_graphics_cycling();
+            should_redraw_cycling = graphics_cycle::step();
         }
 
-        bool should_redraw_flash = step_flash_animations();
+        bool should_redraw_flash = flash::step();
 
         if (should_redraw_cycling || should_redraw_flash) {
             states::draw();
