@@ -2,6 +2,6 @@
 
 set -xue
 
-cmake -B build
+cmake -B build -G Ninja
 
 cmake --build build --target ia-test -- -j$(nproc)
