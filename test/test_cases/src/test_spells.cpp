@@ -301,6 +301,61 @@ TEST_CASE("Test spell shield")
     }
 }
 
+TEST_CASE("Monsters only cast cancellation to remove effects that can be cancelled")
+{
+    test_utils::init_all();
+
+    map::update_terrain(terrain::make(terrain::Id::floor, {10, 10}));
+
+    // The monster is unaware of the player, so only its own negative effects matter.
+    auto* const mon = actor::make("MON_CULTIST_PRIEST", {10, 10});
+
+    // Enough spirit that the spell cost can never kill the monster.
+    mon->m_sp = 100;
+
+    const std::unique_ptr<const Spell> cancellation(spells::make(SpellId::cancellation));
+
+    REQUIRE(!cancellation->allow_mon_cast_now(*mon, {}, SpellSkill::basic));
+
+    prop::Prop* const light_sensitive = prop::make(prop::Id::light_sensitive);
+
+    bool expect_cancelled = false;
+
+    SECTION("Permanent negative effect")
+    {
+        light_sensitive->set_indefinite();
+
+        expect_cancelled = false;
+    }
+
+    SECTION("Temporary negative effect")
+    {
+        light_sensitive->set_duration(10);
+
+        expect_cancelled = true;
+    }
+
+    mon->m_properties.apply(light_sensitive);
+
+    REQUIRE(mon->m_properties.has(prop::Id::light_sensitive));
+
+    REQUIRE(
+        cancellation->allow_mon_cast_now(*mon, {}, SpellSkill::basic) ==
+        expect_cancelled);
+
+    game_time::g_allow_tick = true;
+
+    cancellation->cast(mon, SpellSkill::basic, SpellSrc::learned, {});
+
+    REQUIRE(actor::is_alive(*mon));
+
+    REQUIRE(
+        mon->m_properties.has(prop::Id::light_sensitive) ==
+        !expect_cancelled);
+
+    test_utils::cleanup_all();
+}
+
 static void init_doomed_caster()
 {
     auto& player = *map::g_player;

@@ -1397,11 +1397,11 @@ void TrapSummonMon::on_bumped(actor::Actor& actor_bumping)
                 if (actor::can_player_see_actor(*mon)) {
                     states::draw();
 
-                    const std::string name_a =
-                        text_format::first_to_upper(
-                            actor::name_a(*mon));
+                    const std::string summon_msg = actor::summoned_msg(*mon);
 
-                    msg_log::add(name_a + " appears!");
+                    msg_log::add(summon_msg);
+
+                    actor::make_player_aware_mon(*mon);
                 }
             });
     }

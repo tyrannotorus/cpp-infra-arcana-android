@@ -407,6 +407,7 @@
             <spell_message_sound>chirps hideously.</spell_message_sound>
             <spell_message_visual>fidgets madly.</spell_message_visual>
             <death_message_override></death_message_override>
+            <summoned_message_override>{} breaks through!</summoned_message_override>
         </text>
         <graphics>
             <tile>TILE_GIANT_SPIDER</tile>
@@ -802,6 +803,7 @@
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
             <death_message_override></death_message_override>
+            <summoned_message_override>{} breaks through!</summoned_message_override>
         </text>
         <graphics>
             <tile>TILE_POLYP</tile>
@@ -973,6 +975,7 @@
             <spell_message_sound>makes a series of sharp clicks.</spell_message_sound>
             <spell_message_visual>twitches violently.</spell_message_visual>
             <death_message_override></death_message_override>
+            <summoned_message_override>{} breaks through!</summoned_message_override>
         </text>
         <graphics>
             <tile></tile>

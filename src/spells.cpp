@@ -4341,12 +4341,25 @@ bool SpellCancellation::allow_mon_cast_now(
     // themselves.
     //
 
+    // An effect can only be cancelled if it is temporary, or if cancelling permanent instances of
+    // the effect is allowed.
+    const auto can_cancel = [](const actor::Actor& actor, const CancelledPropData& d) {
+        if (!actor.m_properties.has(d.id)) {
+            return false;
+        }
+
+        const bool allow_cancel_permanent =
+            (d.allow_cancel_permanent_effect == CancelledPropAllowPermanent::yes);
+
+        return allow_cancel_permanent || actor.m_properties.has_temporary(d.id);
+    };
+
     const std::vector<CancelledPropData> negative_cancelled = negative_effect_types_cancelled();
 
     const bool has_negative = std::any_of(
         std::begin(negative_cancelled),
         std::end(negative_cancelled),
-        [&](const CancelledPropData& d) { return mon.m_properties.has(d.id); });
+        [&](const CancelledPropData& d) { return can_cancel(mon, d); });
 
     if (has_negative) {
         return true;
@@ -4363,18 +4376,10 @@ bool SpellCancellation::allow_mon_cast_now(
 
     const std::vector<CancelledPropData> positive_cancelled = positive_effect_types_cancelled();
 
-    for (const CancelledPropData& d : positive_cancelled) {
-        if (map::g_player->m_properties.has(d.id)) {
-            return true;
-        }
-    }
-
-    const bool has_positive = std::any_of(
+    return std::any_of(
         std::begin(positive_cancelled),
         std::end(positive_cancelled),
-        [](const CancelledPropData& d) { return map::g_player->m_properties.has(d.id); });
-
-    return has_positive;
+        [&](const CancelledPropData& d) { return can_cancel(*map::g_player, d); });
 }
 
 // -----------------------------------------------------------------------------
@@ -7317,17 +7322,9 @@ void SpellSummon::summon(const std::string& id, actor::Actor* caster) const
     actor::Actor* const mon = summoned.monsters[0];
 
     if (actor::can_player_see_actor(*mon)) {
-        std::string appear_msg = m_impl->appear_msg_override();
+        const std::string summon_msg = actor::summoned_msg(*mon);
 
-        if (appear_msg.empty()) {
-            const std::string mon_name_a =
-                text_format::first_to_upper(
-                    actor::name_a(*mon));
-
-            appear_msg = mon_name_a + " appears!";
-        }
-
-        msg_log::add(appear_msg);
+        msg_log::add(summon_msg);
 
         actor::make_player_aware_mon(*mon);
     }
@@ -7363,11 +7360,6 @@ SpellId SummonRandom::id() const
 int SummonImpl::mon_cooldown() const
 {
     return 8;
-}
-
-std::string SummonImpl::appear_msg_override() const
-{
-    return "";
 }
 
 std::vector<std::string> SummonRandom::filter_allowed_ids(
@@ -7417,11 +7409,6 @@ std::vector<std::string> SummonTentacles::filter_allowed_ids(
     (void)summon_bucket;
 
     return {"MON_TENTACLE_CLUSTER"};
-}
-
-std::string SummonTentacles::appear_msg_override() const
-{
-    return "Monstrous tentacles rise up from the ground!";
 }
 
 // -----------------------------------------------------------------------------

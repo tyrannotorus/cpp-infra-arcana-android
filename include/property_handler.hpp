@@ -117,6 +117,8 @@ public:
 
     Prop* prop(Id id) const;
 
+    bool has_temporary(Id id) const;
+
     // NOTE: These only ever ends INTRINSIC properties (never properties from worn items for
     // example).
     bool end_prop(Id id, const PropEndConfig& config = {});

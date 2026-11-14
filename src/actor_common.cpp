@@ -646,18 +646,32 @@ std::string death_msg(const actor::Actor& actor)
         }
     }
 
-    const std::string actor_name_the = text_format::first_to_upper(actor::name_the(actor));
+    std::string death_msg =
+        actor.m_data->death_msg_override.empty()
+        ? "{} dies."
+        : actor.m_data->death_msg_override;
 
-    std::string msg_end;
+    const std::string actor_name_the = actor::name_the(actor);
 
-    if (actor.m_data->death_msg_override.empty()) {
-        msg_end = "dies.";
-    }
-    else {
-        msg_end = actor.m_data->death_msg_override;
-    }
+    death_msg = text_format::replace_all(death_msg, "{}", actor_name_the);
+    death_msg = text_format::first_to_upper(death_msg);
 
-    return actor_name_the + " " + msg_end;
+    return death_msg;
+}
+
+std::string summoned_msg(const actor::Actor& actor)
+{
+    std::string summon_msg =
+        actor.m_data->summoned_msg_override.empty()
+        ? "{} appears!"
+        : actor.m_data->summoned_msg_override;
+
+    const std::string mon_name_a = actor::name_a(actor);
+
+    summon_msg = text_format::replace_all(summon_msg, "{}", mon_name_a);
+    summon_msg = text_format::first_to_upper(summon_msg);
+
+    return summon_msg;
 }
 
 int armor_points(const actor::Actor& actor)

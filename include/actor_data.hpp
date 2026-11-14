@@ -170,6 +170,7 @@ struct ActorData
     std::string spell_msg_sound;
     std::string spell_msg_visual;
     std::string death_msg_override;
+    std::string summoned_msg_override;
     int erratic_move_pct {0};
     MonShockLvl mon_shock_lvl {MonShockLvl::none};
     bool is_humanoid {false};

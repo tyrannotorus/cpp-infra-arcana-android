@@ -164,6 +164,8 @@ bool is_corpse(const actor::Actor& actor);
 
 std::string death_msg(const actor::Actor& actor);
 
+std::string summoned_msg(const actor::Actor& actor);
+
 int armor_points(const actor::Actor& actor);
 
 // NOTE: If the actors are the same actor, they are considered to be allied.

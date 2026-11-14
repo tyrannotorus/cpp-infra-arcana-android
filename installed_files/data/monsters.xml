@@ -1870,7 +1870,7 @@
             <name_the>Zuul the Gatekeeper</name_the>
             <corpse_name_a>the corpse of Zuul the Gatekeeper</corpse_name_a>
             <corpse_name_the>the corpse of Zuul the Gatekeeper</corpse_name_the>
-            <death_message_override>vanishes...</death_message_override>
+            <death_message_override>{} vanishes...</death_message_override>
             <description>Zuul the Gatekeeper of Gozer is a demigod and minion of Gozer. It was worshiped by the Sumerians and Hittites in 6000 BC, along with Gozer.</description>
             <wary_message>looks wary.</wary_message>
             <smell_message></smell_message>
@@ -2299,7 +2299,7 @@
             <allow_wield_description>false</allow_wield_description>
             <allow_speed_description>true</allow_speed_description>
             <wary_message>looks wary.</wary_message>
-            <death_message_override>fades.</death_message_override>
+            <death_message_override>{} fades.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_SHADOW</tile>
@@ -2553,7 +2553,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>is put to rest.</death_message_override>
+            <death_message_override>{} is put to rest.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_GHOST</tile>
@@ -2644,7 +2644,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound>speaks incantations in a deep hollow voice.</spell_message_sound>
             <spell_message_visual>makes gestures in the air.</spell_message_visual>
-            <death_message_override>is put to rest.</death_message_override>
+            <death_message_override>{} is put to rest.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_WRAITH</tile>
@@ -3272,6 +3272,7 @@
             <aware_message_hidden>I hear the flapping of great wings.</aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
+            <summoned_message_override>{} breaks through!</summoned_message_override>
         </text>
         <graphics>
             <tile>TILE_BYAKHEE</tile>
@@ -3358,7 +3359,8 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound>emits a discordant hum.</spell_message_sound>
             <spell_message_visual>distorts the air around it.</spell_message_visual>
-            <death_message_override>is destroyed.</death_message_override>
+            <death_message_override>{} is destroyed.</death_message_override>
+            <summoned_message_override>{} breaks through!</summoned_message_override>
         </text>
         <graphics>
             <tile>TILE_AMOEBA</tile>
@@ -4831,7 +4833,7 @@
             <aware_message_hidden>I hear a gurgling noise.</aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>disintegrates.</death_message_override>
+            <death_message_override>{} disintegrates.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_OOZE</tile>
@@ -4928,7 +4930,7 @@
             <aware_message_hidden>I hear a gurgling noise.</aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>disintegrates.</death_message_override>
+            <death_message_override>{} disintegrates.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_OOZE</tile>
@@ -5024,7 +5026,7 @@
             <aware_message_hidden>I hear a gurgling noise.</aware_message_hidden>
             <spell_message_sound>makes a sputtering sound.</spell_message_sound>
             <spell_message_visual>boils and sputters.</spell_message_visual>
-            <death_message_override>disintegrates.</death_message_override>
+            <death_message_override>{} disintegrates.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_OOZE</tile>
@@ -5124,7 +5126,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>disintegrates.</death_message_override>
+            <death_message_override>{} disintegrates.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_OOZE</tile>
@@ -5220,7 +5222,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>fades out.</death_message_override>
+            <death_message_override>{} fades out.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_GAS_SPORE</tile>
@@ -5873,7 +5875,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>fades.</death_message_override>
+            <death_message_override>{} fades.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_PLAYER_UNARMED</tile>
@@ -5955,7 +5957,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>is destroyed.</death_message_override>
+            <death_message_override>{} is destroyed.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_FUNGI</tile>
@@ -6048,7 +6050,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>is destroyed.</death_message_override>
+            <death_message_override>{} is destroyed.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_FUNGI</tile>
@@ -6142,7 +6144,7 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>is destroyed.</death_message_override>
+            <death_message_override>{} is destroyed.</death_message_override>
         </text>
         <graphics>
             <tile>TILE_FUNGI</tile>
@@ -6406,7 +6408,8 @@
             <aware_message_hidden></aware_message_hidden>
             <spell_message_sound></spell_message_sound>
             <spell_message_visual></spell_message_visual>
-            <death_message_override>is destroyed.</death_message_override>
+            <death_message_override>{} is destroyed.</death_message_override>
+            <summoned_message_override>Monstrous tentacles rise up from the ground!</summoned_message_override>
         </text>
         <graphics>
             <tile>TILE_TENTACLE_CLUSTER</tile>

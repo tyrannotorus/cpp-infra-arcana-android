@@ -136,6 +136,9 @@ static void dump_text(xml::Element* const e, actor::ActorData& data)
     if (xml::has_child(e, "death_message_override")) {
         data.death_msg_override = xml::get_str(xml::child(e, "death_message_override"));
     }
+    if (xml::has_child(e, "summoned_message_override")) {
+        data.summoned_msg_override = xml::get_str(xml::child(e, "summoned_message_override"));
+    }
 }
 
 static void dump_gfx(xml::Element* const e, actor::ActorData& data)

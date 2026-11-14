@@ -1935,8 +1935,6 @@ public:
         const std::vector<std::string>& summon_bucket) const = 0;
 
     virtual int mon_cooldown() const;
-
-    virtual std::string appear_msg_override() const;
 };
 
 class SummonRandom : public SummonImpl
@@ -1972,8 +1970,6 @@ public:
         const std::vector<std::string>& summon_bucket) const override;
 
     int mon_cooldown() const override;
-
-    std::string appear_msg_override() const override;
 };
 
 class SpellSummon : public Spell

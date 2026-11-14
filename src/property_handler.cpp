@@ -658,6 +658,19 @@ Prop* PropHandler::prop(const Id id) const
     return nullptr;
 }
 
+bool PropHandler::has_temporary(Id id) const
+{
+    if (has(id)) {
+        for (const auto& prop : m_props) {
+            if ((prop->m_id) == id && (prop->duration_mode() != PropDurationMode::indefinite)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 void PropHandler::remove_props_for_item(const item::Item* const item)
 {
     for (auto it = std::begin(m_props); it != std::end(m_props);) {
@@ -812,8 +825,9 @@ bool PropHandler::end_temporary_prop(
         id,
         prop_end_config,
         [](const Prop& prop) {
-            return (prop.m_src == PropSrc::intr) &&
-                (prop.duration_mode() != PropDurationMode::indefinite);
+            return (
+                (prop.m_src == PropSrc::intr) &&
+                (prop.duration_mode() != PropDurationMode::indefinite));
         });
 }
 
