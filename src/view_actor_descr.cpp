@@ -283,13 +283,13 @@ static MonShockStrings mon_shock_lvl_to_strings(const MonShockLvl shock_lvl)
 
     switch (shock_lvl) {
     case MonShockLvl::unsettling:
-        result.color_fmt_str = "{COLOR_DARK_BROWN}";
+        result.color_fmt_str = "{COLOR_GRAY}";
         result.shock_str = "unsettling";
         result.punct_str = ".";
         break;
 
     case MonShockLvl::frightening:
-        result.color_fmt_str = "{COLOR_GRAY}";
+        result.color_fmt_str = "{COLOR_DARK_BROWN}";
         result.shock_str = "frightening";
         result.punct_str = ".";
         break;
