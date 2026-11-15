@@ -43,7 +43,7 @@ static std::vector<std::string> s_fake_names;
 
 static SpellSkill player_skill_for_scroll(const SpellId spell_id)
 {
-    SpellSkill skill = actor::spell_skill(*map::g_player, spell_id);
+    SpellSkill skill = map::g_player->spell_skill(spell_id);
 
     const bool has_necronomicon =
         map::g_player->m_inv.has_item_in_backpack(

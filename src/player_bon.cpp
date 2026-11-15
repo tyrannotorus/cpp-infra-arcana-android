@@ -103,7 +103,7 @@ static std::string trait_descr_for_spells(
 static std::string get_player_available_sp_str()
 {
     const std::string sp_str = std::to_string(map::g_player->m_sp);
-    const std::string max_sp_str = std::to_string(actor::max_sp(*map::g_player));
+    const std::string max_sp_str = std::to_string(map::g_player->max_sp());
 
     std::string descr = "You currently have " + sp_str + "/" + max_sp_str + " spirit";
 

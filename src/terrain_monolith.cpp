@@ -153,7 +153,7 @@ void Monolith::activate()
 
     m_is_activated = true;
 
-    map::g_player->incr_shock(12.0, ShockSrc::misc);
+    actor::incr_player_shock(12.0, ShockSrc::misc);
 }
 
 }  // namespace terrain

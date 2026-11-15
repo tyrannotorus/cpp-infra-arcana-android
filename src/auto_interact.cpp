@@ -65,8 +65,8 @@ static std::vector<actor::Actor*> get_all_foes_aware_of()
     for (actor::Actor* const actor : game_time::g_actors) {
         if (!is_player(actor) &&
             !map::g_player->is_leader_of(actor) &&
-            actor::is_player_aware_of_me(*actor) &&
-            actor::is_alive(*actor)) {
+            actor->is_player_aware_of_me() &&
+            actor->is_alive()) {
             actors.push_back(actor);
         }
     }
@@ -98,7 +98,7 @@ static item::Wpn& get_weapon()
     item::Item* wpn_item = map::g_player->m_inv.item_in_slot(SlotId::wpn);
 
     if (!wpn_item) {
-        wpn_item = &map::g_player->unarmed_wpn();
+        wpn_item = &actor::player_unarmed_wpn();
     }
 
     return static_cast<item::Wpn&>(*wpn_item);

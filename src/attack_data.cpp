@@ -47,32 +47,32 @@ static bool is_defender_aware_of_attack(
     }
     else if (actor::is_player(&defender)) {
         // Monster attacking player
-        return actor::is_player_aware_of_me(*attacker);
+        return attacker->is_player_aware_of_me();
     }
     else if (actor::is_player(attacker)) {
         // Player attacking monster
         return (
-            actor::is_aware_of_player(defender) ||
+            defender.is_aware_of_player() ||
             defender.is_actor_my_leader(map::g_player));
     }
     else if (defender.is_actor_my_leader(map::g_player)) {
         // Hostile monster attacking player-allied monster
 
         // The player-allied monster is considered aware, if the player is aware of the attacker.
-        return actor::is_player_aware_of_me(*attacker);
+        return attacker->is_player_aware_of_me();
     }
     else {
         // Player-allied monster attacking hostile monster
 
         // The hostile monster is considererd aware, if it is aware of the player.
-        return actor::is_aware_of_player(defender);
+        return defender.is_aware_of_player();
     }
 }
 
 static int get_attacker_melee_skill(const actor::Actor* const attacker)
 {
     if (attacker) {
-        return actor::ability(*attacker, AbilityId::melee);
+        return attacker->ability(AbilityId::melee);
     }
     else {
         // No attacker (e.g. trap), use default value
@@ -83,7 +83,7 @@ static int get_attacker_melee_skill(const actor::Actor* const attacker)
 static int get_attacker_ranged_skill(const actor::Actor* const attacker)
 {
     if (attacker) {
-        return actor::ability(*attacker, AbilityId::ranged);
+        return attacker->ability(AbilityId::ranged);
     }
     else {
         // No attacker (e.g. trap), use default value
@@ -174,7 +174,7 @@ MeleeAttData::MeleeAttData(
 
     const bool allow_positive_doge = is_defender_aware && !is_defender_handling_equipment;
 
-    const int dodging_ability = actor::ability(*defender, AbilityId::dodging);
+    const int dodging_ability = defender->ability(AbilityId::dodging);
 
     if (allow_positive_doge || (dodging_ability < 0)) {
         dodging_mod -= dodging_ability;
@@ -304,7 +304,7 @@ RangedAttData::RangedAttData(
 
     const bool allow_positive_doge = is_defender_aware && !is_defender_handling_equipment;
 
-    const int dodging_ability = actor::ability(*defender, AbilityId::dodging);
+    const int dodging_ability = defender->ability(AbilityId::dodging);
 
     if (allow_positive_doge || (dodging_ability < 0)) {
         dodging_mod = -dodging_ability;
@@ -443,7 +443,7 @@ ThrowAttData::ThrowAttData(
         is_defender_aware &&
         !is_defender_handling_equipment;
 
-    const int dodging_ability = actor::ability(*defender, AbilityId::dodging);
+    const int dodging_ability = defender->ability(AbilityId::dodging);
 
     if (allow_positive_doge || (dodging_ability < 0)) {
         dodging_mod = -dodging_ability;

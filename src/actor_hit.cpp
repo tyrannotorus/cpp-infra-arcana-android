@@ -77,7 +77,7 @@ static int hit_armor_and_calc_new_damage(actor::Actor& actor, int dmg)
 {
     // NOTE: We retrieve armor points BEFORE damaging the armor, since the armor should reduce
     // damage taken by the current (pre-hit) armor value even if it gets damaged or destroyed.
-    const int armor_points = actor::armor_points(actor);
+    const int armor_points = actor.armor_points();
 
     // NOTE: The player having extra armor points from properties or non-destructible worn items
     // (e.g. flagellant torture collar) does NOT help with protecting the durability of the worn
@@ -182,7 +182,7 @@ static void hit_corpse(
     // X = damage dealt * 4
     // Y = maximum actor hit points
 
-    const int den = actor::max_hp(actor);
+    const int den = actor.max_hp();
     const int num = std::min(dmg * 4, den);
 
     if (rnd::fraction(num, den)) {
@@ -211,7 +211,7 @@ static void kill_actor_by_hit(actor::Actor& actor, const int dmg)
     // explosions should always destroy the corpse, even if the
     // creature has a very high pool of hit points.
 
-    const int dmg_threshold_relative = (max_hp(actor) * 3) / 2;
+    const int dmg_threshold_relative = (actor.max_hp() * 3) / 2;
 
     const int dmg_threshold_absolute = 14;
 
@@ -245,7 +245,7 @@ static void on_actor_not_killed_by_hit(
         return;
     }
 
-    const int hp_pct_after = (actor.m_hp * 100) / max_hp(actor);
+    const int hp_pct_after = (actor.m_hp * 100) / actor.max_hp();
     const int hp_warn_lvl = 25;
 
     if (((hp_pct_before > hp_warn_lvl)) &&
@@ -289,7 +289,7 @@ static int calc_new_dmg_for_light_sensitive(
 
 static void on_light_sensitive_player_hit_by_light()
 {
-    map::g_player->interrupt_all_actions(ForceInterruptActions::no);
+    actor::interrupt_all_player_actions(ForceInterruptActions::no);
 
     msg_log::add("I am wracked by light!", colors::msg_bad());
 }
@@ -342,10 +342,10 @@ static void on_player_hit(
     const bool is_small_pure_damage = ((dmg_type == DmgType::pure) && (dmg <= 1));
 
     if (!is_small_pure_damage) {
-        map::g_player->interrupt_all_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
-    map::g_player->incr_shock(1.0, ShockSrc::take_damage);
+    actor::incr_player_shock(1.0, ShockSrc::take_damage);
 
     const bool is_enough_dmg_for_wound = (dmg >= g_min_dmg_to_wound);
     const bool is_physical = is_physical_dmg_type(dmg_type);
@@ -408,9 +408,9 @@ void hit(
         dmg = calc_new_dmg_for_light_sensitive(actor, dmg);
     }
 
-    const int hp_pct_before = (actor.m_hp * 100) / max_hp(actor);
+    const int hp_pct_before = (actor.m_hp * 100) / actor.max_hp();
 
-    if (actor::is_corpse(actor) && !actor::is_player(&actor)) {
+    if (actor.is_corpse() && !actor::is_player(&actor)) {
         hit_corpse(actor, dmg, dmg_type);
 
         return;
@@ -423,7 +423,7 @@ void hit(
     }
 
     // Property resists damage?
-    const auto verbose = actor::is_alive(actor) ? Verbose::yes : Verbose::no;
+    const auto verbose = actor.is_alive() ? Verbose::yes : Verbose::no;
 
     const bool is_dmg_resisted = actor.m_properties.is_resisting_dmg(dmg_type, verbose);
 
@@ -442,7 +442,7 @@ void hit(
             dmg = absorb_dmg_for_prolonged_life_exorcist(dmg);
 
             if (dmg <= 0) {
-                map::g_player->interrupt_all_actions(ForceInterruptActions::no);
+                actor::interrupt_all_player_actions(ForceInterruptActions::no);
 
                 return;
             }
@@ -455,7 +455,7 @@ void hit(
 
     actor.m_properties.on_hit(dmg, dmg_type, attacker);
 
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         // This could happen for example if the player dies from too
         // many wounds.
         return;
@@ -500,7 +500,7 @@ void hit_sp(
 
     if (actor.m_sp > 0) {
         if (actor::is_player(&actor)) {
-            map::g_player->interrupt_all_actions(ForceInterruptActions::no);
+            actor::interrupt_all_player_actions(ForceInterruptActions::no);
         }
 
         return;
@@ -516,7 +516,7 @@ void hit_sp(
     else if (can_player_see_actor(actor)) {
         const std::string actor_name_the =
             text_format::first_to_upper(
-                actor::name_the(actor));
+                actor.name_the());
 
         msg_log::add(actor_name_the + " has no spirit left!");
     }

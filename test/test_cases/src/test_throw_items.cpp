@@ -96,7 +96,7 @@ TEST_CASE("Throw potion at monster")
         }
         else {
             // Not dead
-            if (mon->m_hp < actor::max_hp(*mon)) {
+            if (mon->m_hp < mon->max_hp()) {
                 did_test_r_fire = true;
 
                 REQUIRE(mon->m_properties.has(prop::Id::r_fire));

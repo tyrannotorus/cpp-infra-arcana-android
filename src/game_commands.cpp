@@ -197,7 +197,7 @@ static void handle_fire_command()
         weapon = static_cast<item::Wpn*>(wielded_item);
     }
     else {
-        weapon = &map::g_player->unarmed_wpn();
+        weapon = &actor::player_unarmed_wpn();
     }
 
     if (!weapon) {
@@ -383,7 +383,7 @@ static void handle_auto_move_command(const Dir dir)
         return;
     }
 
-    map::g_player->set_auto_move(dir);
+    actor::set_player_auto_move(dir);
 }
 
 static GameCmd to_cmd_default(const io::InputData& input)
@@ -887,7 +887,7 @@ void handle(const GameCmd cmd)
             is_allowed = false;
             prevent_msg = common_text::g_mon_prevent_cmd;
         }
-        else if (map::g_player->shock_tot() >= 100) {
+        else if (actor::player_shock_tot() >= 100) {
             is_allowed = false;
             prevent_msg = common_text::g_shock_prevent_cmd;
         }
@@ -1275,12 +1275,12 @@ void handle(const GameCmd cmd)
     } break;
 
     case GameCmd::debug_f5: {
-        map::g_player->incr_shock(50.0, ShockSrc::misc);
+        actor::incr_player_shock(50.0, ShockSrc::misc);
     } break;
 
     case GameCmd::debug_shift_f5: {
         for (actor::Actor* const actor : game_time::g_actors) {
-            if (!actor::is_player(actor) && actor::is_alive(*actor)) {
+            if (!actor::is_player(actor) && actor->is_alive()) {
                 knockback::run(
                     *actor,
                     actor->m_pos.with_x_offset(-1),
@@ -1343,7 +1343,7 @@ void handle(const GameCmd cmd)
                         "MON_GREEN_SPIDER",
                         mon_pos);
 
-                actor->become_aware_player(actor::AwareSource::other);
+                actor::become_aware_player(*actor, actor::AwareSource::other);
 
                 actor::restore_hp(
                     *actor,

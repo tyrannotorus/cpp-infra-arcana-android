@@ -129,7 +129,7 @@ BinaryAnswer query_player_attack_mon_with_ranged_wpn(
 
     const bool can_see_mon = can_player_see_actor(mon);
 
-    const std::string mon_name = can_see_mon ? actor::name_the(mon) : "it";
+    const std::string mon_name = can_see_mon ? mon.name_the() : "it";
 
     const std::string msg =
         "Attack " +
@@ -166,7 +166,7 @@ void dmg_unnatural_creature(actor::Actor& actor, actor::Actor* const attacker, c
     }
 
     if (actor::can_player_see_actor(actor)) {
-        const std::string name = text_format::first_to_upper(actor::name_the(actor));
+        const std::string name = text_format::first_to_upper(actor.name_the());
 
         msg_log::add(name + " unravels.", msg_clr);
     }
@@ -181,8 +181,8 @@ bool allow_apply_eldritch_undoing_bon(
     return (
         actor::is_player(attacker) &&
         player_bon::has_trait(TraitId::eldritch_undoing) &&
-        actor::is_alive(actor) &&
-        actor::is_alive(*map::g_player) &&
+        actor.is_alive() &&
+        map::g_player->is_alive() &&
         actor.m_properties.has_any(s_eldritch_undoing_vulnerable_props));
 }
 

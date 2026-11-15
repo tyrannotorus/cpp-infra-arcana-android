@@ -113,7 +113,7 @@ void PlayerGhoulClaw::on_melee_hit(actor::Actor& actor_hit, const int dmg)
 
     const bool is_edible_creature = actor::is_edible_living_creature(actor_hit);
 
-    const bool is_hp_missing = (map::g_player->m_hp < actor::max_hp(*map::g_player));
+    const bool is_hp_missing = (map::g_player->m_hp < map::g_player->max_hp());
 
     const bool is_wounded = map::g_player->m_properties.has(prop::Id::wound);
 
@@ -137,7 +137,7 @@ void PlayerGhoulClaw::on_melee_hit(actor::Actor& actor_hit, const int dmg)
         actor::heal_from_eating(*map::g_player);
     }
 
-    if (actor::is_alive(actor_hit)) {
+    if (actor_hit.is_alive()) {
         // Poison victim from Ghoul Toxic trait?
         if (player_bon::has_trait(TraitId::toxic) &&
             rnd::fraction(3, 4)) {
@@ -277,11 +277,11 @@ bool RavenPeck::is_resisting_weapon_special(actor::Actor& actor_hit) const
 
 void VampiricBite::on_melee_hit(actor::Actor& actor_hit, const int dmg)
 {
-    if (!m_actor_carrying || !actor::is_alive(*m_actor_carrying)) {
+    if (!m_actor_carrying || !m_actor_carrying->is_alive()) {
         return;
     }
 
-    if (!actor::is_alive(actor_hit)) {
+    if (!actor_hit.is_alive()) {
         return;
     }
 
@@ -300,35 +300,35 @@ void MindLeechSting::on_melee_hit(actor::Actor& actor_hit, const int dmg)
 {
     (void)dmg;
 
-    if (!actor::is_alive(actor_hit) ||
+    if (!actor_hit.is_alive() ||
         !actor::is_player(&actor_hit)) {
         return;
     }
 
     auto* const mon = m_actor_carrying;
 
-    if (map::g_player->insanity() >= 50 ||
+    if (actor::player_insanity() >= 50 ||
         map::g_player->m_properties.has(prop::Id::confused) ||
         map::g_player->m_properties.has(prop::Id::frenzied)) {
         const bool player_see_mon = actor::can_player_see_actor(*mon);
 
         if (player_see_mon) {
             const std::string mon_name_the =
-                text_format::first_to_upper(actor::name_the(*mon));
+                text_format::first_to_upper(mon->name_the());
 
             msg_log::add(mon_name_the + " looks shocked!");
         }
 
         actor::hit(*mon, rnd::range(3, 15), DmgType::pure, &actor_hit);
 
-        if (actor::is_alive(*mon)) {
+        if (mon->is_alive()) {
             mon->m_properties.apply(prop::make(prop::Id::confused));
             mon->m_properties.apply(prop::make(prop::Id::terrified));
         }
     }
     else {
         // Player mind can be attacked.
-        map::g_player->incr_shock(12.0, ShockSrc::misc);
+        actor::incr_player_shock(12.0, ShockSrc::misc);
 
         // Make the monster pause, so things don't get too crazy
         auto* prop_waiting = prop::make(prop::Id::waiting);
@@ -461,11 +461,11 @@ void PharaohStaff::on_std_turn_in_inv_hook(const InvType inv_type)
         .run(blocked_los, fov::fov_rect(map::g_player->m_pos, map::dims()), MapParseMode::overwrite);
 
     for (auto* const actor : game_time::g_actors) {
-        if (actor::is_player(actor) || !actor::is_alive(*actor)) {
+        if (actor::is_player(actor) || !actor->is_alive()) {
             continue;
         }
 
-        if (!actor::is_aware_of_player(*actor)) {
+        if (!actor->is_aware_of_player()) {
             continue;
         }
 
@@ -486,8 +486,8 @@ void PharaohStaff::on_std_turn_in_inv_hook(const InvType inv_type)
 void PharaohStaff::on_mon_see_player_carrying(actor::Actor& mon) const
 {
     // TODO: Consider an "is_mummy" actor data field
-    if ((actor::id(mon) != "MON_MUMMY") &&
-        (actor::id(mon) != "MON_CROC_HEAD_MUMMY")) {
+    if ((mon.id() != "MON_MUMMY") &&
+        (mon.id() != "MON_CROC_HEAD_MUMMY")) {
         return;
     }
 
@@ -498,10 +498,14 @@ void PharaohStaff::on_mon_see_player_carrying(actor::Actor& mon) const
     const int convert_pct_chance = 10;
 
     if (rnd::percent(convert_pct_chance)) {
-        mon.set_my_leader(map::g_player);
+        actor::LeaderParameters leader_params;
+        leader_params.follower = &mon;
+        leader_params.leader = map::g_player;
+
+        actor::set_leader(leader_params);
 
         if (actor::can_player_see_actor(mon)) {
-            const auto name_the = text_format::first_to_upper(actor::name_the(mon));
+            const auto name_the = text_format::first_to_upper(mon.name_the());
 
             msg_log::add(name_the + " bows before me.");
         }
@@ -512,7 +516,7 @@ void PharaohStaff::on_melee_hit(actor::Actor& actor_hit, const int dmg)
 {
     (void)dmg;
 
-    if (!actor::is_alive(actor_hit)) {
+    if (!actor_hit.is_alive()) {
         return;
     }
 
@@ -601,7 +605,7 @@ void ShadowDagger::hit_normal_creature(actor::Actor& actor) const
 
 void ShadowDagger::hit_radiant_creature(actor::Actor& actor) const
 {
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         return;
     }
 
@@ -611,7 +615,7 @@ void ShadowDagger::hit_radiant_creature(actor::Actor& actor) const
     if (player_see_target || player_see_pos) {
         const std::string target_name =
             player_see_target
-            ? text_format::first_to_upper(actor::name_the(actor))
+            ? text_format::first_to_upper(actor.name_the())
             : "It";
 
         msg_log::add(target_name + " is assailed by dark energy.");
@@ -626,7 +630,7 @@ void ShadowDagger::hit_radiant_creature(actor::Actor& actor) const
 
 void ZombieDust::on_ranged_hit(actor::Actor& actor_hit)
 {
-    if (!actor::is_alive(actor_hit)) {
+    if (!actor_hit.is_alive()) {
         return;
     }
 

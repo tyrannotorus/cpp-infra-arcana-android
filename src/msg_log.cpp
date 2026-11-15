@@ -611,18 +611,18 @@ void add(
 
     // Messages may stop long actions like first aid.
     if (interrupt_player == MsgInterruptPlayer::yes) {
-        map::g_player->interrupt_all_actions(ForceInterruptActions::no);
+        actor::interrupt_all_player_actions(ForceInterruptActions::no);
     }
 
     // Auto repeated commands are always interrupted, regardless of the
     // "interrupt_all_player_actions" parameter.
-    map::g_player->interrupt_auto_repeated_commands();
+    actor::interrupt_player_auto_repeated_commands();
 }
 
 void more_prompt()
 {
     if (!s_lines[0].messages.empty()) {
-        map::g_player->interrupt_auto_repeated_commands();
+        actor::interrupt_player_auto_repeated_commands();
 
         s_is_waiting_more_pompt = true;
 

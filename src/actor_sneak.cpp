@@ -17,12 +17,12 @@
 // -----------------------------------------------------------------------------
 static int calc_sneak_skill_mod(const actor::SneakParameters& data)
 {
-    return actor::ability(*data.actor_sneaking, AbilityId::stealth);
+    return data.actor_sneaking->ability(AbilityId::stealth);
 }
 
 static int calc_search_mod(const actor::SneakParameters& data)
 {
-    const int search_skill = actor::ability(*data.actor_searching, AbilityId::searching);
+    const int search_skill = data.actor_searching->ability(AbilityId::searching);
 
     const int mod = -search_skill;
 
@@ -72,6 +72,30 @@ static int calc_dark_mod(const actor::SneakParameters& data)
 // -----------------------------------------------------------------------------
 namespace actor
 {
+bool is_sneaking(const Actor& mon)
+{
+    // NOTE: We require a stealth ability greater than zero, both for the
+    // basic skill value, AND when including current properties - This
+    // prevents monsters who should never be able to sneak from suddenly
+    // gaining this ability due to some bonus.
+
+    const int stealth_base =
+        mon.ability(
+            AbilityId::stealth,
+            AbilityAffectedByProperties::no);
+
+    const int stealth_current =
+        mon.ability(
+            AbilityId::stealth,
+            AbilityAffectedByProperties::yes);
+
+    return (
+        (!mon.is_player_aware_of_me()) &&
+        (stealth_base > 0) &&
+        (stealth_current > 0) &&
+        !mon.is_actor_my_leader(map::g_player));
+}
+
 int calc_total_sneak_ability(const SneakParameters& data)
 {
     const int tot_value =

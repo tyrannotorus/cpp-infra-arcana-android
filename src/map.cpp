@@ -295,7 +295,7 @@ void update_vision()
 
     actor::update_player_fov();
 
-    g_player->update_mon_awareness();
+    actor::make_player_aware_seen_monsters();
 
     update_player_memory();
 
@@ -471,7 +471,7 @@ void delete_and_remove_room_from_list(room::Room* const room)
 actor::Actor* living_actor_at(const P& pos)
 {
     for (auto* const actor : game_time::g_actors) {
-        if ((actor->m_pos == pos) && actor::is_alive(*actor)) {
+        if ((actor->m_pos == pos) && actor->is_alive()) {
             return actor;
         }
     }

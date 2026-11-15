@@ -44,7 +44,7 @@ static bool try_use_talisman_of_resurrection(actor::Actor& actor)
 
     if (!actor::is_player(&actor) ||
         !actor.m_inv.has_item_in_backpack(artifact_id) ||
-        (map::g_player->insanity() >= 100) ||
+        (actor::player_insanity() >= 100) ||
         (actor.m_sp <= 0)) {
         return false;
     }
@@ -98,7 +98,7 @@ static bool try_use_talisman_of_resurrection(actor::Actor& actor)
 
     game::add_history_event("Was brought back from the dead");
 
-    map::g_player->incr_shock(50.0, ShockSrc::misc);
+    actor::incr_player_shock(50.0, ShockSrc::misc);
 
     return true;
 }
@@ -200,7 +200,7 @@ void kill(
 
 void print_mon_death_msg(const actor::Actor& actor)
 {
-    const std::string msg = actor::death_msg(actor);
+    const std::string msg = actor.death_msg();
 
     if (!msg.empty()) {
         msg_log::add(msg);

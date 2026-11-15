@@ -99,7 +99,7 @@ struct Projectile
         if (p.actor_hit) {
             os
                 << " - ACTOR HIT: "
-                << actor::name_a(*p.actor_hit);
+                << p.actor_hit->name_a();
         }
 
         if (p.terrain_hit) {
@@ -204,8 +204,7 @@ static void print_mon_fire_ranged_msg(const RangedAttData& att_data)
 
     const std::string attacker_name_the =
         text_format::first_to_upper(
-            actor::name_the(
-                *att_data.attacker));
+            att_data.attacker->name_the());
 
     const std::string attack_verb =
         att_data.att_item->data().ranged.attack_msgs.other;
@@ -272,7 +271,7 @@ static void print_projectile_hit_mon_msg(const Projectile& projectile)
     const actor::Actor& defender = *projectile.att_data->defender;
 
     if (can_player_see_actor(defender)) {
-        other_name = text_format::first_to_upper(actor::name_the(defender));
+        other_name = text_format::first_to_upper(defender.name_the());
     }
 
     const std::string dmg_punct =
@@ -442,7 +441,7 @@ static void hit_actor_with_projectile(
     const RangedAttData& att_data = *projectile.att_data;
 
     if (actor::is_player(att_data.attacker)) {
-        att_data.defender->make_player_aware_of_me();
+        actor::make_player_aware_of_me(*att_data.defender);
     }
 
     const bool is_resisting_special = wpn.is_resisting_weapon_special(*att_data.defender);
@@ -478,7 +477,7 @@ static void hit_actor_with_projectile(
 
     wpn.on_projectile_blocked(projectile.pos);
 
-    if (actor::is_alive(*att_data.defender)) {
+    if (att_data.defender->is_alive()) {
         if (!is_resisting_special) {
             apply_ranged_attack_props(projectile, wpn);
 
@@ -1078,7 +1077,7 @@ DidAction ranged(
 
         // Player could have for example fired an explosive weapon into
         // a wall and killed themselves - if so, abort early.
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             return DidAction::yes;
         }
     }
@@ -1102,13 +1101,13 @@ DidAction ranged(
                     continue;
                 }
 
-                actor->become_aware_player(actor::AwareSource::attacked);
+                actor::become_aware_player(*actor, actor::AwareSource::attacked);
             }
         }
 
         if (!actor::is_player(attacker)) {
             // A monster attacked, bump its awareness.
-            attacker->become_aware_player(actor::AwareSource::other);
+            actor::become_aware_player(*attacker, actor::AwareSource::other);
         }
 
         game_time::tick();

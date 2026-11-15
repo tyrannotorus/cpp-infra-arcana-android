@@ -264,7 +264,7 @@ TEST_CASE("Poison damage")
     }
 
     REQUIRE(map::g_player->m_hp == 5);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     map::g_player->m_hp = 10;
     map::g_player->m_base_max_hp = 10;
@@ -274,7 +274,7 @@ TEST_CASE("Poison damage")
     }
 
     REQUIRE(map::g_player->m_hp == 5);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     map::g_player->m_hp = 2;
     map::g_player->m_base_max_hp = 2;
@@ -284,7 +284,7 @@ TEST_CASE("Poison damage")
     }
 
     REQUIRE(map::g_player->m_hp == 1);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     map::g_player->m_hp = 1;
     map::g_player->m_base_max_hp = 1;
@@ -294,7 +294,7 @@ TEST_CASE("Poison damage")
     }
 
     REQUIRE(map::g_player->m_hp == 1);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     test_utils::cleanup_all();
 }

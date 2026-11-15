@@ -195,7 +195,7 @@ MedBagAction MedicalBag::choose_action_auto() const
     }
 
     // Quick patch-up?
-    if (map::g_player->m_hp < actor::max_hp(*map::g_player)) {
+    if (map::g_player->m_hp < map::g_player->max_hp()) {
         return MedBagAction::quick_patch_up;
     }
 
@@ -245,7 +245,7 @@ MedBagAction MedicalBag::choose_action_manual() const
 
     switch (choice) {
     case 0: {
-        if (map::g_player->m_hp < actor::max_hp(*map::g_player)) {
+        if (map::g_player->m_hp < map::g_player->max_hp()) {
             return MedBagAction::quick_patch_up;
         }
         else {
@@ -282,7 +282,7 @@ void MedicalBag::continue_action()
     // Check if current action should be stopped.
     switch (m_current_action) {
     case MedBagAction::quick_patch_up: {
-        if (map::g_player->m_hp >= actor::max_hp(*map::g_player)) {
+        if (map::g_player->m_hp >= map::g_player->max_hp()) {
             // Player already has full HP, presumably they were
             // healed by something else, or regenerated health.
             stop_action();
@@ -728,7 +728,7 @@ void HornOfBanishmentHeard::run(actor::Actor& actor) const
         if (actor::can_player_see_actor(actor)) {
             const std::string name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor));
+                    actor.name_the());
 
             msg_log::add(
                 name_the +
@@ -843,7 +843,7 @@ ConsumeItem HolySymbol::activate(actor::Actor* actor)
         msg_log::more_prompt();
         msg_log::add("This feels useless!");
 
-        map::g_player->incr_shock(4.0, ShockSrc::misc);
+        actor::incr_player_shock(4.0, ShockSrc::misc);
 
         game_time::tick();
 
@@ -987,9 +987,9 @@ ConsumeItem Clockwork::activate(actor::Actor* const actor)
 
     msg_log::add("I wind up the clockwork.");
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return ConsumeItem::no;
     }
 
@@ -1108,7 +1108,7 @@ ConsumeItem WitchEye::activate(actor::Actor* actor)
 
     map::g_player->m_properties.apply(clairvoyance);
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
     if (rnd::one_in(3)) {
         msg_log::add("The eye decomposes.");
@@ -1201,7 +1201,7 @@ ConsumeItem FluctuatingMaterial::activate(actor::Actor* actor)
 
     states::push(std::make_unique<RemoveTraitState>());
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
     // TODO: Print a message that the item disappears
 
@@ -1228,7 +1228,7 @@ ConsumeItem AstralOpium::activate(actor::Actor* actor)
     map::g_player->m_properties.end_prop(prop::Id::frenzied);
     map::g_player->m_properties.apply(prop::make(prop::Id::r_shock));
     map::g_player->m_properties.apply(prop::make(prop::Id::r_fear));
-    map::g_player->restore_shock(999, false);
+    actor::restore_player_shock(999, false);
     map::g_player->m_properties.apply(prop::make(prop::Id::astral_opium_addiction));
     map::g_player->m_properties.apply(prop::make(prop::Id::hallucinating));
 

@@ -97,7 +97,7 @@ static std::string mon_shown_name(const actor::Actor& actor)
 
     return (
         is_seen
-            ? text_format::first_to_upper(actor::name_the(actor))
+            ? text_format::first_to_upper(actor.name_the())
             : "It");
 }
 
@@ -107,7 +107,7 @@ static bool is_mon_noticed_by_player(const actor::Actor& actor)
     // monster and can see their position.
     return (
         actor::can_player_see_actor(actor) ||
-        (actor::is_player_aware_of_me(actor) && map::g_seen.at(actor.m_pos)));
+        (actor.is_player_aware_of_me() && map::g_seen.at(actor.m_pos)));
 }
 
 static void print_msg_actor_knocked_back(const actor::Actor& actor)
@@ -168,7 +168,7 @@ void run(
     }
 
     if (is_player) {
-        map::g_player->interrupt_all_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
     const P new_pos = calc_knockback_target_position(attacked_from_pos, actor.m_pos);
@@ -206,7 +206,7 @@ void run(
     const bool is_player_aware_of_actor =
         is_player
         ? true
-        : actor::is_player_aware_of_me(actor);
+        : actor.is_player_aware_of_me();
 
     if (verbose == Verbose::yes) {
         print_msg_actor_knocked_back(actor);
@@ -248,7 +248,7 @@ void run(
         mob->bump(actor);
     }
 
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         TRACE_FUNC_END;
         return;
     }

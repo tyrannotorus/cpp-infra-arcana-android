@@ -206,14 +206,14 @@ ConsumeItem Rod::activate(actor::Actor* const actor)
     }
 
     if (m_data->is_identified) {
-        map::g_player->incr_shock(8.0, ShockSrc::use_strange_item);
+        actor::incr_player_shock(8.0, ShockSrc::use_strange_item);
     }
     else {
         // Not identified
         msg_log::add("Nothing happens.");
     }
 
-    if (actor::is_alive(*map::g_player)) {
+    if (map::g_player->is_alive()) {
         game_time::tick();
     }
 
@@ -390,7 +390,7 @@ void Shockwave::run_effect()
     }
 
     for (actor::Actor* actor : game_time::g_actors) {
-        if (actor::is_player(actor) || !actor::is_alive(*actor)) {
+        if (actor::is_player(actor) || !actor->is_alive()) {
             continue;
         }
 
@@ -404,7 +404,7 @@ void Shockwave::run_effect()
 
         if (actor::can_player_see_actor(*actor)) {
             std::string msg =
-                text_format::first_to_upper(actor::name_the(*actor)) +
+                text_format::first_to_upper(actor->name_the()) +
                 " is hit!";
 
             msg = text_format::first_to_upper(msg);
@@ -419,7 +419,7 @@ void Shockwave::run_effect()
             map::g_player);
 
         // Surived the damage? Knock the monster back.
-        if (actor::is_alive(*actor)) {
+        if (actor->is_alive()) {
             knockback::run(
                 *actor,
                 player_pos,
@@ -463,7 +463,7 @@ void Deafening::run_effect()
 
     for (actor::Actor* const actor : game_time::g_actors) {
         if (actor::is_player(actor) ||
-            !actor::is_alive(*actor) ||
+            !actor->is_alive() ||
             (king_dist(map::g_player->m_pos, actor->m_pos) > max_dist)) {
             continue;
         }
@@ -616,7 +616,7 @@ void Hypno::run_effect()
 
     for (actor::Actor* const actor : seen_foes) {
         if (actor::is_player(actor) ||
-            !actor::is_alive(*actor) ||
+            !actor->is_alive() ||
             (king_dist(map::g_player->m_pos, actor->m_pos) > max_dist)) {
             continue;
         }

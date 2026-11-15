@@ -40,7 +40,7 @@ static bool can_heal_from_eating_now(const actor::Actor& actor)
         }
     }
 
-    return (actor.m_hp < actor::max_hp(actor)) || wound;
+    return (actor.m_hp < actor.max_hp()) || wound;
 }
 
 static actor::Actor* find_corpse_at(const P& p)
@@ -100,7 +100,7 @@ static void print_feed_msg(
         if (can_player_see_actor(actor)) {
             const std::string actor_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor));
+                    actor.name_the());
 
             msg_log::add(
                 actor_name_the +

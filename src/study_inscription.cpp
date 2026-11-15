@@ -211,7 +211,7 @@ void run()
         msg_log::more_prompt();
     }
 
-    map::g_player->incr_shock(3.0, ShockSrc::misc);
+    actor::incr_player_shock(3.0, ShockSrc::misc);
 
     TRACE_FUNC_END;
 }

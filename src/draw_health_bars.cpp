@@ -28,7 +28,7 @@ static int health_bar_length(const actor::Actor& actor)
 {
     const int actor_hp = std::max(0, actor.m_hp);
 
-    const int actor_hp_max = actor::max_hp(actor);
+    const int actor_hp_max = actor.max_hp();
 
     if (actor_hp < actor_hp_max) {
         const int hp_percent = (actor_hp * 100) / actor_hp_max;
@@ -99,7 +99,7 @@ static void draw_health_bar(const actor::Actor& actor)
 void draw_health_bars()
 {
     for (auto* actor : game_time::g_actors) {
-        if (actor::is_alive(*actor) && can_player_see_actor(*actor)) {
+        if (actor->is_alive() && can_player_see_actor(*actor)) {
             draw_health_bar(*actor);
         }
     }

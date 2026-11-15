@@ -81,7 +81,7 @@ static void update_flash_with_seen_actor(FlashData& flash)
     // Update rectangle to this actor's position.
     flash.px_rect = map_pos_to_px_rect(flash.actor_flashed_at->m_pos);
 
-    if (!actor::is_alive(*flash.actor_flashed_at)) {
+    if (!flash.actor_flashed_at->is_alive()) {
         // The actor is dead - fade out faster.
         flash.alpha_pct -= flash.alpha_pct_decr_step;
     }

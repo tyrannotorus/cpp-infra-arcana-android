@@ -107,7 +107,7 @@ void ArmorMiGo::on_equip_hook(const Verbose verbose)
             MsgInterruptPlayer::no,
             MorePromptOnMsg::yes);
 
-        map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+        actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
     }
 }
 

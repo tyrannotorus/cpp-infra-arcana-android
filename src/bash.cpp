@@ -62,7 +62,7 @@ static const item::Item* get_wielded_wpn_or_unarmed()
     const item::Item* wpn = map::g_player->m_inv.item_in_slot(SlotId::wpn);
 
     if (!wpn) {
-        wpn = &map::g_player->unarmed_wpn();
+        wpn = &actor::player_unarmed_wpn();
     }
 
     ASSERT(wpn);
@@ -102,7 +102,7 @@ static void print_player_attack_terrain_msg(
 
 static void kick_living_monster(actor::Actor& mon)
 {
-    map::g_player->kick_mon(mon);
+    actor::player_kick_mon(mon);
 
     bash::try_sprain_player();
 
@@ -137,7 +137,7 @@ static void bash_something_at_pos(const P& pos)
     const bool is_player_pos = (pos == map::g_player->m_pos);
 
     // --- Kick living actor that the player is AWARE of? ---
-    if (!is_player_pos && actor && actor::is_player_aware_of_me(*actor)) {
+    if (!is_player_pos && actor && actor->is_player_aware_of_me()) {
         const bool is_melee_allowed =
             map::g_player->m_properties.allow_attack_melee(
                 Verbose::yes);
@@ -335,7 +335,7 @@ void attack_terrain(const P& att_pos, const item::Item& wpn)
         bash::try_sprain_player();
     }
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return;
     }
 
@@ -392,7 +392,7 @@ void attack_corpse(actor::Actor& mon, const item::Item& wpn)
         std::vector<actor::Actor*> corpses_here;
 
         for (actor::Actor* const actor : game_time::g_actors) {
-            if ((actor->m_pos == mon.m_pos) && actor::is_corpse(*actor)) {
+            if ((actor->m_pos == mon.m_pos) && actor->is_corpse()) {
                 corpses_here.push_back(actor);
             }
         }

@@ -50,7 +50,7 @@ void hear_sound_player(
         actor::Actor* const actor_who_made_snd = snd.actor_who_made_sound();
 
         if (actor_who_made_snd && !is_player(actor_who_made_snd)) {
-            actor_who_made_snd->make_player_aware_of_me();
+            actor::make_player_aware_of_me(*actor_who_made_snd);
         }
     }
 
@@ -77,13 +77,13 @@ void hear_sound_mon(Actor& actor, Snd& snd)
         return;
     }
 
-    if (actor::is_alive(actor) && snd.is_alerting_mon()) {
+    if (actor.is_alive() && snd.is_alerting_mon()) {
         const AwareSource source =
             is_player(snd.actor_who_made_sound())
             ? AwareSource::heard_player_sound
             : AwareSource::heard_non_player_sound;
 
-        actor.become_aware_player(source);
+        actor::become_aware_player(actor, source);
     }
 }
 

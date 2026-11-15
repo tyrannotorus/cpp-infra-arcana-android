@@ -390,7 +390,7 @@ static void side_effect_flay_human(const Context& context)
         // NOTE: The target of the spell side effect may be the caster itself, if caster is
         // a monster.
         if (!actor::is_player(actor) &&
-            actor::is_alive(*actor) &&
+            actor->is_alive() &&
             actor_data->is_humanoid &&
             actor_data->can_leave_corpse &&
             (actor_data->mon_shock_lvl <= MonShockLvl::frightening) &&
@@ -414,7 +414,7 @@ static void side_effect_flay_human(const Context& context)
     if (actor::can_player_see_actor(*target_actor)) {
         const std::string name =
             text_format::first_to_upper(
-                actor::name_the(*target_actor));
+                target_actor->name_the());
 
         msg_log::add(name + " is suddenly flayed alive!");
     }
@@ -747,7 +747,7 @@ static std::string generate_mon_cast_sound_msg(const actor::Actor& caster)
 
     const std::string mon_name =
         is_mon_seen
-        ? text_format::first_to_upper(actor::name_the(caster))
+        ? text_format::first_to_upper(caster.name_the())
         : (caster.m_data->is_humanoid ? "Someone" : "Something");
 
     spell_msg = mon_name + " " + spell_msg;
@@ -765,7 +765,7 @@ static std::string generate_mon_cast_visual_msg(const actor::Actor& caster)
         return "";
     }
 
-    const std::string mon_name = text_format::first_to_upper(actor::name_the(caster));
+    const std::string mon_name = text_format::first_to_upper(caster.name_the());
 
     spell_msg = mon_name + " " + spell_msg;
 
@@ -1257,7 +1257,7 @@ void Spell::cast(
         }
 
         if (shock > 0) {
-            map::g_player->incr_shock((double)shock, shock_src);
+            actor::incr_player_shock((double)shock, shock_src);
         }
 
         // Make sound if noisy - casting from scrolls is always noisy.
@@ -1340,19 +1340,19 @@ void Spell::cast(
                 << "Applying spell cost for spell "
                 << "'" << name() << "', "
                 << "caster "
-                << "'" << actor::name_a(*caster) << "'"
+                << "'" << caster->name_a() << "'"
                 << "\n";
 
             apply_spell_cost(*caster, range.roll(), cost_type());
         }
     }
 
-    if (actor::is_alive(*caster)) {
+    if (caster->is_alive()) {
         TRACE
             << "Running spell effect for spell "
             << "'" << name() << "', "
             << "caster "
-            << "'" << actor::name_a(*caster) << "'"
+            << "'" << caster->name_a() << "'"
             << "\n";
 
         // Here we run the actual casting of the spell itself:
@@ -1377,7 +1377,7 @@ void Spell::cast(
 
     const bool allow_side_effect =
         actor::is_player(caster) &&
-        actor::is_alive(*caster) &&
+        caster->is_alive() &&
         !player_bon::is_bg(Bg::exorcist) &&
         (base_max_cost(skill, caster) > 0);
 
@@ -1407,7 +1407,7 @@ void Spell::on_resist(actor::Actor& target, const actor::Actor* const caster) co
             resist_msg = "I resist " + name(SpellNameType::a) + " spell!";
         }
         else {
-            const std::string mon_name = text_format::first_to_upper(actor::name_the(target));
+            const std::string mon_name = text_format::first_to_upper(target.name_the());
             const std::string article = actor::is_player(caster) ? "the" : "a";
 
             resist_msg = mon_name + "resists " + article + " spell!";
@@ -1734,7 +1734,7 @@ void SpellBolt::run_effect(
 
         run_bolt_on_target(*caster, *target, skill, player_aware);
 
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             break;
         }
     }
@@ -1801,7 +1801,7 @@ void SpellBolt::run_bolt_on_target(
             // Target is monster
             const std::string name_the =
                 player_see_tgt
-                ? text_format::first_to_upper(actor::name_the(target))
+                ? text_format::first_to_upper(target.name_the())
                 : "It";
 
             str_begin = name_the + " is";
@@ -1823,7 +1823,7 @@ void SpellBolt::run_bolt_on_target(
     m_impl->on_hit(target, caster, skill);
 
     if (!actor::is_player(&target)) {
-        target.become_aware_player(actor::AwareSource::spell_victim);
+        actor::become_aware_player(target, actor::AwareSource::spell_victim);
     }
 }
 
@@ -2055,7 +2055,7 @@ void Darkbolt::on_hit(
         }
     }
 
-    if (!actor::is_alive(actor_hit)) {
+    if (!actor_hit.is_alive()) {
         return;
     }
 
@@ -2265,7 +2265,7 @@ void SpellAzaGaze::apply_properties_on_target(
     actor::Actor& target,
     SpellSkill skill) const
 {
-    if (!actor::is_alive(target)) {
+    if (!target.is_alive()) {
         return;
     }
 
@@ -2341,7 +2341,7 @@ void SpellAzaGaze::run_effect_on_target(
             msg_clr = colors::msg_bad();
         }
         else {
-            hit_msg = text_format::first_to_upper(actor::name_the(target)) + " is";
+            hit_msg = text_format::first_to_upper(target.name_the()) + " is";
 
             if (map::g_player->is_leader_of(&target)) {
                 msg_clr = colors::white();
@@ -2358,7 +2358,7 @@ void SpellAzaGaze::run_effect_on_target(
     do_damage_on_target(target, skill, caster);
 
     if (!actor::is_player(&target)) {
-        target.become_aware_player(actor::AwareSource::spell_victim);
+        actor::become_aware_player(target, actor::AwareSource::spell_victim);
     }
 
     apply_properties_on_target(target, skill);
@@ -2505,7 +2505,7 @@ void SpellCataclysm::run_effect(
     const bool is_player = actor::is_player(caster);
 
     if (actor::can_player_see_actor(*caster)) {
-        std::string caster_name = is_player ? "me" : actor::name_the(*caster);
+        std::string caster_name = is_player ? "me" : caster->name_the();
 
         msg_log::add("Destruction rages around " + caster_name + "!");
     }
@@ -3198,7 +3198,7 @@ void SpellProjectedStrike::run_effect(
         actors.erase(
             std::remove_if(
                 std::begin(actors), std::end(actors), [](const actor::Actor* actor) {
-                    return !actor::is_alive(*actor);
+                    return !actor->is_alive();
                 }),
             std::end(actors));
     };
@@ -3824,7 +3824,7 @@ void SpellPurge::run_effect(
         // Is adjacent vulnerable creature
 
         if (actor::can_player_see_actor(*actor)) {
-            const auto name = text_format::first_to_upper(actor::name_the(*actor));
+            const auto name = text_format::first_to_upper(actor->name_the());
 
             msg_log::add(name + " is struck.", colors::msg_good());
 
@@ -3833,7 +3833,7 @@ void SpellPurge::run_effect(
 
         actor::hit(*actor, dmg_range().roll(), DmgType::pure, caster);
 
-        if (actor::is_alive(*actor)) {
+        if (actor->is_alive()) {
             prop::Prop* const fear = prop::make(prop::Id::terrified);
 
             fear->set_duration(fear_duration_range().roll());
@@ -4147,7 +4147,7 @@ void SpellCancellation::run_effect(
     for (actor::Actor* const actor : game_time::g_actors) {
         const bool include_actor =
             (actor != caster) &&
-            actor::is_alive(*actor) &&
+            actor->is_alive() &&
             (king_dist(caster->m_pos, actor->m_pos) <= dist);
 
         if (include_actor) {
@@ -4164,16 +4164,16 @@ void SpellCancellation::run_effect(
     }
 
     for (actor::Actor* const actor : reached_actors) {
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             break;
         }
 
         // Effects ending or creatures being damaged could potentially kill other creatures.
-        if (!actor::is_alive(*actor)) {
+        if (!actor->is_alive()) {
             continue;
         }
 
-        if (actor::is_alive(*actor)) {
+        if (actor->is_alive()) {
             run_effect_on_actor(*actor, *caster);
         }
     }
@@ -4183,7 +4183,7 @@ void SpellCancellation::run_effect_on_actor(
     actor::Actor& actor,
     actor::Actor& caster) const
 {
-    TRACE << "Cancelling effects on actor '" << actor::name_a(actor) << "'" << std::endl;
+    TRACE << "Cancelling effects on actor '" << actor.name_a() << "'" << std::endl;
 
     if (actor::is_allied(&caster, &actor)) {
         TRACE << "Caster and target are allied" << std::endl;
@@ -4195,7 +4195,7 @@ void SpellCancellation::run_effect_on_actor(
 
         cancel_positive_effects(actor);
 
-        if (actor::is_alive(actor) && actor::is_alive(*map::g_player)) {
+        if (actor.is_alive() && map::g_player->is_alive()) {
             do_damage_vulnerable_creature(actor, caster);
         }
     }
@@ -4215,7 +4215,7 @@ void SpellCancellation::cancel_negative_effects(actor::Actor& actor) const
             actor.m_properties.end_temporary_prop(data.id);
         }
 
-        if (!actor::is_alive(actor) || !actor::is_alive(*map::g_player)) {
+        if (!actor.is_alive() || !map::g_player->is_alive()) {
             return;
         }
     }
@@ -4248,7 +4248,7 @@ void SpellCancellation::cancel_positive_effects(actor::Actor& actor) const
             }
         }
 
-        if (!actor::is_alive(actor) || !actor::is_alive(*map::g_player)) {
+        if (!actor.is_alive() || !map::g_player->is_alive()) {
             return;
         }
     }
@@ -4269,7 +4269,7 @@ void SpellCancellation::do_damage_vulnerable_creature(
     attack::dmg_unnatural_creature(actor, &caster, dmg);
 
     if (!actor::is_player(&actor)) {
-        actor.become_aware_player(actor::AwareSource::spell_victim);
+        actor::become_aware_player(actor, actor::AwareSource::spell_victim);
     }
 }
 
@@ -4369,7 +4369,7 @@ bool SpellCancellation::allow_mon_cast_now(
     // an effect on the player.
 
     if (actor::is_in_same_group(&mon, map::g_player) ||
-        !actor::is_aware_of_player(mon) ||
+        !mon.is_aware_of_player() ||
         (king_dist(mon.m_pos, map::g_player->m_pos) > max_dist(skill))) {
         return false;
     }
@@ -4913,7 +4913,7 @@ bool SpellSeeInvis::allow_mon_cast_now(
 
     return (
         !mon.m_properties.has(prop::Id::see_invis) &&
-        actor::is_aware_of_player(mon) &&
+        mon.is_aware_of_player() &&
         rnd::one_in(8));
 }
 
@@ -5531,7 +5531,7 @@ bool SpellTeleport::allow_mon_cast_now(
 {
     (void)skill;
 
-    const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 2));
+    const bool is_low_hp = (mon.m_hp <= (mon.max_hp() / 2));
 
     return !seen_targets.empty() && is_low_hp && rnd::fraction(3, 4);
 }
@@ -5686,7 +5686,7 @@ bool SpellExpulsion::allow_mon_cast_now(
 {
     (void)skill;
 
-    const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 3));
+    const bool is_low_hp = (mon.m_hp <= (mon.max_hp() / 3));
 
     return !seen_targets.empty() && is_low_hp && rnd::coin_toss();
 }
@@ -5777,7 +5777,7 @@ void SpellKnockBack::run_effect(
     }
     else {
         // Target is monster
-        target_str = actor::name_the(*target);
+        target_str = target->name_the();
 
         msg_clr = map::g_player->is_leader_of(target) ? colors::white() : colors::msg_good();
     }
@@ -5792,7 +5792,7 @@ void SpellKnockBack::run_effect(
         knockback::KnockbackSource::other);
 
     if (!actor::is_player(target)) {
-        target->become_aware_player(actor::AwareSource::spell_victim);
+        actor::become_aware_player(*target, actor::AwareSource::spell_victim);
     }
 }
 
@@ -6093,7 +6093,7 @@ void SpellPoison::run_effect(
         target->m_properties.apply(prop);
 
         if (!actor::is_player(target)) {
-            target->become_aware_player(actor::AwareSource::spell_victim);
+            actor::become_aware_player(*target, actor::AwareSource::spell_victim);
         }
     }
 }
@@ -6203,7 +6203,7 @@ std::vector<actor::Actor*> SpellHealOthers::find_possible_actors_to_heal(
         std::end(allies),
         std::back_inserter(actors_to_heal),
         [caster, blocks_los](const actor::Actor* const actor) {
-            if (!actor::is_alive(*actor)) {
+            if (!actor->is_alive()) {
                 return false;
             }
 
@@ -6211,7 +6211,7 @@ std::vector<actor::Actor*> SpellHealOthers::find_possible_actors_to_heal(
                 return false;
             }
 
-            const bool is_healing_needed = (actor->m_hp < ((actor::max_hp(*actor) * 3) / 4));
+            const bool is_healing_needed = (actor->m_hp < ((actor->max_hp() * 3) / 4));
 
             if (!is_healing_needed) {
                 return false;
@@ -7082,7 +7082,7 @@ void SpellBlind::run_effect(
         msg_log::add("Scales grow over my eyes!");
     }
     else if (actor::can_player_see_actor(*target)) {
-        const std::string actor_name = actor::name_the(*target);
+        const std::string actor_name = target->name_the();
 
         msg_log::add("Scales grow over the eyes of " + actor_name + ".");
     }
@@ -7322,7 +7322,7 @@ void SpellSummon::summon(const std::string& id, actor::Actor* caster) const
     actor::Actor* const mon = summoned.monsters[0];
 
     if (actor::can_player_see_actor(*mon)) {
-        const std::string summon_msg = actor::summoned_msg(*mon);
+        const std::string summon_msg = mon->summoned_msg();
 
         msg_log::add(summon_msg);
 
@@ -7536,7 +7536,7 @@ bool SpellHeal::allow_mon_cast_now(
     (void)seen_targets;
     (void)skill;
 
-    return mon.m_hp < actor::max_hp(mon);
+    return mon.m_hp < mon.max_hp();
 }
 
 std::vector<std::string> SpellHeal::descr_specific(
@@ -7746,7 +7746,7 @@ void SpellBurn::run_effect(
         const std::string actor_name =
             actor::is_player(target)
             ? "me"
-            : actor::name_the(*target);
+            : target->name_the();
 
         msg_log::add("Flames are rising around " + actor_name + "!");
     }
@@ -7758,7 +7758,7 @@ void SpellBurn::run_effect(
     target->m_properties.apply(prop);
 
     if (!actor::is_player(target)) {
-        target->become_aware_player(actor::AwareSource::spell_victim);
+        actor::become_aware_player(*target, actor::AwareSource::spell_victim);
     }
 }
 

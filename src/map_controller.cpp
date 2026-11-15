@@ -109,7 +109,7 @@ void MapControllerBoss::on_enter()
             continue;
         }
 
-        actor->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*actor, actor::AwareSource::other);
     }
 }
 
@@ -126,7 +126,7 @@ void MapControllerBoss::on_std_turn()
     }
 
     for (const auto* const actor : game_time::g_actors) {
-        if ((actor::id(*actor) == "MON_THE_HIGH_PRIEST") && actor::is_alive(*actor)) {
+        if ((actor->id() == "MON_THE_HIGH_PRIEST") && actor->is_alive()) {
             // The boss is still alive
             return;
         }
@@ -163,7 +163,7 @@ void MapControllerEgypt::on_std_turn()
         bool is_in_aware_dist = false;
 
         for (actor::Actor* const actor : game_time::g_actors) {
-            if ((actor::id(*actor) == "MON_KHEPHREN") &&
+            if ((actor->id() == "MON_KHEPHREN") &&
                 (king_dist(map::g_player->m_pos, actor->m_pos) <= aware_dist)) {
                 is_in_aware_dist = true;
                 break;
@@ -182,7 +182,7 @@ void MapControllerEgypt::on_std_turn()
                     continue;
                 }
 
-                actor->become_aware_player(actor::AwareSource::other);
+                actor::become_aware_player(*actor, actor::AwareSource::other);
 
                 actor->m_ai_state.is_roaming_allowed = MonRoamingAllowed::yes;
             }

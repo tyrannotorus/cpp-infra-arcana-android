@@ -56,7 +56,7 @@ static void print_creature_hit_msg(const actor::Actor& actor)
 {
     const std::string name =
         actor::can_player_see_actor(actor)
-        ? text_format::first_to_upper(actor::name_the(actor))
+        ? text_format::first_to_upper(actor.name_the())
         : "An unseen creature";
 
     msg_log::add(name + " is hit.", colors::msg_good());
@@ -246,7 +246,7 @@ void throw_item(
         if (map::g_seen.at(p)) {
             const std::string name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor_throwing));
+                    actor_throwing.name_the());
 
             msg_log::add(name_the + " throws " + item_name_a + ".");
         }
@@ -304,7 +304,7 @@ void throw_item(
                     draw_blast_at_cells({pos}, hit_color);
                 }
 
-                actor_here->make_player_aware_of_me();
+                actor::make_player_aware_of_me(*actor_here);
 
                 Snd snd(
                     "A creature is hit.",
@@ -347,7 +347,7 @@ void throw_item(
                     // TODO: No blood here? See code around the actor::hit() call in
                     // attack_melee.cpp.
 
-                    actor_here->become_aware_player(actor::AwareSource::attacked);
+                    actor::become_aware_player(*actor_here, actor::AwareSource::attacked);
                 }
 
                 item_thrown.on_ranged_hit(*actor_here);
@@ -358,7 +358,7 @@ void throw_item(
                 // called above? It would be good to make the throwing code more
                 // generic, it should not know about potions!
                 if (is_potion) {
-                    if (actor::is_alive(*actor_here)) {
+                    if (actor_here->is_alive()) {
                         apply_potion_on_actor(item_thrown, *actor_here);
 
                         on_attack_performed(actor_throwing);

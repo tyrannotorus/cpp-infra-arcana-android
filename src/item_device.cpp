@@ -185,7 +185,7 @@ ConsumeItem Device::activate(actor::Actor* const actor)
     } break;
     }
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return ConsumeItem::no;
     }
 
@@ -254,7 +254,7 @@ ConsumeItem Device::activate(actor::Actor* const actor)
         }
     }
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
     game_time::tick();
 
@@ -336,7 +336,7 @@ ConsumeItem Rejuvenator::run_effect()
 
     actor::restore_hp(*map::g_player, 999);
 
-    map::g_player->incr_shock(50.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(50.0, ShockSrc::use_strange_item);
 
     return ConsumeItem::no;
 }
@@ -363,7 +363,7 @@ ConsumeItem Translocator::run_effect()
         // Seen targets are available
         for (auto* actor : seen_foes) {
             msg_log::add(
-                text_format::first_to_upper(actor::name_the(*actor)) +
+                text_format::first_to_upper(actor->name_the()) +
                 " is teleported.");
 
             draw_blast_at_cells(
@@ -431,7 +431,7 @@ ConsumeItem ForceField::run_effect()
 
         // Destroy corpses in cells with force fields
         for (auto* const actor : actors_here) {
-            if (actor::is_corpse(*actor)) {
+            if (actor->is_corpse()) {
                 actor->m_state = ActorState::destroyed;
 
                 terrain::make_blood(p);

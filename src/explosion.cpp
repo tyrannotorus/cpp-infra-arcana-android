@@ -226,7 +226,7 @@ static void apply_explosion_on_pos(
             DmgType::explosion,
             nullptr);
 
-        if (actor::is_alive(*living_actor) &&
+        if (living_actor->is_alive() &&
             actor::is_player(living_actor)) {
             // Player survived being hit by an explosion, that's
             // pretty cool!
@@ -427,10 +427,10 @@ void run(
     for (auto* actor : game_time::g_actors) {
         const P& pos = actor->m_pos;
 
-        if (actor::is_alive(*actor)) {
+        if (actor->is_alive()) {
             living_actors.at(pos) = actor;
         }
-        else if (actor::is_corpse(*actor)) {
+        else if (actor->is_corpse()) {
             corpses.at(pos).push_back(actor);
         }
     }

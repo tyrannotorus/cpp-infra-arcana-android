@@ -840,7 +840,7 @@ void Gong::bump(actor::Actor& actor_bumping)
         m_is_used = true;
     }
 
-    map::g_player->incr_shock(8.0, ShockSrc::misc);
+    actor::incr_player_shock(8.0, ShockSrc::misc);
 
     map::memorize_terrain_at(m_pos);
     map::update_vision();

@@ -57,7 +57,7 @@ static void try_make_mon_join_other_mon(actor::Actor& mon)
         return;
     }
 
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return;
     }
 
@@ -81,7 +81,7 @@ static void try_make_mon_join_other_mon(actor::Actor& mon)
 
     for (actor::Actor* const actor : game_time::g_actors) {
         if ((actor == &mon) ||
-            !actor::is_alive(*actor) ||
+            !actor->is_alive() ||
             // The potential leader must not have their own leader:
             actor->m_leader ||
             // The potential leader must also have the required AI behavior:
@@ -107,9 +107,9 @@ static void try_make_mon_join_other_mon(actor::Actor& mon)
     mon.m_leader = leader;
 
     TRACE
-        << "Monster '" << actor::name_a(mon)
+        << "Monster '" << mon.name_a()
         << "' (" << &mon << ")"
-        << " adopted monster '" << actor::name_a(*leader)
+        << " adopted monster '" << leader->name_a()
         << "' (" << leader << ") as leader"
         << "\n";
 }
@@ -172,11 +172,11 @@ static void regen_hp(actor::Actor& actor)
         return;
     }
 
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         return;
     }
 
-    const bool is_below_max_hp = actor.m_hp >= actor::max_hp(actor);
+    const bool is_below_max_hp = actor.m_hp >= actor.max_hp();
 
     if (is_below_max_hp) {
         return;
@@ -342,7 +342,7 @@ static void player_std_turn()
         !map::g_player->m_properties.has(prop::Id::infected));
 #endif  // NDEBUG
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return;
     }
 
@@ -353,7 +353,7 @@ static void player_std_turn()
     if (actor::player_state::g_active_explosive) {
         actor::player_state::g_active_explosive->on_std_turn_player_hold_ignited();
 
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             return;
         }
     }
@@ -379,7 +379,7 @@ static void mon_std_turn(actor::Actor& mon)
     // NOTE: Monsters try to detect the player visually on standard turns, otherwise very fast
     // monsters are much better at finding the player.
     const bool should_look =
-        actor::is_alive(mon) &&
+        mon.is_alive() &&
         mon.m_data->ai[(size_t)actor::AiId::looks] &&
         !actor::is_player(mon.m_leader) &&
         !map::g_player->m_properties.has(prop::Id::sanctuary) &&
@@ -399,7 +399,7 @@ static void std_turn_common(actor::Actor& actor)
         actor::hit(actor, 1, DmgType::light, nullptr);
     }
 
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         return;
     }
 
@@ -414,7 +414,7 @@ static void std_turn_common(actor::Actor& actor)
         decr_this_turn = ((game_time::turn_nr() % decr_above_max_n_turns) == 0);
     }
 
-    const bool is_hp_above_max = (actor.m_hp > actor::max_hp(actor));
+    const bool is_hp_above_max = (actor.m_hp > actor.max_hp());
 
     if (is_hp_above_max && decr_this_turn) {
         TRACE << actor.m_hp << "\n";
@@ -422,7 +422,7 @@ static void std_turn_common(actor::Actor& actor)
         --actor.m_hp;
     }
 
-    const bool is_sp_above_max = (actor.m_sp > actor::max_sp(actor));
+    const bool is_sp_above_max = (actor.m_sp > actor.max_sp());
 
     if (is_sp_above_max && decr_this_turn) {
         --actor.m_sp;

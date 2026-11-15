@@ -99,7 +99,7 @@ TEST_CASE("Saving and loading the game")
             item,
             Verbose::yes);
 
-        map::g_player->set_unarmed_wpn(
+        actor::set_player_unarmed_wpn(
             static_cast<item::Wpn*>(
                 item::make(item::Id::player_punch)));
 
@@ -257,7 +257,7 @@ TEST_CASE("Saving and loading the game")
         REQUIRE(map::g_player->m_data->name_the == "TEST PLAYER");
 
         // Check max HP (affected by disease)
-        REQUIRE(actor::max_hp(*map::g_player) == 456 / 2);
+        REQUIRE(map::g_player->max_hp() == 456 / 2);
 
         // Background
         REQUIRE(player_bon::bg() == Bg::rogue);
@@ -293,7 +293,7 @@ TEST_CASE("Saving and loading the game")
 
         REQUIRE(inv.item_in_slot(SlotId::wpn)->data().id == item::Id::electric_gun);
 
-        REQUIRE(map::g_player->unarmed_wpn().id() == item::Id::player_punch);
+        REQUIRE(actor::player_unarmed_wpn().id() == item::Id::player_punch);
 
         REQUIRE(inv.item_in_slot(SlotId::body)->data().id == item::Id::armor_asb_suit);
 

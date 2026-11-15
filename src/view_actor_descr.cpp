@@ -210,7 +210,7 @@ static std::string get_mon_memory_turns_descr(
         return "";
     }
 
-    const std::string name_a = text_format::first_to_upper(actor::name_a(actor));
+    const std::string name_a = text_format::first_to_upper(actor.name_a());
 
     if (nr_turns_aware < 50) {
         const std::string nr_turns_aware_str =
@@ -264,7 +264,7 @@ static std::string get_mon_speed_descr(
 
     if (actor_data.is_unique) {
         return (
-            actor::name_the(actor) +
+            actor.name_the() +
             " appears to move{_}" +
             speed_type_str +
             ".");
@@ -326,7 +326,7 @@ static std::string get_mon_shock_descr(
 
     const std::string prefix_str =
         actor_data.is_unique
-        ? (actor::name_the(actor) + " is ")
+        ? (actor.name_the() + " is ")
         : ("They are ");
 
     return (
@@ -350,7 +350,7 @@ static std::string get_mon_wielded_wpn_str(
 
     const std::string pronoun_str =
         actor_data.is_unique
-        ? actor::name_the(actor)
+        ? actor.name_the()
         : "It";
 
     const std::string wpn_name_a =
@@ -364,7 +364,7 @@ static std::string get_mon_wielded_wpn_str(
 
 static std::string get_mon_current_health_descr(const actor::Actor& actor)
 {
-    int hp_pct = ((actor.m_hp * 100) / actor::max_hp(actor));
+    int hp_pct = ((actor.m_hp * 100) / actor.max_hp());
 
     hp_pct = std::max(1, hp_pct);
 
@@ -383,7 +383,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
     const item::Wpn* const wpn =
         wielded_item
         ? static_cast<const item::Wpn*>(wielded_item)
-        : &map::g_player->unarmed_wpn();
+        : &actor::player_unarmed_wpn();
 
     if (!wpn) {
         ASSERT(false);
@@ -391,7 +391,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
         return "";
     }
 
-    const std::unique_ptr<item::Wpn> kick(map::g_player->make_kick_wpn(actor));
+    const std::unique_ptr<item::Wpn> kick(actor::make_player_kick_wpn(actor));
 
     const MeleeAttData wpn_att_data(map::g_player, actor, *wpn);
 
@@ -410,7 +410,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
     if (wpn_hit_chance == kick_hit_chance) {
         descr =
             "The chance to hit " +
-            actor::name_the(actor) +
+            actor.name_the() +
             " with a melee attack or kicking is currently{_}{COLOR_LIGHT_GREEN}" +
             std::to_string(wpn_hit_chance) +
             "%{reset_color}";
@@ -418,7 +418,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
     else {
         descr =
             "The chance to hit " +
-            actor::name_the(actor) +
+            actor.name_the() +
             " with a melee attack is currently{_}{COLOR_LIGHT_GREEN}" +
             std::to_string(wpn_hit_chance) +
             "%{reset_color}" +
@@ -448,7 +448,7 @@ static std::string get_sneak_chance_descr(actor::Actor& actor)
 
     std::string descr =
         "The chance to remain undetected by " +
-        actor::name_the(actor) +
+        actor.name_the() +
         " is currently{_}{COLOR_LIGHT_GREEN}" +
         std::to_string(tot_value) +
         "%{reset_color}.";
@@ -546,7 +546,7 @@ static std::string auto_description_str(actor::Actor& actor)
     const bool* ai = actor_data->ai;
     const bool looks = ai[(size_t)actor::AiId::looks];
 
-    if (!actor::is_aware_of_player(actor) &&
+    if (!actor.is_aware_of_player() &&
         !actor.is_actor_my_leader(map::g_player) &&
         looks) {
         text_format::append_with_space(str, get_sneak_chance_descr(actor));
@@ -694,7 +694,7 @@ void ViewActorDescr::draw()
 
         text.set_w(panels::w(Panel::info_screen_content));
 
-        text.set_str(actor::descr(m_actor));
+        text.set_str(m_actor.descr());
 
         text.set_color(colors::text());
 
@@ -761,5 +761,5 @@ void ViewActorDescr::update()
 
 std::string ViewActorDescr::title() const
 {
-    return text_format::first_to_upper(actor::name_a(m_actor));
+    return text_format::first_to_upper(m_actor.name_a());
 }

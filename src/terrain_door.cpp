@@ -282,7 +282,7 @@ static void communicate_mon_bash_success(
     else if (is_door_seen) {
         msg_log::add("A " + door_name + " crashes " + break_descr + "!");
 
-        mon.make_player_aware_of_me();
+        actor::make_player_aware_of_me(mon);
     }
 }
 
@@ -368,14 +368,14 @@ static void communicate_mon_open(
     if (is_actor_seen) {
         const std::string actor_name_the =
             text_format::first_to_upper(
-                actor::name_the(mon));
+                mon.name_the());
 
         msg_log::add(actor_name_the + " opens a " + door_name + ".");
     }
     else if (is_door_seen) {
         msg_log::add("I see a " + door_name + " opening.");
 
-        mon.make_player_aware_of_me();
+        actor::make_player_aware_of_me(mon);
     }
 }
 
@@ -426,7 +426,7 @@ static void communicate_mon_open_blind(
     if (is_actor_seen) {
         const std::string actor_name_the =
             text_format::first_to_upper(
-                actor::name_the(mon));
+                mon.name_the());
 
         msg_log::add(
             actor_name_the +
@@ -437,7 +437,7 @@ static void communicate_mon_open_blind(
     else if (is_door_seen) {
         msg_log::add("I see a " + door_name + " open awkwardly.");
 
-        mon.make_player_aware_of_me();
+        actor::make_player_aware_of_me(mon);
     }
 }
 
@@ -483,7 +483,7 @@ static void communicate_mon_fail_open_blind(
     if (is_actor_seen) {
         const std::string actor_name_the =
             text_format::first_to_upper(
-                actor::name_the(mon));
+                mon.name_the());
 
         msg_log::add(
             actor_name_the +
@@ -1359,7 +1359,7 @@ void Door::bump(actor::Actor& actor_bumping)
         const item::Item* wpn = map::g_player->m_inv.item_in_slot(SlotId::wpn);
 
         if (!wpn) {
-            wpn = &map::g_player->unarmed_wpn();
+            wpn = &actor::player_unarmed_wpn();
         }
 
         if (bash::is_allowed_use_wpn_on_terrain(*wpn, *this)) {
@@ -1553,7 +1553,7 @@ void Door::actor_try_close(actor::Actor& actor_trying)
 
         for (const actor::Actor* const actor : game_time::g_actors) {
             if ((actor == m_actor_currently_opening) &&
-                actor::is_alive(*actor)) {
+                actor->is_alive()) {
                 is_opening_actor_alive = true;
             }
         }
@@ -1899,7 +1899,7 @@ void Door::try_trigger_ward_trap()
         map::g_player->m_properties.apply(prop::make(prop::Id::cursed));
     }
 
-    map::g_player->incr_shock(12.0, ShockSrc::misc);
+    actor::incr_player_shock(12.0, ShockSrc::misc);
 }
 
 void Door::remove_ward()

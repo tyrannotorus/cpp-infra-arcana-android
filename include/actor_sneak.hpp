@@ -19,6 +19,8 @@ struct SneakParameters
     const actor::Actor* actor_searching {nullptr};
 };
 
+bool is_sneaking(const Actor& mon);
+
 int calc_total_sneak_ability(const SneakParameters& data);
 
 // This function is not concerned with whether actors are within FOV, or if they

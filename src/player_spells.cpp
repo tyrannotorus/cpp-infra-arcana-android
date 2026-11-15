@@ -72,7 +72,7 @@ static void draw_descr_box(const std::vector<ColoredString>& lines)
 
 static bool can_fully_afford(const Spell& spell)
 {
-    const SpellSkill skill = actor::spell_skill(*map::g_player, spell.id());
+    const SpellSkill skill = map::g_player->spell_skill(spell.id());
 
     const Range cost_range = spell.cost_range(skill, map::g_player);
 
@@ -123,7 +123,7 @@ static void try_cast(Spell* const spell)
 
     msg_log::clear();
 
-    const SpellSkill skill = actor::spell_skill(*map::g_player, spell->id());
+    const SpellSkill skill = map::g_player->spell_skill(spell->id());
 
     if (!can_fully_afford(*spell)) {
         const std::string resource_name =
@@ -155,7 +155,7 @@ static void try_cast(Spell* const spell)
 
     msg_log::add("I cast " + spell->name() + "!");
 
-    if (actor::is_alive(*map::g_player)) {
+    if (map::g_player->is_alive()) {
         const std::vector<actor::Actor*> seen_foes = actor::seen_foes(*map::g_player);
 
         spell->cast(

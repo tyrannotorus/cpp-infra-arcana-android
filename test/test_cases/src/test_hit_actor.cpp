@@ -29,28 +29,28 @@ TEST_CASE("Hit player with Prolonged Life trait")
 
     REQUIRE(map::g_player->m_hp == 1);
     REQUIRE(actor::player_state::g_exorcist_fervor == 4);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     // Hit player with 1 damage, should decrease fervor by one.
     actor::hit(*map::g_player, 1, DmgType::blunt, nullptr, AllowWound::no);
 
     REQUIRE(map::g_player->m_hp == 1);
     REQUIRE(actor::player_state::g_exorcist_fervor == 3);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     // Hit player for 2 more damage to reduce player to 1 fervor.
     actor::hit(*map::g_player, 2, DmgType::blunt, nullptr, AllowWound::no);
 
     REQUIRE(map::g_player->m_hp == 1);
     REQUIRE(actor::player_state::g_exorcist_fervor == 1);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     // Hit player for 1 more damage to reduce player to 0 fervor.
     actor::hit(*map::g_player, 1, DmgType::blunt, nullptr, AllowWound::no);
 
     REQUIRE(map::g_player->m_hp == 1);
     REQUIRE(actor::player_state::g_exorcist_fervor == 0);
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 
     // Hit player for 1 damage - no more fervor left to soak up damage so HP
     // should be decreased to zero.
@@ -58,7 +58,7 @@ TEST_CASE("Hit player with Prolonged Life trait")
 
     REQUIRE(map::g_player->m_hp == 0);
     REQUIRE(actor::player_state::g_exorcist_fervor == 0);
-    REQUIRE(!actor::is_alive(*map::g_player));
+    REQUIRE(!map::g_player->is_alive());
 
     test_utils::cleanup_all();
 }

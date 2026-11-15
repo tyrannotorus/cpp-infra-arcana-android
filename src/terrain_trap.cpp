@@ -106,7 +106,7 @@ static void communicate_sigil_trigger(const terrain::Trap& trap, const actor::Ac
         if (can_player_see_actor || can_player_see_trap) {
             const std::string actor_name =
                 can_player_see_actor
-                ? actor::name_the(actor)
+                ? actor.name_the()
                 : "it";
 
             msg_log::add("A beam of light shoots out under " + actor_name + ".");
@@ -704,7 +704,7 @@ void MechTrapImpl::on_bumped(actor::Actor& actor_bumping)
         //
         const bool allow_monster_trigger =
             actor_bumping.m_ai_state.is_target_seen &&
-            actor::is_aware_of_player(actor_bumping) &&
+            actor_bumping.is_aware_of_player() &&
             !m_base_trap->is_hidden();
 
         if (!allow_monster_trigger) {
@@ -1280,7 +1280,7 @@ void TrapWeb::run_trigger_effect(const WasKnownBeforeTrigger was_known_before)
         if (actor::can_player_see_actor(*actor_here)) {
             const std::string actor_name =
                 text_format::first_to_upper(
-                    actor::name_the(*actor_here));
+                    actor_here->name_the());
 
             msg_log::add(actor_name + " is entangled in a huge spider web!");
         }
@@ -1303,7 +1303,7 @@ void TrapWeb::run_trigger_effect(const WasKnownBeforeTrigger was_known_before)
                 // Double duration.
                 const int factor = 2;
 
-                actor->become_aware_player(actor::AwareSource::other, factor);
+                actor::become_aware_player(*actor, actor::AwareSource::other, factor);
             }
         }
     }
@@ -1397,7 +1397,7 @@ void TrapSummonMon::on_bumped(actor::Actor& actor_bumping)
                 if (actor::can_player_see_actor(*mon)) {
                     states::draw();
 
-                    const std::string summon_msg = actor::summoned_msg(*mon);
+                    const std::string summon_msg = mon->summoned_msg();
 
                     msg_log::add(summon_msg);
 
@@ -1620,7 +1620,7 @@ void TrapUnlearnSpell::try_unlearn_for_monster(actor::Actor& actor) const
     if (player_sees_actor) {
         const std::string actor_name =
             text_format::first_to_upper(
-                actor::name_the(actor));
+                actor.name_the());
 
         msg_log::add("A misty haze surrounds " + actor_name + ".");
     }

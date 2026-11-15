@@ -210,7 +210,7 @@ void display(const Id id)
         return;
     }
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return;
     }
 

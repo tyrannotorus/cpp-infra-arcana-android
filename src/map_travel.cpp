@@ -140,11 +140,11 @@ static void update_estimated_total_avail_xp()
     };
 
     for (const actor::Actor* const actor : game_time::g_actors) {
-        if (actor::is_player(actor) || has_estimated_for_mon(actor::id(*actor))) {
+        if (actor::is_player(actor) || has_estimated_for_mon(actor->id())) {
             continue;
         }
 
-        s_mon_ids_estimated_xp_for.insert(actor::id(*actor));
+        s_mon_ids_estimated_xp_for.insert(actor->id());
 
         s_estimated_avail_xp_monsters +=
             game::mon_shock_lvl_to_xp(
@@ -320,9 +320,9 @@ void go_to_nxt()
 
     map::update_vision();
 
-    map::g_player->restore_shock(999, true);
+    actor::restore_player_shock(999, true);
 
-    map::g_player->update_tmp_shock();
+    actor::update_player_tmp_shock();
 
     msg_log::add("I have discovered a new area.");
 
@@ -331,7 +331,7 @@ void go_to_nxt()
     // loading the game)
     game::incr_player_xp(g_xp_on_new_dlvl, Verbose::yes);
 
-    map::g_player->on_new_dlvl_reached();
+    actor::on_player_reached_new_dlvl();
 
     game::add_history_event(
         "Reached dungeon level " +

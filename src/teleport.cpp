@@ -50,7 +50,7 @@
 // -----------------------------------------------------------------------------
 static bool is_void_traveler_affecting_player_teleport(const actor::Actor& actor)
 {
-    const std::string actor_id = actor::id(actor);
+    const std::string actor_id = actor.id();
 
     const bool is_void_traveler =
         (actor_id == "MON_VOID_TRAVELER") ||
@@ -61,7 +61,7 @@ static bool is_void_traveler_affecting_player_teleport(const actor::Actor& actor
         (actor.m_state == ActorState::alive) &&
         actor.m_properties.allow_act() &&
         !actor.is_actor_my_leader(map::g_player) &&
-        actor::is_aware_of_player(actor);
+        actor.is_aware_of_player();
 
     return allow_affecting;
 }
@@ -111,7 +111,7 @@ static bool handle_void_traveler_affecting_player_teleport(
 
         const std::string actor_name_a =
             text_format::first_to_upper(
-                actor::name_a(*other_actor));
+                other_actor->name_a());
 
         msg_log::add(actor_name_a + " intercepts my teleportation!");
 
@@ -129,7 +129,7 @@ static bool handle_void_traveler_affecting_player_teleport(
             actor_teleporting.m_properties.end_prop(id, cfg);
         }
 
-        other_actor->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*other_actor, actor::AwareSource::other);
 
         return true;
     }
@@ -389,7 +389,7 @@ void teleport(
     map::update_vision();
 
     if (actor::is_player(&actor)) {
-        actor.update_tmp_shock();
+        actor::update_player_tmp_shock();
 
         if (!is_affected_by_void_traveler) {
             make_all_mon_not_seeing_player_unaware();
@@ -410,7 +410,7 @@ void teleport(
             }
 
             const std::string actor_name_the =
-                text_format::first_to_upper(actor::name_the(actor));
+                text_format::first_to_upper(actor.name_the());
 
             const std::string msg_ending =
                 player_can_see_actor

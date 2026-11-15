@@ -74,9 +74,8 @@ static void make_for_player_exorcist()
 
     inv.put_in_backpack(item::make(item::Id::iron_spike, 6));
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::dynamite, 1));
     inv.put_in_backpack(item::make(item::Id::molotov, 1));
@@ -97,9 +96,8 @@ static void make_for_player_flagellant()
 
     inv.put_in_backpack(item::make(item::Id::iron_spike, 6));
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     item::Item* vitality_pot = item::make(item::Id::potion_vitality);
 
@@ -147,9 +145,8 @@ static void make_for_player_occultist()
 
     inv.put_in_backpack(spirit_pot);
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::bone_charm, 3));
     inv.put_in_backpack(item::make(item::Id::dynamite, 1));
@@ -194,9 +191,8 @@ static void make_for_player_rogue()
 
     inv.put_in_backpack(rod_cloud_minds);
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::dynamite, 2));
     inv.put_in_backpack(item::make(item::Id::molotov, 2));
@@ -224,9 +220,8 @@ static void make_for_player_war_vet()
 
     inv.put_in_slot(SlotId::body, item::make(item::Id::armor_flak_jacket), Verbose::no);
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::dynamite, 2));
     inv.put_in_backpack(item::make(item::Id::molotov, 2));
@@ -245,9 +240,8 @@ static void make_for_player_war_vet()
 
 static void make_for_player_ghoul()
 {
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_ghoul_claw)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_ghoul_claw)));
 }
 
 static void make_for_player()
@@ -704,7 +698,7 @@ static void make_monster_spells(actor::Actor& actor)
 
         Spell* const spell = spells::make(spell_data.spell_id);
 
-        actor.add_spell(spell_data.spell_skill, spell);
+        actor::add_spell(actor, spell_data.spell_skill, spell);
     }
 }
 

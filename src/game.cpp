@@ -227,7 +227,7 @@ TimeData start_time()
 
 void incr_player_xp(const int xp_gained, const Verbose verbose)
 {
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return;
     }
 
@@ -339,7 +339,7 @@ void player_discover_monster(actor::Actor& actor)
         return;
     }
 
-    const std::string name = actor::name_a(actor);
+    const std::string name = actor.name_a();
 
     msg_log::add("I have discovered " + name + "!");
 
@@ -349,7 +349,7 @@ void player_discover_monster(actor::Actor& actor)
 
     add_history_event("Discovered " + name);
 
-    map::g_player->incr_shock(shock_value, ShockSrc::see_mon);
+    actor::incr_player_shock(shock_value, ShockSrc::see_mon);
 
     actor::player_state::g_allow_print_mon_warning = false;
 }
@@ -392,7 +392,7 @@ void on_mon_killed(actor::Actor& actor)
     }
 
     if (d.is_unique) {
-        const std::string name = actor::name_the(actor);
+        const std::string name = actor.name_the();
 
         add_history_event("Defeated " + name);
     }
@@ -432,8 +432,8 @@ void GameState::on_start()
         // Character creation may have affected maximum hp and spi
         // (either positively or negatively), so here we need to (re)set
         // the current hp and spi to the maximum values
-        map::g_player->m_hp = actor::max_hp(*map::g_player);
-        map::g_player->m_sp = actor::max_sp(*map::g_player);
+        map::g_player->m_hp = map::g_player->max_hp();
+        map::g_player->m_sp = map::g_player->max_sp();
 
         map::g_player->m_data->ability_values.reset();
 
@@ -545,7 +545,7 @@ void GameState::draw()
     }
 
     // If the player is dead, fade to red.
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         const int current_cycle = graphics_cycle::nr(GraphicsCycle::fast);
 
         if (current_cycle > s_death_overlay_last_update_cycle) {
@@ -602,7 +602,7 @@ void GameState::update()
         // We have quit the current game, or the player is dead?
         if (!map::g_player ||
             !states::contains_state(StateId::game) ||
-            !actor::is_alive(*map::g_player)) {
+            !map::g_player->is_alive()) {
             break;
         }
 
@@ -615,7 +615,7 @@ void GameState::update()
     }
 
     // Player is dead?
-    if (map::g_player && !actor::is_alive(*map::g_player)) {
+    if (map::g_player && !map::g_player->is_alive()) {
         TRACE << "Player died" << "\n";
 
         audio::play(audio::SfxId::death);

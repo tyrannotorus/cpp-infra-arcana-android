@@ -292,7 +292,7 @@ bool PropHandler::handle_resisting_prop(const Prop& prop, const Verbose verbose)
     }
 
     if (is_resisting) {
-        if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+        if ((verbose == Verbose::yes) && m_owner->is_alive()) {
             print_resist_msg(prop);
         }
     }
@@ -355,7 +355,7 @@ void PropHandler::apply(
 
     // The property should be applied individually.
 
-    if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+    if ((verbose == Verbose::yes) && m_owner->is_alive()) {
         print_start_msg(*prop);
     }
 
@@ -367,7 +367,7 @@ void PropHandler::apply(
 
     incr_prop_count(prop->m_id);
 
-    if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+    if ((verbose == Verbose::yes) && m_owner->is_alive()) {
         if (prop->should_update_vision_on_toggled()) {
             map::update_vision();
             actor::make_player_aware_seen_monsters();
@@ -391,7 +391,7 @@ void PropHandler::apply(
 
     if (actor::is_player(m_owner) &&
         prop->m_data->force_interrupt_player_on_start) {
-        map::g_player->interrupt_all_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
     if (verbose == Verbose::yes) {
@@ -419,7 +419,7 @@ void PropHandler::print_resist_msg(const Prop& prop) const
             if (!msg.empty()) {
                 const std::string monster_name =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg = text_format::replace_all(msg, "{}", monster_name);
 
@@ -453,7 +453,7 @@ void PropHandler::print_start_msg(const Prop& prop) const
             if (!msg.empty()) {
                 const std::string actor_name_the =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg = text_format::replace_all(msg, "{}", actor_name_the);
 
@@ -594,7 +594,7 @@ bool PropHandler::handle_apply_more_on_existing_intr_prop(
         old_prop->m_duration_mode ==
         PropDurationMode::indefinite;
 
-    if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+    if ((verbose == Verbose::yes) && m_owner->is_alive()) {
         print_start_msg(*old_prop);
     }
 
@@ -611,7 +611,7 @@ bool PropHandler::handle_apply_more_on_existing_intr_prop(
     }
 
     if (actor::is_player(m_owner) && old_prop->m_data->force_interrupt_player_on_start) {
-        map::g_player->interrupt_all_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
     return true;
@@ -755,7 +755,7 @@ void PropHandler::on_prop_end(
             if (!msg.empty()) {
                 const std::string actor_name_the =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg = text_format::replace_all(msg, "{}", actor_name_the);
 
@@ -836,7 +836,7 @@ void PropHandler::on_placed()
     for (auto& prop : m_props) {
         prop->on_placed();
 
-        if (!actor::is_alive(*m_owner)) {
+        if (!m_owner->is_alive()) {
             break;
         }
     }
@@ -1121,13 +1121,13 @@ bool PropHandler::is_resisting_dmg(
         }
         else {
             // Is monster
-            if (actor::is_player_aware_of_me(*m_owner)) {
+            if (m_owner->is_player_aware_of_me()) {
                 const bool can_player_see_mon =
                     actor::can_player_see_actor(*m_owner);
 
                 const std::string mon_name =
                     can_player_see_mon
-                    ? text_format::first_to_upper(actor::name_the(*m_owner))
+                    ? text_format::first_to_upper(m_owner->name_the())
                     : "It";
 
                 std::string msg = res_data.msg_resist_mon;

@@ -388,7 +388,7 @@ TEST_CASE("Player kicking invisible monster")
     REQUIRE(mon->m_mon_aware_state.player_aware_of_me_counter <= 0);
     REQUIRE(!mon->m_data->has_player_seen);
 
-    map::g_player->kick_mon(*mon);
+    actor::player_kick_mon(*mon);
 
     clear_log_immediately_and_send_messages_to_history();
 
@@ -451,7 +451,7 @@ TEST_CASE("Player killing invisible monster")
                 std::end(game_time::g_actors),
                 mon) != std::end(game_time::g_actors);
 
-        if (!exists || !actor::is_alive(*mon)) {
+        if (!exists || !mon->is_alive()) {
             break;
         }
     }
@@ -483,7 +483,7 @@ TEST_CASE("Zero damage attacks do not cause damage")
 
     REQUIRE(wpn->id() == item::Id::intr_snake_venom_spit);
     REQUIRE(!map::g_player->m_properties.has(prop::Id::blind));
-    REQUIRE(map::g_player->m_hp == actor::max_hp(*map::g_player));
+    REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 
     while (true) {
         game_time::g_allow_tick = true;
@@ -497,7 +497,7 @@ TEST_CASE("Zero damage attacks do not cause damage")
     }
 
     // The player should not have lost any hit points.
-    REQUIRE(map::g_player->m_hp == actor::max_hp(*map::g_player));
+    REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 
     actor::kill(*mon, IsDestroyed::yes, AllowGore::no, AllowDropItems::no);
 
@@ -511,7 +511,7 @@ TEST_CASE("Zero damage attacks do not cause damage")
 
     REQUIRE(wpn->id() == item::Id::intr_net_throw);
     REQUIRE(!map::g_player->m_properties.has(prop::Id::entangled));
-    REQUIRE(map::g_player->m_hp == actor::max_hp(*map::g_player));
+    REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 
     while (true) {
         game_time::g_allow_tick = true;
@@ -525,7 +525,7 @@ TEST_CASE("Zero damage attacks do not cause damage")
     }
 
     // The player should not have lost any hit points.
-    REQUIRE(map::g_player->m_hp == actor::max_hp(*map::g_player));
+    REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 }
 
 TEST_CASE("Resisting attack damage type also resists paralysis")
@@ -554,20 +554,20 @@ TEST_CASE("Resisting attack damage type also resists paralysis")
     REQUIRE(wpn->id() == item::Id::spiked_mace);
 
     REQUIRE(!map::g_player->m_properties.has(prop::Id::paralyzed));
-    REQUIRE(map::g_player->m_hp == actor::max_hp(*map::g_player));
+    REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 
     while (true) {
         game_time::g_allow_tick = true;
 
-        REQUIRE(actor::is_alive(*map::g_player));
+        REQUIRE(map::g_player->is_alive());
 
         actor::restore_hp(*map::g_player, 100000, actor::AllowRestoreAboveMax::no);
         map::g_player->m_properties.end_prop(prop::Id::wound);
-        map::g_player->restore_shock(100, true);
+        actor::restore_player_shock(100, true);
 
         attack::melee(mon, mon->m_pos, map::g_player->m_pos, *wpn);
 
-        if (map::g_player->m_hp < actor::max_hp(*map::g_player)) {
+        if (map::g_player->m_hp < map::g_player->max_hp()) {
             // OK, the player has been hit.
             break;
         }
@@ -589,7 +589,7 @@ TEST_CASE("Resisting attack damage type also resists paralysis")
     for (int i = 0; i < 1000; ++i) {
         game_time::g_allow_tick = true;
 
-        map::g_player->restore_shock(100, true);
+        actor::restore_player_shock(100, true);
 
         // Make the player resistant to physical damage.
         map::g_player->m_properties.apply(prop::make(prop::Id::r_phys));
@@ -601,7 +601,7 @@ TEST_CASE("Resisting attack damage type also resists paralysis")
     REQUIRE(!map::g_player->m_properties.has(prop::Id::paralyzed));
 
     // The player should not have lost any hit points.
-    REQUIRE(map::g_player->m_hp == actor::max_hp(*map::g_player));
+    REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 
-    REQUIRE(actor::is_alive(*map::g_player));
+    REQUIRE(map::g_player->is_alive());
 }

@@ -98,7 +98,7 @@ static void player_act()
 
     actor::Actor& player = *map::g_player;
 
-    if (!actor::is_alive(player)) {
+    if (!player.is_alive()) {
         return;
     }
 
@@ -342,12 +342,12 @@ static void mon_act(actor::Actor& mon)
 
         if (leader_leader) {
             TRACE << "Monster with name '"
-                  << actor::name_a(mon)
+                  << mon.name_a()
                   << "' has a leader with name '"
-                  << actor::name_a(*mon.m_leader)
+                  << mon.m_leader->name_a()
                   << "', which also has a leader (not allowed!), "
                   << "with name '"
-                  << actor::name_a(*leader_leader)
+                  << leader_leader->name_a()
                   << "'"
                   << "\n"
                   << "Monster is summoned?: "
@@ -368,8 +368,8 @@ static void mon_act(actor::Actor& mon)
     // ---------------------------------------------------------------------
     // Skip every second action while unaware
     // ---------------------------------------------------------------------
-    if (!actor::is_aware_of_player(mon) &&
-        !actor::is_wary_of_player(mon) &&
+    if (!mon.is_aware_of_player() &&
+        !mon.is_wary_of_player() &&
         !is_player_leader) {
         mon.m_ai_state.is_waiting_unaware = !mon.m_ai_state.is_waiting_unaware;
 
@@ -404,7 +404,7 @@ static void mon_act(actor::Actor& mon)
             // There are no seen foes
             mon.m_ai_state.is_target_seen = false;
 
-            target_bucket = mon.foes_aware_of();
+            target_bucket = actor::foes_aware_of(mon);
 
             remove_player_with_sanctuary(target_bucket);
         }
@@ -422,17 +422,17 @@ static void mon_act(actor::Actor& mon)
     // closer than another enemy who is in the same room.
     mon.m_ai_state.target = map::random_closest_actor(mon.m_pos, target_bucket);
 
-    if (actor::is_aware_of_player(mon) || actor::is_wary_of_player(mon)) {
+    if (mon.is_aware_of_player() || mon.is_wary_of_player()) {
         mon.m_ai_state.is_roaming_allowed = MonRoamingAllowed::yes;
 
         // Occasionally make a sound - but only if the monster does not
         // have a leader - otherwise it gets very spammy.
-        const bool has_living_leader = mon.m_leader && actor::is_alive(*mon.m_leader);
+        const bool has_living_leader = mon.m_leader && mon.m_leader->is_alive();
 
         if (!has_living_leader &&
-            actor::is_alive(mon) &&
+            mon.is_alive() &&
             rnd::one_in(12)) {
-            mon.speak_phrase(AlertsMon::no);
+            actor::speak_phrase(mon, AlertsMon::no);
         }
     }
 
@@ -447,7 +447,7 @@ static void mon_act(actor::Actor& mon)
     // Wait a turn when seeing the player (to avoid unfair deaths)
     // ---------------------------------------------------------------------
     if (mon.m_data->is_pausing_on_player_seen) {
-        if (actor::is_aware_of_player(mon)) {
+        if (mon.is_aware_of_player()) {
             if (actor::is_player(mon.m_ai_state.target) &&
                 mon.m_ai_state.is_target_seen &&
                 mon.m_ai_state.do_wait_on_player_seen_aware) {
@@ -506,7 +506,7 @@ static void mon_act(actor::Actor& mon)
     if (mon.has_ai(actor::AiId::attacks) &&
         mon.m_ai_state.target &&
         mon.m_ai_state.is_target_seen) {
-        const DidAction did_act = mon.try_attack(*mon.m_ai_state.target);
+        const DidAction did_act = actor::try_attack(mon, *mon.m_ai_state.target);
 
         if (did_act == DidAction::yes) {
             return;

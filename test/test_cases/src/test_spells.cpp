@@ -270,12 +270,12 @@ TEST_CASE("Test spell shield")
 
         darkbolt->run_effect(map::g_player, SpellSkill::basic, {}, PlayerAwareOfCast::yes);
 
-        REQUIRE(mon->m_hp == actor::max_hp(*mon));
+        REQUIRE(mon->m_hp == mon->max_hp());
         REQUIRE(!mon->m_properties.has(prop::Id::r_spell));
 
         darkbolt->run_effect(map::g_player, SpellSkill::basic, {}, PlayerAwareOfCast::yes);
 
-        REQUIRE(mon->m_hp < actor::max_hp(*mon));
+        REQUIRE(mon->m_hp < mon->max_hp());
         REQUIRE(!mon->m_properties.has(prop::Id::r_spell));
     }
 
@@ -291,12 +291,12 @@ TEST_CASE("Test spell shield")
 
         darkbolt->run_effect(map::g_player, SpellSkill::basic, {}, PlayerAwareOfCast::yes);
 
-        REQUIRE(mon->m_hp == actor::max_hp(*mon));
+        REQUIRE(mon->m_hp == mon->max_hp());
         REQUIRE(mon->m_properties.has(prop::Id::r_spell));
 
         darkbolt->run_effect(map::g_player, SpellSkill::basic, {}, PlayerAwareOfCast::yes);
 
-        REQUIRE(mon->m_hp == actor::max_hp(*mon));
+        REQUIRE(mon->m_hp == mon->max_hp());
         REQUIRE(mon->m_properties.has(prop::Id::r_spell));
     }
 }
@@ -347,7 +347,7 @@ TEST_CASE("Monsters only cast cancellation to remove effects that can be cancell
 
     cancellation->cast(mon, SpellSkill::basic, SpellSrc::learned, {});
 
-    REQUIRE(actor::is_alive(*mon));
+    REQUIRE(mon->is_alive());
 
     REQUIRE(
         mon->m_properties.has(prop::Id::light_sensitive) ==
@@ -393,7 +393,7 @@ TEST_CASE("Miscasting a spell spends a turn, but costs no spirit")
     int nr_successful_casts = 0;
 
     for (int i = 0; (i < 1000) && (nr_miscasts < 3); ++i) {
-        player.m_sp = actor::max_sp(player);
+        player.m_sp = player.max_sp();
         player.m_properties.end_prop(prop::Id::see_invis);
 
         const int turn_before = game_time::turn_nr();
@@ -408,12 +408,12 @@ TEST_CASE("Miscasting a spell spends a turn, but costs no spirit")
         if (player.m_properties.has(prop::Id::see_invis)) {
             ++nr_successful_casts;
 
-            REQUIRE(player.m_sp < actor::max_sp(player));
+            REQUIRE(player.m_sp < player.max_sp());
         }
         else {
             ++nr_miscasts;
 
-            REQUIRE(player.m_sp == actor::max_sp(player));
+            REQUIRE(player.m_sp == player.max_sp());
         }
     }
 
@@ -438,7 +438,7 @@ TEST_CASE("Focused player never miscasts")
         focused->set_indefinite();
         player.m_properties.apply(focused);
 
-        player.m_sp = actor::max_sp(player);
+        player.m_sp = player.max_sp();
         player.m_properties.end_prop(prop::Id::see_invis);
 
         const int turn_before = game_time::turn_nr();

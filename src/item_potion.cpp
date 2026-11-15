@@ -275,9 +275,9 @@ ConsumeItem Potion::activate(actor::Actor* const actor)
             msg_log::add("I drink an unknown " + potion_name + "...");
         }
 
-        map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+        actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             return ConsumeItem::yes;
         }
     }
@@ -294,7 +294,7 @@ ConsumeItem Potion::activate(actor::Actor* const actor)
         }
     }
 
-    if (actor::is_alive(*map::g_player)) {
+    if (map::g_player->is_alive()) {
         game_time::tick();
     }
 
@@ -381,17 +381,17 @@ void Potion::on_collide(const P& pos, actor::Actor* const actor)
     const auto* const terrain = map::g_terrain.at(pos);
 
     if (actor) {
-        ASSERT(actor::is_alive(*actor));
+        ASSERT(actor->is_alive());
 
-        if (actor::is_player_aware_of_me(*actor)) {
+        if (actor->is_player_aware_of_me()) {
             const std::string actor_name =
                 actor::can_player_see_actor(*actor)
-                ? actor::name_the(*actor)
+                ? actor->name_the()
                 : "it";
 
             msg_log::add("The potion shatters on " + actor_name + ".");
 
-            actor->make_player_aware_of_me();
+            actor::make_player_aware_of_me(*actor);
         }
 
         collide_hook(pos, actor);
@@ -500,7 +500,7 @@ PotionAlignment Spirit::alignment() const
 void Spirit::quaff_impl(actor::Actor& actor)
 {
     // SP is always restored at least up to maximum, but can go beyond
-    const int sp_max = actor::max_sp(actor);
+    const int sp_max = actor.max_sp();
 
     const int sp_restored = std::max(10, sp_max - actor.m_sp);
 
@@ -654,7 +654,7 @@ void Fortitude::quaff_impl(actor::Actor& actor)
             insanity::end_sympt(id);
         }
 
-        map::g_player->restore_shock(999, false);
+        actor::restore_player_shock(999, false);
 
         msg_log::add("I feel more at ease.");
     }

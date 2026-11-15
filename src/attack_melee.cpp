@@ -88,7 +88,7 @@ static void print_mon_melee_miss_actor_msg(const MeleeAttData& att_data)
     std::string attacker_name;
 
     if (is_player_seeing_attacker) {
-        attacker_name = text_format::first_to_upper(actor::name_the(*att_data.attacker));
+        attacker_name = text_format::first_to_upper(att_data.attacker->name_the());
     }
     else {
         attacker_name = "It";
@@ -101,7 +101,7 @@ static void print_mon_melee_miss_actor_msg(const MeleeAttData& att_data)
     }
     else {
         if (is_player_seeing_defender) {
-            defender_name = actor::name_the(*att_data.defender);
+            defender_name = att_data.defender->name_the();
         }
         else {
             defender_name = "it";
@@ -131,7 +131,7 @@ static void print_player_melee_hit_actor_msg(
     std::string other_name;
 
     if (can_player_see_actor(*att_data.defender)) {
-        other_name = actor::name_the(*att_data.defender);
+        other_name = att_data.defender->name_the();
     }
     else {
         // Player cannot see defender
@@ -213,7 +213,7 @@ static void print_mon_melee_hit_actor_msg(const int dmg, const MeleeAttData& att
     if (is_player_seeing_attacker) {
         attacker_name =
             text_format::first_to_upper(
-                actor::name_the(*att_data.attacker));
+                att_data.attacker->name_the());
     }
     else {
         attacker_name = "It";
@@ -228,7 +228,7 @@ static void print_mon_melee_hit_actor_msg(const int dmg, const MeleeAttData& att
     }
     else {
         if (is_player_seeing_defender) {
-            defender_name = actor::name_the(*att_data.defender);
+            defender_name = att_data.defender->name_the();
         }
         else {
             defender_name = "it";
@@ -283,7 +283,7 @@ static void print_no_attacker_hit_mon_melee_msg(
 {
     const std::string other_name =
         text_format::first_to_upper(
-            actor::name_the(*att_data.defender));
+            att_data.defender->name_the());
 
     Color msg_color = colors::msg_good();
 
@@ -554,7 +554,7 @@ static void melee_hit_actor(
 
     wpn.on_melee_hit(defender, dmg);
 
-    if (actor::is_alive(defender)) {
+    if (defender.is_alive()) {
         apply_melee_attack_props(defender, attacker, wpn);
 
         if (wpn.data().melee.knocks_back) {
@@ -576,7 +576,7 @@ static void bump_awareness_after_melee_attack(
 
     if (defender_is_player) {
         // A monster attacked the player.
-        attacker.make_player_aware_of_me();
+        actor::make_player_aware_of_me(attacker);
     }
     else {
         // A monster was attacked (by player or another monster).
@@ -584,12 +584,12 @@ static void bump_awareness_after_melee_attack(
             attacker.is_actor_my_leader(map::g_player)) {
             // The player (or a monster allied to the player) attacked a monster. Make
             // the defender monster aware of the player.
-            defender.become_aware_player(actor::AwareSource::attacked);
+            actor::become_aware_player(defender, actor::AwareSource::attacked);
         }
 
         if (attacker_is_player) {
             // Player attacked monster, make player aware of the monster.
-            defender.make_player_aware_of_me();
+            actor::make_player_aware_of_me(defender);
         }
         else {
             // A monster attacked a monster.
@@ -598,8 +598,8 @@ static void bump_awareness_after_melee_attack(
                 (actor::can_player_see_actor(defender))) {
                 // Player saw either the attacker or the defender. Bump player
                 // awareness of both monsters.
-                attacker.make_player_aware_of_me();
-                defender.make_player_aware_of_me();
+                actor::make_player_aware_of_me(attacker);
+                actor::make_player_aware_of_me(defender);
             }
         }
     }
@@ -742,7 +742,7 @@ static void do_melee_player_attacker(
     }
 
     // --- Attack known actor? ---
-    if (defender && actor::is_player_aware_of_me(*defender)) {
+    if (defender && defender->is_player_aware_of_me()) {
         const bool is_melee_allowed =
             (attack_source != attack::AttackSource::normal) ||
             map::g_player->m_properties.allow_attack_melee(Verbose::yes);
@@ -854,10 +854,10 @@ static bool handle_boundary_sigil_stops_attack(
 
     bump_awareness_after_melee_attack(*attacker, *defender);
 
-    if (actor::is_player_aware_of_me(*attacker)) {
+    if (attacker->is_player_aware_of_me()) {
         const std::string name =
             actor::can_player_see_actor(*attacker)
-            ? text_format::first_to_upper(actor::name_the(*attacker))
+            ? text_format::first_to_upper(attacker->name_the())
             : "It";
 
         msg_log::add(name + " is stopped at the boundary.");
@@ -886,7 +886,7 @@ static void do_melee_non_player_attacker(
 {
     if (attacker) {
         // A monster is attacking, bump monster awareness.
-        attacker->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*attacker, actor::AwareSource::other);
     }
 
     actor::Actor* const defender = map::living_actor_at(aim_pos);

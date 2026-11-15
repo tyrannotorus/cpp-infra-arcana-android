@@ -125,7 +125,7 @@ static void scorch_actor(actor::Actor& actor)
     else if (actor::can_player_see_actor(actor)) {
         const std::string name_the =
             text_format::first_to_upper(
-                actor::name_the(actor));
+                actor.name_the());
 
         msg_log::add(
             name_the +
@@ -260,7 +260,7 @@ static void topple_object(
     actor::Actor* const actor_behind = map::living_actor_at(dst_pos);
 
     if (actor_behind &&
-        actor::is_alive(*actor_behind) &&
+        actor_behind->is_alive() &&
         !actor_behind->m_properties.has(prop::Id::ethereal)) {
         if (actor::is_player(actor_behind)) {
             msg_log::add("It falls on me!");
@@ -272,7 +272,7 @@ static void topple_object(
                     *actor_behind);
 
             if (is_player_seeing_actor) {
-                msg_log::add("It falls on " + actor::name_a(*actor_behind) + ".");
+                msg_log::add("It falls on " + actor_behind->name_a() + ".");
             }
         }
 
@@ -282,7 +282,7 @@ static void topple_object(
             DmgType::blunt,
             actor_toppling);
 
-        if (actor::is_alive(*actor_behind)) {
+        if (actor_behind->is_alive()) {
             // TODO: There should probably be a check if the
             // creature is immune to blunt/physical damage here.
 
@@ -1822,7 +1822,7 @@ void Stairs::player_use_fake_stairs()
 
     map::g_player->m_properties.apply(prop);
 
-    map::g_player->incr_shock(2.0, ShockSrc::misc);
+    actor::incr_player_shock(2.0, ShockSrc::misc);
 }
 
 std::string Stairs::name(const Article article) const
@@ -4405,7 +4405,7 @@ void Fountain::bump(actor::Actor& actor_bumping)
             actor::AllowRestoreAboveMax::no,
             Verbose::no);
 
-        map::g_player->restore_shock(5, true);
+        actor::restore_player_shock(5, true);
     } break;
 
     case FountainEffect::xp: {
@@ -5303,7 +5303,7 @@ void Cocoon::trigger_trap()
 
         msg_log::add("There is a half-dissolved human body inside!");
 
-        map::g_player->incr_shock(12.0, ShockSrc::misc);
+        actor::incr_player_shock(12.0, ShockSrc::misc);
 
         m_is_trapped = false;
 
