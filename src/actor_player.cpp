@@ -143,7 +143,9 @@ static std::string make_continue_equip_armor_query_msg()
 
 static BinaryAnswer query_continue_equip_armor()
 {
-    ASSERT((actor::player_state::g_remove_armor_countdown > 0) || (actor::player_state::g_equip_armor_countdown > 0));
+    ASSERT(
+        (actor::player_state::g_remove_armor_countdown > 0) ||
+        (actor::player_state::g_equip_armor_countdown > 0));
 
     std::string msg;
 
@@ -161,10 +163,7 @@ static BinaryAnswer query_continue_equip_armor()
         MorePromptOnMsg::no,
         CopyToMsgHistory::no);
 
-    const auto answer =
-        query::yes_or_no(
-            std::nullopt,
-            AllowSpaceCancel::no);
+    const auto answer = query::yes_or_no(std::nullopt, AllowSpaceCancel::no);
 
     return answer;
 }

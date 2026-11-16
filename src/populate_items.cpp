@@ -74,7 +74,7 @@ static std::vector<item::Id> make_item_bucket()
     item_bucket.clear();
 
     for (int i = 0; i < (int)item::Id::END; ++i) {
-        const auto& data = item::g_data[i];
+        const item::ItemData& data = item::g_data[i];
 
         if (data.type < ItemType::END_OF_EXTRINSIC_ITEMS &&
             data.spawn_std_range.is_in_range(map::g_dlvl) &&

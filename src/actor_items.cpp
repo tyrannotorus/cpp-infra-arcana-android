@@ -588,8 +588,7 @@ static void make_item_set_high_priest_guard_rogue(actor::Actor& actor)
 
 static void make_monster_item_sets(actor::Actor& actor)
 {
-    for (const actor::ActorItemSetData& item_set :
-         actor.m_data->item_sets) {
+    for (const actor::ActorItemSetData& item_set : actor.m_data->item_sets) {
         if (!rnd::percent(item_set.pct_chance_to_spawn)) {
             continue;
         }

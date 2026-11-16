@@ -745,8 +745,7 @@ void Item::clear_carrier_props()
 
 int Item::armor_points() const
 {
-    // NOTE: AP must be able to reach zero, otherwise the armor will never
-    // count as destroyed.
+    // NOTE: AP must be able to reach zero, otherwise the armor will never count as destroyed.
 
     const int ap_max = m_data->armor.armor_points;
 
