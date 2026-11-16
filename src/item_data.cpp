@@ -1369,8 +1369,11 @@ void init()
 
     reset_data(d, ItemType::melee_wpn_intr);
     d.id = Id::intr_seize;
-    d.melee.attack_msgs = {"", "seizes me"};
+    d.melee.attack_msgs = {"", "seizes"};
     d.melee.dmg_type = DmgType::blunt;
+    d.melee.hit_small_sfx = audio::SfxId::END;
+    d.melee.hit_medium_sfx = audio::SfxId::END;
+    d.melee.hit_hard_sfx = audio::SfxId::END;
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::melee_wpn_intr);

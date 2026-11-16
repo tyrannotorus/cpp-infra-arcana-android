@@ -251,14 +251,39 @@ static item::Wpn* avail_wielded_ranged(const actor::Actor& mon)
     return nullptr;
 }
 
-static std::vector<item::Wpn*> avail_intr_melee(const actor::Actor& mon)
+static bool is_redundant_grip_attack(
+    const item::Wpn& wpn,
+    const actor::Actor& attacker,
+    const actor::Actor& defender)
+{
+    if (!wpn.base_melee_dmg().is_zero_max_damage()) {
+        return false;
+    }
+
+    const ItemAttackProp& att_prop = wpn.prop_applied_on_melee(&attacker);
+
+    if (!att_prop.prop || (att_prop.prop->id() != prop::Id::gripped)) {
+        return false;
+    }
+
+    const auto* const gripped =
+        static_cast<const prop::Gripped*>(
+            defender.m_properties.prop(prop::Id::gripped));
+
+    return gripped && gripped->is_actor_gripping(attacker);
+}
+
+static std::vector<item::Wpn*> avail_intr_melee(
+    const actor::Actor& mon,
+    const actor::Actor& defender)
 {
     std::vector<item::Wpn*> result;
 
     for (auto* const item : mon.m_inv.m_intrinsics) {
         auto* wpn = static_cast<item::Wpn*>(item);
 
-        if (wpn->data().melee.is_melee_wpn) {
+        if (wpn->data().melee.is_melee_wpn &&
+            !is_redundant_grip_attack(*wpn, mon, defender)) {
             result.push_back(wpn);
         }
     }
@@ -648,7 +673,7 @@ AiAvailAttacksData avail_attacks(const Actor& mon, const Actor& defender)
             return result;
         }
 
-        result.weapons = avail_intr_melee(mon);
+        result.weapons = avail_intr_melee(mon, defender);
 
         auto* wielded_wpn = avail_wielded_melee(mon);
 

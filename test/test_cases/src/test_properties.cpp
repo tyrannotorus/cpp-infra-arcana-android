@@ -15,6 +15,7 @@
 #include "item_att_property.hpp"
 #include "item_data.hpp"
 #include "item_factory.hpp"
+#include "item_weapon.hpp"
 #include "map.hpp"
 #include "msg_log.hpp"
 #include "property.hpp"
@@ -713,6 +714,59 @@ TEST_CASE("Gripped is not applied on monsters")
         gripper);
 
     REQUIRE(!victim->m_properties.has(prop::Id::gripped));
+
+    test_utils::cleanup_all();
+}
+
+static bool has_avail_attack(const actor::AiAvailAttacksData& avail, const item::Id id)
+{
+    return std::any_of(
+        std::cbegin(avail.weapons),
+        std::cend(avail.weapons),
+        [id](const item::Wpn* const wpn) {
+            return wpn->id() == id;
+        });
+}
+
+TEST_CASE("Monster does not seize the player when already gripping the player")
+{
+    test_utils::init_all();
+
+    map::g_player->m_pos.set(10, 10);
+
+    const actor::Actor* const mon_1 = actor::make("MON_ZOMBIE", {11, 10});
+    const actor::Actor* const mon_2 = actor::make("MON_ZOMBIE", {9, 10});
+
+    // No monster is gripping the player.
+    actor::AiAvailAttacksData avail_1 = actor::avail_attacks(*mon_1, *map::g_player);
+    actor::AiAvailAttacksData avail_2 = actor::avail_attacks(*mon_2, *map::g_player);
+
+    REQUIRE(has_avail_attack(avail_1, item::Id::intr_seize));
+    REQUIRE(has_avail_attack(avail_1, item::Id::intr_claw));
+    REQUIRE(has_avail_attack(avail_2, item::Id::intr_seize));
+    REQUIRE(has_avail_attack(avail_2, item::Id::intr_claw));
+
+    // Only monster 2 is gripping the player.
+    grip_player(*mon_2);
+
+    avail_1 = actor::avail_attacks(*mon_1, *map::g_player);
+    avail_2 = actor::avail_attacks(*mon_2, *map::g_player);
+
+    REQUIRE(has_avail_attack(avail_1, item::Id::intr_seize));
+    REQUIRE(has_avail_attack(avail_1, item::Id::intr_claw));
+    REQUIRE(!has_avail_attack(avail_2, item::Id::intr_seize));
+    REQUIRE(has_avail_attack(avail_2, item::Id::intr_claw));
+
+    // Both monsters are gripping the player.
+    grip_player(*mon_1);
+
+    avail_1 = actor::avail_attacks(*mon_1, *map::g_player);
+    avail_2 = actor::avail_attacks(*mon_2, *map::g_player);
+
+    REQUIRE(!has_avail_attack(avail_1, item::Id::intr_seize));
+    REQUIRE(has_avail_attack(avail_1, item::Id::intr_claw));
+    REQUIRE(!has_avail_attack(avail_2, item::Id::intr_seize));
+    REQUIRE(has_avail_attack(avail_2, item::Id::intr_claw));
 
     test_utils::cleanup_all();
 }
