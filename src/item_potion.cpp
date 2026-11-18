@@ -391,7 +391,7 @@ void Potion::on_collide(const P& pos, actor::Actor* const actor)
 
             msg_log::add("The potion shatters on " + actor_name + ".");
 
-            actor::make_player_aware_of_me(*actor);
+            actor::make_player_aware_of_mon(*actor);
         }
 
         collide_hook(pos, actor);

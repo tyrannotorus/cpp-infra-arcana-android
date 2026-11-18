@@ -2709,7 +2709,7 @@ PropActResult Vortex::on_act()
         << "Player pos: "
         << player_pos.x << ", " << player_pos.y << "\n";
 
-    actor::make_player_aware_of_me(*m_owner);
+    actor::make_player_aware_of_mon(*m_owner);
 
     if (actor::can_player_see_actor(*m_owner)) {
         const auto name_the = text_format::first_to_upper(
@@ -3720,7 +3720,7 @@ void Clairvoyance::run_detection() const
                 continue;
             }
 
-            actor::make_player_aware_of_me(*actor, det_mon_multiplier);
+            actor::make_player_aware_of_mon(*actor, det_mon_multiplier);
         }
     }
 }

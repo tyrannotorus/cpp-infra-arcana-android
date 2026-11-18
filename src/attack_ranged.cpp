@@ -441,7 +441,7 @@ static void hit_actor_with_projectile(
     const RangedAttData& att_data = *projectile.att_data;
 
     if (actor::is_player(att_data.attacker)) {
-        actor::make_player_aware_of_me(*att_data.defender);
+        actor::make_player_aware_of_mon(*att_data.defender);
     }
 
     const bool is_resisting_special = wpn.is_resisting_weapon_special(*att_data.defender);

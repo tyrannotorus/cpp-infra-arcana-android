@@ -576,7 +576,7 @@ static void bump_awareness_after_melee_attack(
 
     if (defender_is_player) {
         // A monster attacked the player.
-        actor::make_player_aware_of_me(attacker);
+        actor::make_player_aware_of_mon(attacker);
     }
     else {
         // A monster was attacked (by player or another monster).
@@ -589,7 +589,7 @@ static void bump_awareness_after_melee_attack(
 
         if (attacker_is_player) {
             // Player attacked monster, make player aware of the monster.
-            actor::make_player_aware_of_me(defender);
+            actor::make_player_aware_of_mon(defender);
         }
         else {
             // A monster attacked a monster.
@@ -598,8 +598,8 @@ static void bump_awareness_after_melee_attack(
                 (actor::can_player_see_actor(defender))) {
                 // Player saw either the attacker or the defender. Bump player
                 // awareness of both monsters.
-                actor::make_player_aware_of_me(attacker);
-                actor::make_player_aware_of_me(defender);
+                actor::make_player_aware_of_mon(attacker);
+                actor::make_player_aware_of_mon(defender);
             }
         }
     }

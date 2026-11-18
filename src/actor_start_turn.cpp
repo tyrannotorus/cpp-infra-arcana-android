@@ -213,12 +213,12 @@ static void make_aware_of_unseeable_mon_by_vigilant(actor::Actor& mon)
         }
     }
 
-    actor::make_player_aware_of_me(mon);
+    actor::make_player_aware_of_mon(mon);
 }
 
 static void on_player_spot_sneaking_mon(actor::Actor& mon)
 {
-    actor::make_player_aware_of_me(mon);
+    actor::make_player_aware_of_mon(mon);
 
     const std::string mon_name = mon.name_a();
 

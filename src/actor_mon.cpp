@@ -580,7 +580,7 @@ void become_wary_player(Actor& mon)
     }
 }
 
-void make_player_aware_of_me(Actor& mon, int duration_factor)
+void make_player_aware_of_mon(Actor& mon, int duration_factor)
 {
     int nr_turns = 2 * duration_factor;
 

@@ -304,7 +304,7 @@ void throw_item(
                     draw_blast_at_cells({pos}, hit_color);
                 }
 
-                actor::make_player_aware_of_me(*actor_here);
+                actor::make_player_aware_of_mon(*actor_here);
 
                 Snd snd(
                     "A creature is hit.",

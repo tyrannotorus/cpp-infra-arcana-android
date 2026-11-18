@@ -86,7 +86,7 @@ static void player_bump_unkown_hostile_mon(actor::Actor& mon)
 {
     actor::print_player_aware_invis_mon_msg(mon);
 
-    actor::make_player_aware_of_me(mon);
+    actor::make_player_aware_of_mon(mon);
 
     map::update_vision();
 }

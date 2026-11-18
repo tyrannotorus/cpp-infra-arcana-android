@@ -50,7 +50,7 @@ void hear_sound_player(
         actor::Actor* const actor_who_made_snd = snd.actor_who_made_sound();
 
         if (actor_who_made_snd && !is_player(actor_who_made_snd)) {
-            actor::make_player_aware_of_me(*actor_who_made_snd);
+            actor::make_player_aware_of_mon(*actor_who_made_snd);
         }
     }
 

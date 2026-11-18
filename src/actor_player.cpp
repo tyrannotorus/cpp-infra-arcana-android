@@ -431,7 +431,7 @@ void make_player_aware_mon(Actor& actor)
     }
 
     // NOTE: This will also "discover" the monster (give XP), if seen.
-    actor::make_player_aware_of_me(actor);
+    actor::make_player_aware_of_mon(actor);
 }
 
 void make_player_aware_seen_monsters()

@@ -282,7 +282,7 @@ static void communicate_mon_bash_success(
     else if (is_door_seen) {
         msg_log::add("A " + door_name + " crashes " + break_descr + "!");
 
-        actor::make_player_aware_of_me(mon);
+        actor::make_player_aware_of_mon(mon);
     }
 }
 
@@ -375,7 +375,7 @@ static void communicate_mon_open(
     else if (is_door_seen) {
         msg_log::add("I see a " + door_name + " opening.");
 
-        actor::make_player_aware_of_me(mon);
+        actor::make_player_aware_of_mon(mon);
     }
 }
 
@@ -437,7 +437,7 @@ static void communicate_mon_open_blind(
     else if (is_door_seen) {
         msg_log::add("I see a " + door_name + " open awkwardly.");
 
-        actor::make_player_aware_of_me(mon);
+        actor::make_player_aware_of_mon(mon);
     }
 }
 

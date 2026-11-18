@@ -225,7 +225,7 @@ void player_mon_feeling();
 // -----------------------------------------------------------------------------
 void become_aware_player(Actor& mon, AwareSource source, int factor = 1);
 void become_wary_player(Actor& mon);
-void make_player_aware_of_me(Actor& mon, int duration_factor = 1);
+void make_player_aware_of_mon(Actor& mon, int duration_factor = 1);
 std::vector<Actor*> foes_aware_of(const Actor& mon);
 int nr_turns_to_be_aware(const Actor& mon, int factor = 1);
 
