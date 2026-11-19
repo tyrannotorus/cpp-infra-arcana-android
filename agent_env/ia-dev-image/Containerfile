@@ -1,0 +1,49 @@
+FROM debian:bullseye
+
+ENV \
+    DEBIAN_FRONTEND=noninteractive \
+    PATH="/usr/local/bin:${PATH}"
+
+RUN \
+    printf '%s\n' \
+    'deb http://archive.debian.org/debian bullseye main' \
+    'deb http://archive.debian.org/debian bullseye-updates main' \
+    'deb http://archive.debian.org/debian-security bullseye-security main' \
+    > /etc/apt/sources.list \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get install -y --no-install-recommends \
+    build-essential \
+    clang \
+    clangd \
+    cmake \
+    ninja-build \
+    gdb \
+    git \
+    curl \
+    wget \
+    pkg-config \
+    python3 \
+    ca-certificates \
+    libsdl2-2.0-0 \
+    libsdl2-image-2.0-0 \
+    libsdl2-mixer-2.0-0 \
+    libsdl2-dev \
+    libsdl2-image-dev \
+    libsdl2-mixer-dev \
+    pulseaudio \
+    libpulse-dev \
+    libx11-dev \
+    libxrandr-dev \
+    libxext-dev \
+    libxi-dev \
+    libgl1-mesa-glx \
+    libgl1-mesa-dev \
+    libwayland-dev \
+    libwayland-egl-backend-dev \
+    libasound2-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL https://omp.sh/install | sh && install -m 755 /root/.local/bin/omp /usr/local/bin/omp
+
+WORKDIR /workspace
+
+CMD ["/bin/bash"]
