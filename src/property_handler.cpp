@@ -264,15 +264,8 @@ void PropHandler::handle_resistance_trait_reducing_duration(Prop& prop) const
 
 bool PropHandler::handle_resisting_prop(const Prop& prop, const Verbose verbose) const
 {
-    bool is_resisting = false;
-
     // Check for guaranteed ("simple") resistance due to another property.
-    for (const auto& current_prop : m_props) {
-        if (current_prop->is_resisting_other_prop(prop.m_id)) {
-            is_resisting = true;
-            break;
-        }
-    }
+    bool is_resisting = is_resisting_prop(prop.m_id);
 
     if (!is_resisting) {
         // Check percent based resist chance.
@@ -1099,6 +1092,16 @@ std::vector<PropListEntry> PropHandler::property_names_and_descr() const
     }
 
     return list;
+}
+
+bool PropHandler::is_resisting_prop(const Id id) const
+{
+    return std::any_of(
+        std::cbegin(m_props),
+        std::cend(m_props),
+        [id](const auto& current_prop) {
+            return current_prop->is_resisting_other_prop(id);
+        });
 }
 
 bool PropHandler::is_resisting_dmg(

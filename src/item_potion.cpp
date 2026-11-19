@@ -397,14 +397,10 @@ void Potion::on_collide(const P& pos, actor::Actor* const actor)
         collide_hook(pos, actor);
     }
     else if (is_seen) {
-        const std::vector<terrain::Id> deep_terrains = {
-            terrain::Id::chasm};
+        const std::vector<terrain::Id> deep_terrains = {terrain::Id::chasm};
 
         if (!map_parsers::IsAnyOfTerrains(deep_terrains).run(pos)) {
-            msg_log::add(
-                "The potion shatters on " +
-                terrain->name(Article::the) +
-                ".");
+            msg_log::add("The potion shatters on " + terrain->name(Article::the) + ".");
         }
     }
 }
@@ -549,6 +545,10 @@ void Blindness::collide_hook(const P& pos, actor::Actor* const actor)
     (void)pos;
 
     if (actor) {
+        if (actor::can_player_see_actor(*actor)) {
+            msg_log::add("A cloud of blinding fumes is released.");
+        }
+
         quaff_impl(*actor);
     }
 }

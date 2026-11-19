@@ -219,6 +219,10 @@ public:
 
     bool is_resisting_dmg(DmgType dmg_type, Verbose verbose) const;
 
+    // Guaranteed resistance granted by another property (e.g. fire resistance against burning).
+    // Random resistance chances are not considered.
+    bool is_resisting_prop(Id id) const;
+
 private:
     template <typename Pred>
     bool end_prop_if(Id id, const PropEndConfig& prop_end_config, Pred&& pred);

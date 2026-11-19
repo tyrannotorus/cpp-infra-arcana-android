@@ -346,6 +346,8 @@ static void init_data_list()
     d.msg_start_mon = "{} is blinded.";
     d.msg_end_player = "I can see again!";
     d.msg_end_mon = "{} can see again.";
+    d.msg_res_player = "";
+    d.msg_res_mon = "{} is unaffected.";
     d.historic_msg_start_permanent = "Became permanently blind";
     d.historic_msg_end_permanent = "My sight came back";
     d.allow_display_turns = true;
