@@ -430,7 +430,7 @@ static void communicate_mon_open_blind(
 
         msg_log::add(
             actor_name_the +
-            "fumbles, but manages to open a " +
+            " fumbles, but manages to open a " +
             door_name +
             ".");
     }
@@ -1105,6 +1105,8 @@ std::string Door::name(const Article article) const
     }
 
     if (m_is_stuck && m_is_known_stuck) {
+        a = (article == Article::a) ? "a " : "the ";
+
         mod = "stuck ";
     }
 
@@ -1498,7 +1500,10 @@ void Door::set_stuck()
 
 bool Door::actor_try_jam(actor::Actor& actor_trying)
 {
-    if (m_is_hidden || m_is_open || (type() == DoorType::metal)) {
+    if (m_is_hidden ||
+        m_is_open ||
+        (m_type == DoorType::metal) ||
+        (m_ward_state == WardState::warded)) {
         return false;
     }
 
@@ -1507,11 +1512,12 @@ bool Door::actor_try_jam(actor::Actor& actor_trying)
     const bool is_player = actor::is_player(&actor_trying);
     const bool tryer_is_blind = !actor_trying.m_properties.allow_see();
 
-    ++m_jam_level;
-    m_is_stuck = true;
+    jam(&actor_trying);
 
     if (is_player) {
-        m_is_known_stuck = true;
+        // The player has touched the door, so it is known even if unseen.
+        map::memorize_terrain_at(m_pos);
+        map::update_vision();
 
         std::string a = tryer_is_blind ? "a " : "the ";
 
@@ -1564,9 +1570,12 @@ void Door::actor_try_close(actor::Actor& actor_trying)
                 << "\n";
 
             if (is_player) {
-                msg_log::add(
-                    "The door is currently being opened, "
-                    "and cannot be closed.");
+                msg_log::add("The door is currently being opened, and cannot be closed.");
+
+                // Fumbling with an unseen door takes time.
+                if (!is_door_seen) {
+                    game_time::tick();
+                }
             }
 
             return;
@@ -1601,10 +1610,10 @@ void Door::actor_try_close(actor::Actor& actor_trying)
                     " is blocked.");
             }
             else {
-                msg_log::add(
-                    "Something is blocking the " +
-                    base_name_short() +
-                    ".");
+                msg_log::add("Something is blocking the " + base_name_short() + ".");
+
+                // Fumbling with an unseen door takes time.
+                game_time::tick();
             }
         }
 
@@ -1824,13 +1833,20 @@ DidClose Door::close(actor::Actor* const actor_closing)
 
 void Door::jam(actor::Actor* const actor_jamming)
 {
-    if (m_is_open || (m_type == DoorType::metal)) {
+    if (m_is_open ||
+        (m_type == DoorType::metal) ||
+        (m_ward_state == WardState::warded)) {
         ASSERT(false);
         return;
     }
 
     ++m_jam_level;
     m_is_stuck = true;
+
+    // A jammed unwarded door is just a regular jammed wooden door.
+    if (m_ward_state == WardState::unwarded) {
+        m_ward_state = WardState::not_warded;
+    }
 
     if (actor_jamming && actor::is_player(actor_jamming)) {
         m_is_known_stuck = true;

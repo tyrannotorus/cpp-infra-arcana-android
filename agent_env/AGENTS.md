@@ -9,6 +9,10 @@ Git metadata is not available, there is no .git directory inside "ia".
 
 A read-only diff snapshot used for reviewing changes is available at "ia/review.patch". The file may be stale; only read it when asked to review.
 
+When writing test cases, don't hard-code expected values that depend on tunable game data or balance constants (e.g. monster HP, item damage, spell costs, map generation geometry) that the test doesn't set itself. Prefer setting that state explicitly in the test setup and asserting results derived from it. Referencing named constants is fine when testing how a value is used. Literals for pure logic (geometric math such as distances and lines, indexing, algorithm results on test-constructed input) are fine.
+
+The project uses a line max length of 100 characters in the source code.
+
 # LSP (clangd) setup
 clangd is installed. You may use the LSP tool for code navigation (references, definitions, hover) instead of text search.
 

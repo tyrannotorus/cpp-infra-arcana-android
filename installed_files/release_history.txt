@@ -64,6 +64,8 @@
 
 # Terrain objects
 - Reduced chance of recalling forgotten spells when studying inscriptions.
+- Warded doors can no longer be jammed (by iron spikes or the Control Object spell). Jamming an unwarded door (i.e. its ward has been removed) turns it into a regular jammed wooden door.
+- Trying to close or jam something in a position that cannot be seen (e.g. while blind) now always spends a turn, and any closed door found this way is remembered on the map.
 
 # Convenience / quality of life features
 - Status effects from worn items (e.g. Asbestos Suite) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
@@ -94,6 +96,7 @@
 - Some sound effects may not have played due to unsupported sample rate. Fixed by normalizing all audio files to 44100 Hz.
 - Failing to read a Manuscript due to things like being on fire did not spend a turn.
 - In some situations where monsters appeared, player actions were not interrupted (one result of this was that a normal speed monster could sometimes step around the corner and attack the player, while auto waiting with 's').
+- It was possible to probe for doors (including secret doors) without spending turns by attempting to jam them, especially while blind or without iron spikes.
 - And more bug fixes...
 
 ##############################

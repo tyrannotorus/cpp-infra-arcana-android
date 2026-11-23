@@ -1184,6 +1184,7 @@ bool CtrlObjJamDoor::can_control(
         !door.is_open() &&
         !door.is_hidden() &&
         !door.is_known_stuck() &&
+        !door.is_warded() &&
         !is_metal);
 }
 

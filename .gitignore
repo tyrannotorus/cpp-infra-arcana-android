@@ -28,5 +28,5 @@ GTAGS
 # Temporary files
 tmp/
 
-# Diff for view
+# Diff for reviews
 review.patch
