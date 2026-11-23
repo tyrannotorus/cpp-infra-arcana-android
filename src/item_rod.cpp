@@ -389,16 +389,23 @@ void Shockwave::run_effect()
         terrain->hit(DmgType::explosion, nullptr);
     }
 
-    for (actor::Actor* actor : game_time::g_actors) {
-        if (actor::is_player(actor) || !actor->is_alive()) {
-            continue;
+    // NOTE: The targets must be collected before hitting them, since killing a
+    // monster may spawn new actors (e.g. splitting on death), which modifies
+    // the actor vector.
+    std::vector<actor::Actor*> targets;
+
+    for (actor::Actor* const actor : game_time::g_actors) {
+        if (!actor::is_player(actor) &&
+            actor->is_alive() &&
+            is_pos_adj(player_pos, actor->m_pos, false)) {
+            targets.push_back(actor);
         }
+    }
 
-        const P& other_pos = actor->m_pos;
-
-        const bool is_adj = is_pos_adj(player_pos, other_pos, false);
-
-        if (!is_adj) {
+    for (actor::Actor* const actor : targets) {
+        // The actor may have been killed by the effects of hitting a previous
+        // target (e.g. an explosion on death)
+        if (!actor->is_alive()) {
             continue;
         }
 
