@@ -13,6 +13,8 @@ When writing test cases, don't hard-code expected values that depend on tunable 
 
 The project uses a line max length of 100 characters in the source code.
 
+Do not use `using` declarations or `using namespace` directives to bring names into scope (e.g. `using foo::Bar;`, `using namespace foo;`); always qualify names with their namespace explicitly (`foo::Bar`). Type aliases (`using Foo = ...;`) are fine.
+
 # LSP (clangd) setup
 clangd is installed. You may use the LSP tool for code navigation (references, definitions, hover) instead of text search.
 
