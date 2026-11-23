@@ -55,6 +55,7 @@
 # Monsters
 - Some monsters can now grip the player.
 - Reduced attack damage of Shadow Spiders from 4 to 3.
+- Slightly reduced burning duration from the Fire Hound/Beast fire breath attacks.
 - Winged Corpses now have a melee attack cooldown period, similar to Ravens.
 - All monsters (except Ghouls) now very slowly regenerate hit points.
 - Added more monsters and reworked some existing monsters

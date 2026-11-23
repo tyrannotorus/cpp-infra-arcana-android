@@ -1615,7 +1615,7 @@
         <attacks>
             <attack id="ITEMINTR_FIRE_BREATH">
                 <damage>4</damage>
-                <property_applied>PROP_BURNING</property_applied>
+                <property_applied duration="4">PROP_BURNING</property_applied>
             </attack>
             <attack id="ITEMINTR_BITE">
                 <damage>7</damage>
@@ -1799,7 +1799,7 @@
         <attacks>
             <attack id="ITEMINTR_FIRE_BREATH">
                 <damage>8</damage>
-                <property_applied>PROP_BURNING</property_applied>
+                <property_applied duration="5">PROP_BURNING</property_applied>
             </attack>
             <attack id="ITEMINTR_BITE">
                 <damage>10</damage>
