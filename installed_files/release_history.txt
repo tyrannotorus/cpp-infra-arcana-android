@@ -35,6 +35,7 @@
 - "Doomed" is now considered an upgrade of "Cursed", a creature cannot be both cursed and doomed simultaneously.
 - Removed the health/spirit/mind "sap" status effects. The Mind Leech monster now (again) just directly causes shock when it attacks, and the "sapping" magical traps have been removed.
 - Removed all sources of temporary disease (monster disease spell, disease from fountains and tombs); Now only infections cause disease, which is permanent. (It was strange that some things only caused a tiny disease, while infections caused a super serious permanent DISEASE.)
+- Getting infected again while already infected now reduces the remaining time until the infection turns into disease by 25% (previously repeated infections had very little effect).
 - Poisoning no longer lowers evasion (only melee damage and melee hit chance).
 - Clairvoyance (now a spell, see above) also detects inscribed terrain.
 - Hallucination duration now stacks when more is applied (similar to poison).

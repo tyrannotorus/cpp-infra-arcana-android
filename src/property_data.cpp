@@ -687,7 +687,6 @@ static void init_data_list()
     d.msg_end_player = "My infection is cured!";
     d.msg_end_mon = "{} is no longer infected.";
     d.allow_display_turns = false;
-    // Never increase duration if more infection is applied:
     d.duration_on_more = prop::DurationOnMoreBehavior::shortest;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::bad;

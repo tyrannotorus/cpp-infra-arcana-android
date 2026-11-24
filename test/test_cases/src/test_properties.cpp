@@ -102,6 +102,54 @@ TEST_CASE("Infection triggers disease")
     test_utils::cleanup_all();
 }
 
+TEST_CASE("Applying more infection reduces the remaining duration")
+{
+    test_utils::init_all();
+
+    prop::PropHandler& properties = map::g_player->m_properties;
+
+    auto apply_infection = [&properties](const int nr_turns) {
+        prop::Prop* const infection = prop::make(prop::Id::infected);
+
+        infection->set_duration(nr_turns);
+
+        properties.apply(infection, prop::PropSrc::intr, true);
+    };
+
+    apply_infection(40);
+
+    const prop::Prop* const infection = properties.prop(prop::Id::infected);
+
+    REQUIRE(infection);
+    REQUIRE(infection->nr_turns_left() == 40);
+
+    // A longer new infection does not extend the existing one, and reduces it.
+    apply_infection(80);
+
+    REQUIRE(properties.prop(prop::Id::infected) == infection);
+    REQUIRE(infection->nr_turns_left() == 30);
+
+    // A shorter new infection sets the duration to the shorter one, and reduces it.
+    apply_infection(10);
+
+    REQUIRE(infection->nr_turns_left() == 7);
+
+    apply_infection(10);
+
+    REQUIRE(infection->nr_turns_left() == 5);
+
+    apply_infection(10);
+
+    REQUIRE(infection->nr_turns_left() == 3);
+
+    // Too few turns left to reduce.
+    apply_infection(10);
+
+    REQUIRE(infection->nr_turns_left() == 3);
+
+    test_utils::cleanup_all();
+}
+
 TEST_CASE("Number turns active")
 {
     test_utils::init_all();

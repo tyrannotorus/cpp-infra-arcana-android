@@ -456,10 +456,16 @@ public:
         return colors::orange();
     }
 
+    void save() const override;
+    void load() override;
+
     PropEnded on_actor_turn() override;
     void on_applied() override;
+    void on_more(const Prop& new_prop) override;
 
 private:
+    void handle_warn_player();
+
     bool m_has_warned {false};
 };
 

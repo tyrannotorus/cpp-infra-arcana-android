@@ -708,6 +708,16 @@ void Summoned::on_end()
     actor::unset_actor_as_leader_and_target_for_all_mon(m_owner);
 }
 
+void Infected::save() const
+{
+    saving::put_bool(m_has_warned);
+}
+
+void Infected::load()
+{
+    m_has_warned = saving::get_bool();
+}
+
 PropEnded Infected::on_actor_turn()
 {
 #ifndef NDEBUG
@@ -720,19 +730,9 @@ PropEnded Infected::on_actor_turn()
 
             return PropEnded::no;
         }
-
-        if ((m_nr_turns_left < 20) &&
-            !m_has_warned &&
-            rnd::coin_toss()) {
-            msg_log::add(
-                "My infection is getting worse!",
-                colors::msg_note(),
-                MsgInterruptPlayer::no,
-                MorePromptOnMsg::yes);
-
-            m_has_warned = true;
-        }
     }
+
+    handle_warn_player();
 
     const bool apply_disease = (m_nr_turns_left <= 1);
 
@@ -762,6 +762,38 @@ PropEnded Infected::on_actor_turn()
     msg_log::more_prompt();
 
     return PropEnded::yes;
+}
+
+void Infected::on_more(const Prop& new_prop)
+{
+    (void)new_prop;
+
+    if (m_nr_turns_left < 4) {
+        return;
+    }
+
+    m_nr_turns_left = (m_nr_turns_left * 3) / 4;
+
+    if (actor::is_player(m_owner)) {
+        msg_log::add("The infection festers!", colors::msg_note());
+    }
+}
+
+void Infected::handle_warn_player()
+{
+    if (!actor::is_player(m_owner)) {
+        return;
+    }
+
+    if ((m_nr_turns_left < 20) && !m_has_warned && rnd::coin_toss()) {
+        msg_log::add(
+            "My infection is getting worse!",
+            colors::msg_note(),
+            MsgInterruptPlayer::no,
+            MorePromptOnMsg::yes);
+
+        m_has_warned = true;
+    }
 }
 
 void Infected::on_applied()
