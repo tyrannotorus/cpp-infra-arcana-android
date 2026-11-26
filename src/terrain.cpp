@@ -943,11 +943,13 @@ void Pillar::bump(actor::Actor& actor_bumping)
     }
 
     if (m_is_inscribed && !m_has_player_studied_inscription && map::g_seen.at(m_pos)) {
-        study_inscription::run();
+        const bool did_study = study_inscription::run();
 
-        m_has_player_studied_inscription = true;
+        if (did_study) {
+            m_has_player_studied_inscription = true;
 
-        game_time::tick();
+            game_time::tick();
+        }
 
         return;
     }
@@ -1070,11 +1072,13 @@ void Petroglyph::bump(actor::Actor& actor_bumping)
     }
 
     if (!m_has_player_studied_inscription && map::g_seen.at(m_pos)) {
-        study_inscription::run();
+        const bool did_study = study_inscription::run();
 
-        m_has_player_studied_inscription = true;
+        if (did_study) {
+            m_has_player_studied_inscription = true;
 
-        game_time::tick();
+            game_time::tick();
+        }
 
         return;
     }
@@ -1536,11 +1540,13 @@ void Urn::bump(actor::Actor& actor_bumping)
     }
 
     if (m_is_inscribed && !m_has_player_studied_inscription && map::g_seen.at(m_pos)) {
-        study_inscription::run();
+        const bool did_study = study_inscription::run();
 
-        m_has_player_studied_inscription = true;
+        if (did_study) {
+            m_has_player_studied_inscription = true;
 
-        game_time::tick();
+            game_time::tick();
+        }
 
         return;
     }

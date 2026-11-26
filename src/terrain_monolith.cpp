@@ -19,6 +19,7 @@
 #include "player_spells.hpp"
 #include "property_handler.hpp"
 #include "random.hpp"
+#include "study_inscription.hpp"
 #include "terrain_factory.hpp"
 
 struct P;
@@ -125,6 +126,12 @@ void Monolith::bump(actor::Actor& actor_bumping)
             "This rock is defiled with blasphemous carvings, "
             "it must be destroyed!");
 
+        return;
+    }
+
+    const bool allow_read = study_inscription::allow_player_read_inscription();
+
+    if (!allow_read) {
         return;
     }
 
