@@ -150,18 +150,37 @@ static int msg_area_w_avail_for_text_part()
     return w_avail;
 }
 
+// Returns the position where a trailing parenthesized suffix (e.g. a direction "(NW)") begins, or
+// the string length if there is no such suffix.
+static size_t paren_suffix_pos(const std::string& str)
+{
+    if (str.empty() || (str.back() != ')')) {
+        return str.size();
+    }
+
+    const size_t open_pos = str.rfind('(');
+
+    if ((open_pos == std::string::npos) || (open_pos == 0)) {
+        return str.size();
+    }
+
+    return open_pos;
+}
+
 static bool allow_convert_to_frenzied_str(const std::string& str)
 {
+    const std::string body = str.substr(0, paren_suffix_pos(str));
+
     bool has_lower_case = false;
 
-    for (auto c : str) {
+    for (auto c : body) {
         if ((c >= 'a') && (c <= 'z')) {
             has_lower_case = true;
             break;
         }
     }
 
-    const char last_msg_char = str.back();
+    const char last_msg_char = body.back();
 
     bool is_ended_by_punctuation =
         (last_msg_char == '.') ||
@@ -172,8 +191,10 @@ static bool allow_convert_to_frenzied_str(const std::string& str)
 
 static std::string convert_to_frenzied_str(const std::string& str)
 {
-    // Convert to upper case.
-    std::string frenzied_str = text_format::to_upper(str);
+    const size_t suffix_pos = paren_suffix_pos(str);
+
+    // Convert to upper case (a trailing parenthesized suffix is kept as is).
+    std::string frenzied_str = text_format::to_upper(str.substr(0, suffix_pos));
 
     // Do not put "!" if string contains "..."
     if (frenzied_str.find("...") == std::string::npos) {
@@ -185,6 +206,8 @@ static std::string convert_to_frenzied_str(const std::string& str)
         // Add some exclamation marks
         frenzied_str += "!!";
     }
+
+    frenzied_str += str.substr(suffix_pos);
 
     return frenzied_str;
 }
