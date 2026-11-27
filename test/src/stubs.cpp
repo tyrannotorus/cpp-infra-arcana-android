@@ -62,6 +62,11 @@ P get_native_resolution()
     return {};
 }
 
+P get_usable_resolution()
+{
+    return {};
+}
+
 void on_user_toggle_fullscreen() {}
 void on_user_toggle_scaling() {}
 

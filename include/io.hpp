@@ -93,8 +93,11 @@ void clear_screen();
 
 std::string sdl_pref_dir();
 
-// Actual user resolution (i.e. not logical size)
+// Actual user resolution (i.e. not logical size), the whole display
 P get_native_resolution();
+
+// Area of the display not covered by OS elements such as taskbars or docks
+P get_usable_resolution();
 
 void on_user_toggle_fullscreen();
 void on_user_toggle_scaling();

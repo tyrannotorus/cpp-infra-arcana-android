@@ -305,8 +305,13 @@ static void set_default_variables()
 
     const P native_res = io::get_native_resolution();
 
-    s_window_px_w = native_res.x;
-    s_window_px_h = native_res.y;
+    // The default window (used when leaving fullscreen if no window size has been saved) shall be
+    // smaller than the area not covered by e.g. a taskbar, so that it fits on the screen including
+    // window decorations, and is not automatically maximized by the window manager.
+    const P usable_res = io::get_usable_resolution();
+
+    s_window_px_w = (usable_res.x * 3) / 4;
+    s_window_px_h = (usable_res.y * 7) / 8;
 
     s_master_volume_pct_option = s_master_volume_pct_adjusted = 100;
     s_is_ambient_audio_enabled = true;

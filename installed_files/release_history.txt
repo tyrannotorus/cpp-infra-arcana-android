@@ -91,6 +91,7 @@
 
 # Other user interface changes
 - Unified the animation delay option to just a single "base delay" option. Also tweaked the default animation delay value and various factors used in different places for nicer animations (in particular, the Tommy Gun animation could previously be almost invisible).
+- Improved window and fullscreen handling.
 
 ##############################
 # Fixes

@@ -50,6 +50,9 @@ void put_px_on_surface(
 
 void init_window();
 
+// Positions the window, and sets up the panels and rendering for the window size.
+void init_window_layout();
+
 void try_set_window_gui_cells(P new_gui_dims);
 
 void on_window_resized();

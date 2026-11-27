@@ -508,6 +508,7 @@ void init_video()
 
     init_window();
     init_renderer();
+    init_window_layout();
 
     SDL_SetRenderDrawBlendMode(io::g_sdl_renderer, SDL_BLENDMODE_BLEND);
 

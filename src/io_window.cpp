@@ -6,6 +6,7 @@
 
 #include "io.hpp"
 
+#include <algorithm>
 #include <cstdint>
 
 #include "SDL.h"
@@ -138,52 +139,123 @@ static SDL_Window* init_window_fullscreen()
 {
     TRACE << "Initializing with fullscreen" << "\n";
 
-    const auto native_resolution = io::get_native_resolution();
-
-    auto window_size = native_resolution;
-
-    window_size = window_size.scaled_down(config::video_scale_factor());
-
-    TRACE
-        << "Fullscreen window size: "
-        << window_size.x << "x"
-        << window_size.y
-        << "\n";
-
-    panels::init(coords::px_to_gui(window_size));
-
-    auto* const window = create_sdl_window(window_size, IsFullscreen::yes);
-
-    return window;
+    // NOTE: The window covers the whole display in desktop fullscreen mode, regardless of the
+    // size requested here.
+    return create_sdl_window(io::get_native_resolution(), IsFullscreen::yes);
 }
 
 static SDL_Window* init_window_windowed()
 {
+    TRACE << "Initializing with windowed mode" << "\n";
+
     const auto window_size =
         P(
             config::window_px_w(),
             config::window_px_h());
 
-    const auto window_logical_size =
-        window_size.scaled_down(
-            config::video_scale_factor());
+    return create_sdl_window(window_size, IsFullscreen::no);
+}
 
-    TRACE
-        << "Window size: "
-        << window_size.x << "x"
-        << window_size.y
-        << "\n";
+// If the decoration sizes cannot be read on this platform, they are set to zero.
+static void read_window_borders(
+    SDL_Window* const window,
+    int& top,
+    int& left,
+    int& bottom,
+    int& right)
+{
+    // On X11, the window manager reports the decoration sizes some time after the window is
+    // shown, so we may need to wait for them. If there are no decorations at all, we simply
+    // give up waiting after a while.
+    const Uint32 max_wait_ms = 250;
 
-    TRACE << "Window logical size: "
-          << window_logical_size.x << "x"
-          << window_logical_size.y
+    const Uint32 t_stop_waiting = SDL_GetTicks() + max_wait_ms;
+
+    while (true) {
+        if (SDL_GetWindowBordersSize(window, &top, &left, &bottom, &right) != 0) {
+            top = 0;
+            left = 0;
+            bottom = 0;
+            right = 0;
+
+            return;
+        }
+
+        const bool has_borders = (top != 0) || (left != 0) || (bottom != 0) || (right != 0);
+
+        if (has_borders || SDL_TICKS_PASSED(SDL_GetTicks(), t_stop_waiting)) {
+            return;
+        }
+
+        SDL_PumpEvents();
+
+        SDL_Delay(10);
+    }
+}
+
+// The window is initially positioned relative to the whole display, which does not take panels,
+// taskbars etc into account, nor the window decorations. A window as large as the usable area
+// would then be pushed partially off-screen (e.g. by a panel at the top of the screen). To avoid
+// this, the window (including decorations) is shrunk to fit in the usable area if necessary, and
+// centered within it.
+static void fit_window_in_usable_area(SDL_Window* const window)
+{
+    int display_idx = SDL_GetWindowDisplayIndex(window);
+
+    if (display_idx < 0) {
+        display_idx = 0;
+    }
+
+    SDL_Rect usable_area;
+
+    if (SDL_GetDisplayUsableBounds(display_idx, &usable_area) != 0) {
+        TRACE << "Failed to read usable display area: " << SDL_GetError() << "\n";
+
+        return;
+    }
+
+    int border_top = 0;
+    int border_left = 0;
+    int border_bottom = 0;
+    int border_right = 0;
+
+    read_window_borders(window, border_top, border_left, border_bottom, border_right);
+
+    const int max_w = std::max(1, usable_area.w - border_left - border_right);
+    const int max_h = std::max(1, usable_area.h - border_top - border_bottom);
+
+    P size;
+
+    SDL_GetWindowSize(window, &size.x, &size.y);
+
+    if ((size.x > max_w) || (size.y > max_h)) {
+        size.x = std::min(size.x, max_w);
+        size.y = std::min(size.y, max_h);
+
+        TRACE << "Shrinking window to fit in usable display area: "
+              << size.x << "x" << size.y
+              << "\n";
+
+        SDL_SetWindowSize(window, size.x, size.y);
+
+        // The window manager may not allow the exact requested size.
+        SDL_GetWindowSize(window, &size.x, &size.y);
+    }
+
+    // NOTE: The window position refers to the window contents, excluding decorations.
+    const int x = usable_area.x + border_left + ((max_w - size.x) / 2);
+    const int y = usable_area.y + border_top + ((max_h - size.y) / 2);
+
+    TRACE << "Usable area: "
+          << usable_area.x << ", " << usable_area.y << ", "
+          << usable_area.w << "x" << usable_area.h
+          << ", borders (top, left, bottom, right): "
+          << border_top << ", " << border_left << ", "
+          << border_bottom << ", " << border_right
+          << ", placing window at: " << x << ", " << y
           << "\n";
 
-    panels::init(coords::px_to_gui(window_logical_size));
-
-    auto* const window = create_sdl_window(window_size, IsFullscreen::no);
-
-    return window;
+    SDL_SetWindowPosition(window, x, y);
 }
 
 // -----------------------------------------------------------------------------
@@ -235,6 +307,34 @@ void init_window()
 
         PANIC;
     }
+}
+
+void init_window_layout()
+{
+    if (!config::is_fullscreen()) {
+        fit_window_in_usable_area(g_sdl_window);
+    }
+
+    const auto window_px_dims = get_sdl_window_px_dims();
+
+    if (!config::is_fullscreen()) {
+        config::set_window_px_w(window_px_dims.x);
+        config::set_window_px_h(window_px_dims.y);
+    }
+
+    const auto window_logical_px_dims =
+        window_px_dims.scaled_down(
+            config::video_scale_factor());
+
+    TRACE << "Window size: "
+          << window_px_dims.x << "x"
+          << window_px_dims.y
+          << ", logical size: "
+          << window_logical_px_dims.x << "x"
+          << window_logical_px_dims.y
+          << "\n";
+
+    panels::init(coords::px_to_gui(window_logical_px_dims));
 
     update_rendering_offsets();
 }
@@ -350,11 +450,29 @@ void clear_screen()
 P get_native_resolution()
 {
     SDL_Rect bounds;
-    const auto result = SDL_GetDisplayUsableBounds(0, &bounds);
+    const auto result = SDL_GetDisplayBounds(0, &bounds);
 
     if (result != 0) {
         TRACE_ERROR_RELEASE
             << "Failed to read native resolution"
+            << "\n"
+            << SDL_GetError()
+            << "\n";
+
+        PANIC;
+    }
+
+    return {bounds.w, bounds.h};
+}
+
+P get_usable_resolution()
+{
+    SDL_Rect bounds;
+    const auto result = SDL_GetDisplayUsableBounds(0, &bounds);
+
+    if (result != 0) {
+        TRACE_ERROR_RELEASE
+            << "Failed to read usable resolution"
             << "\n"
             << SDL_GetError()
             << "\n";
