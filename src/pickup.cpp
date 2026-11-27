@@ -36,7 +36,7 @@ void try_pick()
     item::Item* const item = map::g_items.at(pos);
 
     if (!item) {
-        msg_log::add("I see nothing to pick up here.");
+        msg_log::add("There is nothing here to pick up.");
 
         return;
     }
