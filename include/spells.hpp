@@ -221,6 +221,9 @@ SpellId str_to_spell_id(const std::string& str);
 
 std::string spell_domain_title(SpellDomain domain);
 
+// Abbreviated spell domain titles.
+std::string spell_domain_title_short(SpellDomain domain);
+
 SpellSkill str_to_spell_skill_id(const std::string& str);
 
 std::string skill_to_str(SpellSkill skill);

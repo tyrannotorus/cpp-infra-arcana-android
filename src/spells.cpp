@@ -1081,6 +1081,39 @@ std::string spell_domain_title(const SpellDomain domain)
     return "";
 }
 
+std::string spell_domain_title_short(const SpellDomain domain)
+{
+    switch (domain) {
+    case SpellDomain::channeling:
+        return "Chn";
+
+    case SpellDomain::corruption:
+        return "Cor";
+
+    case SpellDomain::illusion:
+        return "Ill";
+
+    case SpellDomain::mind:
+        return "Mnd";
+
+    case SpellDomain::time:
+        return "Tim";
+
+    case SpellDomain::warding:
+        return "Wrd";
+
+    case SpellDomain::blood:
+        return "Bld";
+
+    case SpellDomain::END:
+        break;
+    }
+
+    ASSERT(false);
+
+    return "";
+}
+
 std::string skill_to_str(const SpellSkill skill)
 {
     switch (skill) {

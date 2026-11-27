@@ -50,6 +50,9 @@ static SpellSkill s_spell_skills[(size_t)SpellId::END];
 
 static bool s_is_forgotten[(size_t)SpellId::END];
 
+// Number of empty cells between each type of info on a spell menu line.
+static constexpr int s_menu_info_spacing = 2;
+
 static void draw_descr_box(const std::vector<ColoredString>& lines)
 {
     io::cover_panel(Panel::inventory_descr);
@@ -166,6 +169,32 @@ static void try_cast(Spell* const spell)
     }
 }
 
+// Draws "<label><value>" at the given position, if there is room for the label and the longest
+// possible value in the menu panel. Returns the x position of the next column (including the
+// spacing), or -1 if there was not enough room.
+static int try_draw_menu_column(
+    const std::string& label,
+    const std::string& value,
+    const int max_value_w,
+    const P& pos)
+{
+    const int column_w = (int)label.size() + max_value_w;
+
+    if ((pos.x + column_w) > panels::w(Panel::inventory_menu)) {
+        return -1;
+    }
+
+    io::draw_text(label, Panel::inventory_menu, pos, colors::dark_gray());
+
+    io::draw_text(
+        value,
+        Panel::inventory_menu,
+        pos.with_x_offset((int)label.size()),
+        colors::white());
+
+    return pos.x + column_w + s_menu_info_spacing;
+}
+
 static void draw_spell_menu_line(
     const Spell* const spell,
     const int y,
@@ -179,8 +208,13 @@ static void draw_spell_menu_line(
     const std::string name = spell->name();
 
     constexpr int cost_label_x = 30;
-    constexpr int skill_label_x = cost_label_x + 10;
-    constexpr int shock_label_x = skill_label_x + 11;
+
+    // The cost label has room for e.g. "SP: 10-12".
+    constexpr int cost_label_max_w = 9;
+
+    // Skill, domain, and shock info is placed after the cost label. Missing info does not leave
+    // a gap, the following info is shifted left instead.
+    constexpr int info_x = cost_label_x + cost_label_max_w + s_menu_info_spacing;
 
     int x = 0;
 
@@ -249,18 +283,11 @@ static void draw_spell_menu_line(
         io::draw_text(cost.str(), Panel::inventory_menu, {x, y}, cost_color);
     }
 
+    // NOTE: Once a column does not fit in the menu panel, no more columns are drawn.
+    int info_col_x = info_x;
+
     if (spell->can_be_improved_with_skill()) {
-        x = skill_label_x;
-
-        std::string str = "Skill: ";
-
-        io::draw_text(
-            str,
-            Panel::inventory_menu,
-            {x, y},
-            colors::dark_gray());
-
-        x += (int)str.size();
+        std::string str;
 
         switch (skill) {
         case SpellSkill::basic:        str = "I"; break;
@@ -269,33 +296,22 @@ static void draw_spell_menu_line(
         case SpellSkill::transcendent: str = "IV"; break;
         }
 
-        io::draw_text(
-            str,
-            Panel::inventory_menu,
-            {x, y},
-            colors::white());
+        info_col_x = try_draw_menu_column("Skill: ", str, 3, {info_col_x, y});
     }
 
-    if (spell->shock_type() != SpellShock::none) {
-        x = shock_label_x;
+    const SpellDomain domain = spell->domain();
 
-        std::string str = "Shock: ";
+    if ((info_col_x >= 0) && (domain != SpellDomain::END)) {
+        // NOTE: All abbreviated domain titles have the same length.
+        const std::string str = spells::spell_domain_title_short(domain);
 
-        io::draw_text(
-            str,
-            Panel::inventory_menu,
-            {x, y},
-            colors::dark_gray());
+        info_col_x = try_draw_menu_column("Domain: ", str, (int)str.size(), {info_col_x, y});
+    }
 
-        x += (int)str.size();
+    if ((info_col_x >= 0) && (spell->shock_type() != SpellShock::none)) {
+        const std::string str = std::string((int)spell->shock_type(), '*');
 
-        str = std::string((int)spell->shock_type(), '*');
-
-        io::draw_text(
-            str,
-            Panel::inventory_menu,
-            {x, y},
-            colors::white());
+        try_draw_menu_column("Shock: ", str, (int)SpellShock::severe, {info_col_x, y});
     }
 }
 

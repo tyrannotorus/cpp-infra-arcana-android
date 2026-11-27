@@ -85,6 +85,7 @@
 
 # Convenience / quality of life features
 - In the spell casting menu, fully affordable spells are now shown as green, otherwise gray (or magenta if forgotten).
+- In the spell casting menu, abbreviated spell domain is shown on each line.
 - All "y/n" prompts can now also be accepted with the enter key.
 - There is also a Controller Support mode, which can be enabled in the options menu. This mode is intended for cases such as binding a controller stick to the numpad's eight directional keys. In this mode, you must press the [Enter] key while holding a direction in order to execute a move.
 
