@@ -307,6 +307,11 @@ void MindLeechSting::on_melee_hit(actor::Actor& actor_hit, const int dmg)
 
     auto* const mon = m_actor_carrying;
 
+    // NOTE: The monster could have been killed when attacking (e.g. by the player's thorns).
+    if (!mon || !mon->is_alive()) {
+        return;
+    }
+
     if (actor::player_insanity() >= 50 ||
         map::g_player->m_properties.has(prop::Id::confused) ||
         map::g_player->m_properties.has(prop::Id::frenzied)) {

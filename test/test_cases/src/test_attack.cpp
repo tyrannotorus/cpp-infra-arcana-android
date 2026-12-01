@@ -4,12 +4,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
+#include <algorithm>
+#include <cctype>
 #include <cstddef>
+#include <string>
+#include <vector>
 
 #include "actor.hpp"
 #include "actor_data.hpp"
 #include "actor_death.hpp"
 #include "actor_factory.hpp"
+#include "actor_player_state.hpp"
+#include "actor_see.hpp"
 #include "attack.hpp"
 #include "catch.hpp"
 #include "game_time.hpp"
@@ -18,7 +24,10 @@
 #include "map.hpp"
 #include "msg_log.hpp"
 #include "player_bon.hpp"
+#include "property.hpp"
+#include "property_data.hpp"
 #include "property_factory.hpp"
+#include "property_handler.hpp"
 #include "terrain.hpp"
 #include "terrain_factory.hpp"
 #include "test_utils.hpp"
@@ -73,6 +82,74 @@ static bool starts_with_any_of(
             std::begin(sub_strings),
             std::end(sub_strings),
             pred));
+}
+
+static std::string to_lower(std::string str)
+{
+    std::transform(
+        std::begin(str),
+        std::end(str),
+        std::begin(str),
+        [](const unsigned char c) {
+            return (char)std::tolower(c);
+        });
+
+    return str;
+}
+
+static bool is_msg_in_history(const std::string& msg)
+{
+    clear_log_immediately_and_send_messages_to_history();
+
+    const std::vector<Msg> history = msg_log::history();
+
+    // NOTE: Case insensitive, since messages are printed in upper case while frenzied.
+    const std::string msg_lower = to_lower(msg);
+
+    return std::any_of(
+        std::begin(history),
+        std::end(history),
+        [&msg_lower](const Msg& history_msg) {
+            return to_lower(history_msg.text()).find(msg_lower) != std::string::npos;
+        });
+}
+
+static const std::string s_mind_leech_shocked_msg = "The Mind Leech looks shocked!";
+
+static actor::Actor& make_mind_leech_next_to_player()
+{
+    const P player_pos(20, 10);
+    const P mon_pos(21, 10);
+
+    map::update_terrain(terrain::make(terrain::Id::floor, player_pos));
+    map::update_terrain(terrain::make(terrain::Id::floor, mon_pos));
+
+    map::g_player->m_pos = player_pos;
+
+    actor::Actor& mon = *actor::make("MON_MIND_LEECH", mon_pos);
+
+    // Make the monster aware so it doesn't run its "aware phrase" when attacking.
+    mon.m_mon_aware_state.aware_counter = 100;
+
+    map::update_vision();
+
+    REQUIRE(actor::can_player_see_actor(mon));
+
+    // Reset/clear the message history
+    msg_log::init();
+
+    return mon;
+}
+
+static item::Wpn& get_mind_leech_sting(actor::Actor& mon)
+{
+    return static_cast<item::Wpn&>(*mon.m_inv.m_intrinsics[0]);
+}
+
+static void give_lots_of_hp(actor::Actor& actor)
+{
+    actor::change_max_hp(actor, 100000);
+    actor::restore_hp(actor, 100000, actor::AllowRestoreAboveMax::no);
 }
 
 TEST_CASE("Seen hostile monster attacking seen friendly monster")
@@ -604,4 +681,158 @@ TEST_CASE("Resisting attack damage type also resists paralysis")
     REQUIRE(map::g_player->m_hp == map::g_player->max_hp());
 
     REQUIRE(map::g_player->is_alive());
+}
+
+TEST_CASE("Mind leech sting causes shock to a sane player and makes the leech wait")
+{
+    test_utils::init_all();
+
+    actor::Actor& mon = make_mind_leech_next_to_player();
+
+    const int mon_hp_before = mon.m_hp;
+    const double shock_before = actor::player_state::g_shock;
+
+    get_mind_leech_sting(mon).on_melee_hit(*map::g_player, 1);
+
+    REQUIRE(actor::player_state::g_shock > shock_before);
+
+    REQUIRE(mon.is_alive());
+    REQUIRE(mon.m_hp == mon_hp_before);
+    REQUIRE(mon.m_properties.has(prop::Id::waiting));
+    REQUIRE(!mon.m_properties.has(prop::Id::confused));
+    REQUIRE(!mon.m_properties.has(prop::Id::terrified));
+
+    REQUIRE(!is_msg_in_history(s_mind_leech_shocked_msg));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Mind leech sting does not cause shock to a shock resistant player")
+{
+    test_utils::init_all();
+
+    actor::Actor& mon = make_mind_leech_next_to_player();
+
+    map::g_player->m_properties.apply(prop::make(prop::Id::r_shock));
+
+    REQUIRE(map::g_player->m_properties.has(prop::Id::r_shock));
+
+    const double shock_before = actor::player_state::g_shock;
+
+    get_mind_leech_sting(mon).on_melee_hit(*map::g_player, 1);
+
+    REQUIRE(actor::player_state::g_shock == shock_before);
+
+    // The leech still pauses after attacking.
+    REQUIRE(mon.m_properties.has(prop::Id::waiting));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Mind leech sting hurts the leech if the player mind is strange or chaotic")
+{
+    test_utils::init_all();
+
+    actor::Actor& mon = make_mind_leech_next_to_player();
+
+    // Enough hit points to survive the damage.
+    give_lots_of_hp(mon);
+
+    SECTION("Insane player")
+    {
+        actor::player_state::g_insanity = 100;
+    }
+
+    SECTION("Confused player")
+    {
+        map::g_player->m_properties.apply(prop::make(prop::Id::confused));
+
+        REQUIRE(map::g_player->m_properties.has(prop::Id::confused));
+    }
+
+    SECTION("Frenzied player")
+    {
+        map::g_player->m_properties.apply(prop::make(prop::Id::frenzied));
+
+        REQUIRE(map::g_player->m_properties.has(prop::Id::frenzied));
+    }
+
+    const double shock_before = actor::player_state::g_shock;
+
+    get_mind_leech_sting(mon).on_melee_hit(*map::g_player, 1);
+
+    REQUIRE(actor::player_state::g_shock == shock_before);
+
+    REQUIRE(mon.is_alive());
+    REQUIRE(mon.m_hp < mon.max_hp());
+    REQUIRE(mon.m_properties.has(prop::Id::confused));
+    REQUIRE(mon.m_properties.has(prop::Id::terrified));
+    REQUIRE(!mon.m_properties.has(prop::Id::waiting));
+
+    REQUIRE(is_msg_in_history(s_mind_leech_shocked_msg));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Mind leech sting has no effect if the leech is killed by thorns when attacking")
+{
+    test_utils::init_all();
+
+    actor::Actor& mon = make_mind_leech_next_to_player();
+
+    auto* const thorns = static_cast<prop::Thorns*>(prop::make(prop::Id::thorns));
+
+    // Always kill the leech when retaliating.
+    thorns->set_dmg(mon.m_hp);
+
+    map::g_player->m_properties.apply(thorns);
+
+    REQUIRE(map::g_player->m_properties.has(prop::Id::thorns));
+
+    // Ensure that the player survives the attacks.
+    give_lots_of_hp(*map::g_player);
+
+    bool is_player_mind_chaotic = false;
+
+    SECTION("Sane player")
+    {
+        is_player_mind_chaotic = false;
+    }
+
+    SECTION("Confused player")
+    {
+        map::g_player->m_properties.apply(prop::make(prop::Id::confused));
+
+        REQUIRE(map::g_player->m_properties.has(prop::Id::confused));
+
+        is_player_mind_chaotic = true;
+    }
+
+    const double shock_before = actor::player_state::g_shock;
+
+    const double take_dmg_shock_before =
+        actor::player_state::g_player_total_shock_from_src[(size_t)ShockSrc::take_damage];
+
+    // Attack until the leech hits the player (and is killed by thorns).
+    for (int i = 0; (i < 10000) && mon.is_alive(); ++i) {
+        game_time::g_allow_tick = true;
+
+        attack::melee(&mon, mon.m_pos, map::g_player->m_pos, get_mind_leech_sting(mon));
+    }
+
+    REQUIRE(!mon.is_alive());
+
+    if (is_player_mind_chaotic) {
+        REQUIRE(!is_msg_in_history(s_mind_leech_shocked_msg));
+    }
+    else {
+        const double take_dmg_shock =
+            actor::player_state::g_player_total_shock_from_src[(size_t)ShockSrc::take_damage] -
+            take_dmg_shock_before;
+
+        // The only shock taken should be from the damage of the leech attack.
+        REQUIRE(actor::player_state::g_shock == (shock_before + take_dmg_shock));
+    }
+
+    test_utils::cleanup_all();
 }
