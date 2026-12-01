@@ -149,6 +149,65 @@ TEST_CASE("Melee attack data has reduced damage with weakened player")
     test_utils::cleanup_all();
 }
 
+TEST_CASE("Melee attack by weakened attacker is a weak attack and not a backstab")
+{
+    test_utils::init_all();
+
+    const P p1(20, 10);
+    const P p2(21, 10);
+
+    map::update_terrain(terrain::make(terrain::Id::floor, p1));
+    map::update_terrain(terrain::make(terrain::Id::floor, p2));
+
+    map::g_player->m_pos = p1;
+
+    actor::Actor& mon = *actor::make("MON_ZOMBIE", p2);
+
+    actor::update_player_fov();
+
+    // Unaware defender, so that attacks by non-weakened attackers are backstabs.
+    mon.m_mon_aware_state.aware_counter = 0;
+    mon.m_mon_aware_state.player_aware_of_me_counter = 1;
+
+    auto& wpn = static_cast<item::Wpn&>(*item::make(item::Id::axe));
+
+    {
+        const MeleeAttData att_data(map::g_player, mon, wpn);
+
+        REQUIRE(!att_data.is_weak_attack);
+        REQUIRE(att_data.is_backstab);
+    }
+
+    map::g_player->m_properties.apply(prop::make(prop::Id::weakened));
+
+    {
+        const MeleeAttData att_data(map::g_player, mon, wpn);
+
+        REQUIRE(att_data.is_weak_attack);
+        REQUIRE(!att_data.is_backstab);
+    }
+
+    // Monster attacking the player.
+    mon.m_properties.apply(prop::make(prop::Id::weakened));
+
+    {
+        const MeleeAttData att_data(&mon, *map::g_player, wpn);
+
+        REQUIRE(att_data.is_weak_attack);
+    }
+
+    // Attacks without an attacker (e.g. traps) are never weak.
+    {
+        const MeleeAttData att_data(nullptr, mon, wpn);
+
+        REQUIRE(!att_data.is_weak_attack);
+    }
+
+    delete &wpn;
+
+    test_utils::cleanup_all();
+}
+
 TEST_CASE("Melee attack data has reduced damage with weakened and poisoned player")
 {
     test_utils::init_all();

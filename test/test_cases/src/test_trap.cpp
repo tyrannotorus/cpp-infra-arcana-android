@@ -12,6 +12,10 @@
 #include "direction.hpp"
 #include "game_time.hpp"
 #include "global.hpp"
+#include "item.hpp"
+#include "item_att_property.hpp"
+#include "item_data.hpp"
+#include "item_factory.hpp"
 #include "map.hpp"
 #include "player_bon.hpp"
 #include "player_spells.hpp"
@@ -244,6 +248,23 @@ TEST_CASE("Do not forget frenzy")
     // Frenzy should STILL not be forgotten now.
     REQUIRE(player_spells::is_spell_forgotten(SpellId::darkbolt));
     REQUIRE(!player_spells::is_spell_forgotten(SpellId::frenzy));
+
+    test_utils::cleanup_all();
+}
+
+TEST_CASE("Poisoned spear trap weapon applies poison on melee attacks")
+{
+    test_utils::init_all();
+
+    // Spear traps attack via melee, without an attacking actor.
+    item::Item* const wpn = item::make(item::Id::trap_spear_poison);
+
+    const ItemAttackProp& att_prop = wpn->prop_applied_on_melee(nullptr);
+
+    REQUIRE(att_prop.prop);
+    REQUIRE(att_prop.prop->id() == prop::Id::poisoned);
+
+    delete wpn;
 
     test_utils::cleanup_all();
 }
