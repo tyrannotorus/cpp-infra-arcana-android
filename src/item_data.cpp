@@ -878,7 +878,8 @@ void init()
 
         "Melee attacks performed with a dagger against an unaware "
         "opponent do +200% damage (in addition to the normal +50% "
-        "damage from stealth attacks).",
+        "damage from stealth attacks), except against creatures "
+        "resistant to piercing damage.",
 
         "Melee attacks with daggers are silent."};
     d.weight = Weight::light;
@@ -2237,7 +2238,8 @@ void init()
         "fire or energy) takes 1-4 irresistible damage instead.",
 
         "Attacking an unaware opponent with a dagger does +200% damage "
-        "(in addition to the normal +50% damage from stealth attacks).",
+        "(in addition to the normal +50% damage from stealth attacks), "
+        "except against creatures resistant to piercing damage.",
     };
     d.weight = Weight::light;
     d.tile = gfx::TileId::dagger;

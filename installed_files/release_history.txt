@@ -47,6 +47,7 @@
 
 # Items
 - Reworked The Talisman of Reflection into Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
+- The +200% dagger backstab damage bonus no longer applies against creatures resistant to piercing damage.
 
 # Traps
 - Renamed "Magic traps" to "Sigils" and made more diverse behavior possible. For example "triggering" them can happen in other ways than by stepping on them, and they may not just have a one-time effect.

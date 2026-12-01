@@ -234,6 +234,67 @@ TEST_CASE("Melee attack data has reduced damage against pierce resistance")
     test_utils::cleanup_all();
 }
 
+TEST_CASE("Dagger backstab bonus does not apply against pierce resistance")
+{
+    test_utils::init_all();
+
+    player_bon::pick_bg(Bg::war_vet);
+
+    const P p1(20, 10);
+    const P p2(21, 10);
+
+    map::update_terrain(terrain::make(terrain::Id::floor, p1));
+    map::update_terrain(terrain::make(terrain::Id::floor, p2));
+
+    map::g_player->m_pos = p1;
+
+    actor::Actor& mon = *actor::make("MON_ZOMBIE", p2);
+
+    actor::update_player_fov();
+
+    // Unaware defender, so that attacks are backstabs.
+    mon.m_mon_aware_state.aware_counter = 0;
+    mon.m_mon_aware_state.player_aware_of_me_counter = 1;
+
+    REQUIRE(!mon.m_properties.has(prop::Id::reduced_pierce_dmg));
+
+    // Both weapons are piercing, only the dagger has the backstab bonus.
+    auto& dagger = static_cast<item::Wpn&>(*item::make(item::Id::dagger));
+    auto& spear = static_cast<item::Wpn&>(*item::make(item::Id::spear));
+
+    REQUIRE(dagger.data().melee.dmg_type == DmgType::piercing);
+    REQUIRE(spear.data().melee.dmg_type == DmgType::piercing);
+
+    // 10-10 +2 (min and max is the same, for determinism).
+    dagger.set_base_melee_dmg({10, 10, 2});
+    spear.set_base_melee_dmg({10, 10, 2});
+
+    {
+        const MeleeAttData dagger_att(map::g_player, mon, dagger);
+        const MeleeAttData spear_att(map::g_player, mon, spear);
+
+        REQUIRE(dagger_att.is_backstab);
+        REQUIRE(spear_att.is_backstab);
+        REQUIRE(dagger_att.dmg > spear_att.dmg);
+    }
+
+    mon.m_properties.apply(prop::make(prop::Id::reduced_pierce_dmg));
+
+    {
+        const MeleeAttData dagger_att(map::g_player, mon, dagger);
+        const MeleeAttData spear_att(map::g_player, mon, spear);
+
+        REQUIRE(dagger_att.is_backstab);
+        REQUIRE(spear_att.is_backstab);
+        REQUIRE(dagger_att.dmg == spear_att.dmg);
+    }
+
+    delete &dagger;
+    delete &spear;
+
+    test_utils::cleanup_all();
+}
+
 TEST_CASE("Ranged attack data")
 {
     test_utils::init_all();

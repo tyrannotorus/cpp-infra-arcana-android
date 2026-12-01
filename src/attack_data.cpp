@@ -237,12 +237,13 @@ MeleeAttData::MeleeAttData(
             }
         }
 
-        // +200% damage if attacking with a dagger.
-        const item::Id id = wpn.data().id;
+        // +200% damage if attacking with a dagger (not against pierce resistant defenders).
+        if (!is_reduced_pierce_dmg(wpn.data().melee.dmg_type, *defender)) {
+            const item::Id id = wpn.data().id;
 
-        if ((id == item::Id::dagger) ||
-            (id == item::Id::shadow_dagger)) {
-            dmg_pct += 200;
+            if ((id == item::Id::dagger) || (id == item::Id::shadow_dagger)) {
+                dmg_pct += 200;
+            }
         }
 
         is_backstab = true;
