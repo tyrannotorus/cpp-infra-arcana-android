@@ -434,7 +434,7 @@ File:                sfx_aza_gaze.ogg
 Source (1):          https://freesound.org/people/scrbun/sounds/583402/
 Author (1):          scrbun (username on freesound.org)
 Original title (1):  edsscreamr.mp3
-License (1)          CC0 1.0 Universal (CC0 1.0)
+License (1):         CC0 1.0 Universal (CC0 1.0)
 Source (2):          https://freesound.org/people/Wakerone/sounds/513821/
 Author (2):          Wakerone (username on freesound.org)
 Original title (2):  Free Demon Ghost Sounds.mp3
@@ -657,7 +657,7 @@ File:                sfx_hit_whip_scourge.ogg
 Source (1):          https://freesound.org/people/qubodup/sounds/182577/
 Author (1):          qubodup (username on freesound.org)
 Original title (1):  WHIP.flac
-License (1)          CC0 1.0 Universal (CC0 1.0)
+License (1):         CC0 1.0 Universal (CC0 1.0)
 Source (2):          https://freesound.org/people/magnuswaker/sounds/522091/
 Author (2):          magnuswaker (username on freesound.org)
 Original title (2):  Pound of Flesh 1
@@ -1018,6 +1018,24 @@ Author:              jkerman (username on freesound.org)
 License:             Attribution 4.0 International (CC BY 4.0)
 Original title:      Ancient Roar of Death
 Changes made:        Cut must of the sound, applied effects.
+
+File:                sfx_eldritch_undoing_hit.ogg
+Source:              https://freesound.org/people/Bertsz/sounds/524305/
+Author:              Bertsz (username on freesound.org)
+License:             CC0 1.0 Universal (CC0 1.0)
+Original title:      Wet Spell shoot
+Changes made:        Cut parts of the sound
+
+File:                sfx_brazier_crash.ogg
+Source (1):          https://freesound.org/people/xkeril/sounds/703247/
+Author (1):          xkeril (username on freesound.org)
+Original title (1):  Big falling debris (crash)
+License (1):         CC0 1.0 Universal (CC0 1.0)
+Source (2):          https://freesound.org/people/hykenfreak/sounds/331621/
+Author (2):          hykenfreak (username on freesound.org)
+Original title (2):  Flame Ignition
+License (2):         Attribution 4.0 International (CC BY 4.0)
+Changes made:        Mixed parts of files 1 and 2 above, changed treble/bass
 
 File:                musica_cthulhiana_fragment_madness.ogg
 Source:              Track "Madness" from music album "Fragment" (2010, Prowler/Ghost Records)

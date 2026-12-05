@@ -13,6 +13,7 @@
 #include "actor_hit.hpp"
 #include "actor_see.hpp"
 #include "attack_internal.hpp"
+#include "audio.hpp"
 #include "common_text.hpp"
 #include "game_time.hpp"
 #include "item.hpp"
@@ -166,6 +167,8 @@ void dmg_unnatural_creature(actor::Actor& actor, actor::Actor* const attacker, c
     }
 
     if (actor::can_player_see_actor(actor)) {
+        audio::play(audio::SfxId::eldritch_undoing_hit);
+
         const std::string name = text_format::first_to_upper(actor.name_the());
 
         msg_log::add(name + " unravels.", msg_clr);

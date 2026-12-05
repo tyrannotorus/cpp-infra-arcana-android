@@ -2960,10 +2960,7 @@ void Brazier::hit(
 
 void Brazier::topple(const Dir direction, actor::Actor& actor)
 {
-    const auto alerts_mon =
-        actor::is_player(&actor)
-        ? AlertsMon::yes
-        : AlertsMon::no;
+    const auto alerts_mon = actor::is_player(&actor) ? AlertsMon::yes : AlertsMon::no;
 
     std::string snd_msg = "I hear a crash.";
 
@@ -2975,11 +2972,11 @@ void Brazier::topple(const Dir direction, actor::Actor& actor)
 
     Snd snd(
         snd_msg,
-        audio::SfxId::END,
+        audio::SfxId::brazier_crash,
         IgnoreMsgIfOriginSeen::no,
         m_pos,
         &actor,
-        SndVol::low,
+        SndVol::high,
         alerts_mon);
 
     snd_emit::run(snd);
@@ -3007,8 +3004,6 @@ void Brazier::topple(const Dir direction, actor::Actor& actor)
             expl_pos = my_pos;
             expl_d = -2;
         }
-
-        // TODO: Emit sound from explosion center
 
         explosion::run(
             expl_pos,

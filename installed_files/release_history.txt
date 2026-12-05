@@ -60,13 +60,14 @@
 - Slightly reduced burning duration from the Fire Hound/Beast fire breath attacks.
 - Winged Corpses now have a melee attack cooldown period, similar to Ravens.
 - All monsters (except Ghouls) now very slowly regenerate hit points.
-- Added more monsters and reworked some existing monsters
+- Added more monsters and reworked some existing monsters.
 
 # Map generation
 - Added inscribed terrain (urns, pillars) to the special levels.
 
 # Terrain objects
 - Reduced chance of recalling forgotten spells when studying inscriptions.
+- Braziers crashing (e.g. when kicked) now have "loud" in-game sound reach (like firing a gun).
 - Warded doors can no longer be jammed (by iron spikes or the Control Object spell). Jamming an unwarded door (i.e. its ward has been removed) turns it into a regular jammed wooden door.
 - Trying to close or jam something in a position that cannot be seen (e.g. while blind) now always spends a turn, and any closed door found this way is remembered on the map.
 - Inscriptions (on inscribed objects and Monoliths) cannot be read while standing in darkness (unless having darkvision), or while unable to read for other reasons (e.g. confusion or the "cannot read" curse), similar to reading manuscripts.
@@ -83,6 +84,7 @@
 ##############################
 # Design
 - Replaced the main menu logo with a new one.
+- Added brazier crashing audio.
 
 # Convenience / quality of life features
 - In the spell casting menu, fully affordable spells are now shown as green, otherwise gray (or magenta if forgotten).
