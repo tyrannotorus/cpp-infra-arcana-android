@@ -34,7 +34,7 @@ Optional convenience commands and shortcuts:
    Shift     Hold while pressing a move key to move until interrupted
    Tab       MELEE ATTACK adjacent monster (or further away if wielding a
              melee weapon with long reach), or DISARM adjacent trap
-   Numpad 0 Open/close MAP
+   Numpad 0  Open/close MAP
 
 General menu and window commands:
    Esc       In-game menu, or cancel/proceed
@@ -118,15 +118,15 @@ On the right hand side of the screen, information is listed about your character
                          hit chance is affected by several other factors, such
                          as your character's skill and the creature attacked)
 
-   Alt     8.5 +0% 4/7 : Your prepared (alternative) weapon
-   
-                         The weapon in this example is a firearm, "5/6" is the
+   Alt   8.5 +0% (4/7) : Your prepared (alternative) weapon
+
+                         The weapon in this example is a firearm, "4/7" is the
                          weapon's loaded and maximum ammunition
 
    Lantern         100 : Remaining number of turns that your Electric Lantern
                          can be used for
 
-   Med. Suppl.      24 : Remaining Medical Bag Supplies
+   Med Suppl        24 : Remaining Medical Bag Supplies
                          See "Hit Points, Wounds and healing" for more info
 
    Armor             3 : Armor Points
@@ -145,7 +145,7 @@ On the right hand side of the screen, information is listed about your character
 
    Diseased            : You are currently diseased
 
-The properties at the bottom can be temporary properties (e.g. from spells), PERMANENT intrinsic properties (printed in capital letters, e.g. "CURSED"), or properties granted by wearing or wielding items.
+The properties at the bottom can be temporary properties (e.g. from spells), PERMANENT intrinsic properties (printed in capital letters, e.g. "CURSED"), or properties granted by wearing or wielding items (printed within asterisks, e.g. "*Fire Res*").
 
 --------------------------------------------------------------------------------
 Inventory handling
@@ -153,11 +153,11 @@ Inventory handling
 The inventory can be accessed in four ways:
 
    (1) Pressing "i" opens a full view of your inventory
-Here, you can see all of your inventory slots (see below), and a complete list of your carried items. Selecting an inventory slot (with enter or a letter key), either puts away an existing item from the slot, or opens a list of items that you can equip in the slot.
+Here, you can see all of your inventory slots (see below), and a complete list of your carried items. Selecting an inventory slot (with enter or a letter key) either puts away an existing item from the slot, or opens a list of items that you can equip in the slot.
 
 Items are equipped in different inventory slots:
-   * Wielded  - your currently used melee weapon or firearm
-   * Prepared - the weapon to switch to when pressing "z"
+   * Weapon   - your currently used melee weapon or firearm
+   * Ready    - the weapon to switch to when pressing "z"
    * Body     - item worn on your body (e.g. an armor or a jacket)
    * Head     - item worn on your head (e.g. a gas mask)
 
@@ -171,7 +171,7 @@ The item stack previously thrown from (if any) is shown at the top with the "t" 
 
 Note that explosives are not used like throwing weapons. Instead they are used by first igniting or priming the explosive, this is done by "activating" it (can be done from the "a" inventory screen, see above) - now you can see your character colored yellow as a warning that you are holding an ignited explosive. Press "t", and aim somewhere (in some cases the game will mark the area around your aim position to indicate the explosion size - be careful though, there may be unseen objects blocking the throw path). Press "t" again to throw the explosive toward the aim position.
 
-In any inventory screen, you can see percentage values to the far right of each item. This is how many percent of your total carried weight that each item takes (the numbers roughly adds up to 100%, but there will be rounding errors, since decimals are not shown). So if you are overburdened, an item with a high percentage value might be a good candidate to drop.
+In any inventory screen, you can see percentage values to the far right of each item. This is how many percent of your total carried weight that each item takes (the numbers roughly add up to 100%, but there will be rounding errors, since decimals are not shown). So if you are overburdened, an item with a high percentage value might be a good candidate to drop.
 
 --------------------------------------------------------------------------------
 Hit Points, Wounds and healing
@@ -182,9 +182,9 @@ The state of your physical health is described in two ways:
 This represents minor injuries such as bruises, sprains, or light bleeding - and also general combat morale, fatigue, stance, etc. If your Hit Points reach 0, it means you received a killing blow, or the circumstances are such that you can no longer fight back (you are fallen, pinned or completely exhausted). Hit Points usually regenerate automatically over time.
 
    (2) Wounds
-This represents more serious long-term damage. Wounds are received when you take a high amount of damage in one hit. Each Wound reduces your fighting abilities, maximum HP, and HP regeneration rate. Five concurrent wounds results in death.
+This represents more serious long-term damage. Wounds are received when you take a high amount of damage in one hit. Each Wound reduces your fighting abilities, maximum HP, and HP regeneration rate. Five concurrent wounds result in death.
 
-There is an item called a "Medical Bag", which has a certain number of "supplies". When activated, it can be used to either sanitize an infection, treat a WOUND, or do a quick patch-up that restores some Hit Points. When bitten or clawed by certain monsters, you can become Infected; This should be treated before the infection turns into a disease! Treating infections or doing a quick patch-up only require a few supplies, while treating wounds requires more.
+There is an item called a "Medical Bag", which has a certain number of "supplies". When activated, it can be used to either sanitize an infection, treat a WOUND, or do a quick patch-up that restores some Hit Points. When bitten or clawed by certain monsters, you can become Infected; this should be treated before the infection turns into a disease! Treating infections or doing a quick patch-up only require a few supplies, while treating wounds requires more.
 
 --------------------------------------------------------------------------------
 Spirit and spell casting
@@ -196,9 +196,9 @@ Your Spirit Points are shown like this:
 
 You can learn spells by casting them from manuscripts. Casting spells "naturally" (without manuscripts) will drain some of your spirit.
 
-To cast memorized spells, press "x" to open a menu for selecting which spell to cast. In this menu you can see the Spirit cost per spell (the cost is a range of values, and the spirit drained is a random value in this range), and your skill level for each spell (Occultist characters can learn to cast spells at higher levels by picking certain traits).
+To cast memorized spells, press "x" to open a menu for selecting which spell to cast. In this menu you can see the cost per spell (the cost is a range of values, and the amount drained is a random value in this range), and your skill level for each spell. Most spells cost Spirit, but some cost Hit Points instead. Spells that you can safely afford are shown in green. Occultists and Exorcists can learn to cast spells at higher levels by picking certain traits.
 
-When casting a spell, you will get a warning if the spell could potentially drain all your remaining Spirit. You can then press y/n to attempt casting or abort. Casting the spell in this situation is a gamble with death.
+When casting a spell, you will get a warning if the spell could potentially drain all your remaining Spirit (or Hit Points). You can then press y/n to attempt casting or abort. Casting the spell in this situation is a gamble with death.
 
 There are also other ways you can lose Spirit, for example some monsters can drain your Spirit with their attacks.
 
@@ -207,7 +207,7 @@ Insanity
 --------------------------------------------------------------------------------
 "A few steps more, and our breaths were literally snatched from us by what we saw; so literally that Thornton, the psychic investigator, actually fainted in the arms of the dazed man who stood behind him. Norrys, his plump face utterly white and flabby, simply cried out inarticulately; whilst I think that what I did was to gasp or hiss, and cover my eyes. The man behind me - the only one of the party older than I - croaked the hackneyed "My God!" in the most cracked voice I ever heard. Of seven cultivated men, only Sir William Brinton retained his composure; a thing the more to his credit because he led the party and must have seen the sight first."-H.P. Lovecraft, "Rats in the Walls"
 
-Certain events in this game affects the sanity and composure of your character. One of the main threats to your mental health are the various horrifying creatures that inhabit the game world. When inside your view, some creatures may cause a vague unease, while others are very disturbing to behold. Your mind also takes a hit when you use occult powers, carry weird artifacts, or stand in darkness, etc. Finally, there is a slow perpetual taxing of your mind from exploring and dwelling in this haunted dungeon.
+Certain events in this game affect the sanity and composure of your character. One of the main threats to your mental health is the various horrifying creatures that inhabit the game world. When inside your view, some creatures may cause a vague unease, while others are very disturbing to behold. Your mind also takes a hit when you use occult powers, carry weird artifacts, or stand in darkness, etc. Finally, there is a slow perpetual taxing of your mind from exploring and dwelling in this haunted dungeon.
 
 Your mental health is represented by two percentage values:
    * "Shock" is your level of stress and paranoia in the current situation
@@ -225,9 +225,9 @@ If your Insanity reaches 100%, you are hopelessly lost, and the game is over.
 --------------------------------------------------------------------------------
 Sneaking and backstabbing
 --------------------------------------------------------------------------------
-Monsters unaware of your presence have a blue background on their map icon. This is their default mode. While in this state they may roam the map, but they will not actively search for you or purposefully attack you. If you attack an unaware opponent in melee, the attack does +50% extra damage, and has a very high chance to hit.
+Monsters unaware of your presence have a blue background on their map icon. This is their default mode. While in this state they may roam the map, but they will not actively search for you or purposefully attack you. If you attack an unaware opponent in melee, the attack does +50% extra damage, and has a significantly higher chance to hit.
 
-For each turn you spend in a monsters visual area (for monsters with sight - some monsters are naturally blind), there is a chance that it will either completely detect you, or become "suspicious". While suspicious, the monster has an increased chance of detecting you (watch out for messages about monsters looking "wary" or "disturbed").
+For each turn you spend in a monster's visual area (for monsters with sight - some monsters are naturally blind), there is a chance that it will either completely detect you, or become "suspicious". While suspicious, the monster has an increased chance of detecting you (watch out for messages about monsters looking "wary" or "disturbed").
 
 Some monsters have the ability to sneak as well. You automatically attempt to detect them while they are in your visual area.
 
@@ -237,9 +237,9 @@ The chances of one creature detecting another are affected by:
    * Light and darkness
    * Distance
 
-When you stay out of an aware monster's vision for a certain number of turns (and nothing else alerts it), it will "forget" about you. The number of turns this takes depends on the monster; A simple animal may only care for a couple of turns after it loses sight, while a human will remain aware longer.
+When you stay out of an aware monster's vision for a certain number of turns (and nothing else alerts it), it will "forget" about you. The number of turns this takes depends on the monster; a simple animal may only care for a couple of turns after it loses sight, while a human will remain aware longer.
 
-Monsters also react to noise, and may disturb nearby monsters when becoming aware, alerting them to your presence. Medium and heavy melee weapons will make noise on attacks, so a light weapon might be more ideal for a stealthy combat approach. Some sounds are louder than others, for example firing a gun or kicking down a door is likely to attract some attention.
+Monsters also react to noise, and may disturb nearby monsters when becoming aware, alerting them to your presence. Most medium and heavy melee weapons will make noise on attacks, so a light weapon might be more ideal for a stealthy combat approach. Some sounds are louder than others, for example firing a gun or toppling a brazier is likely to attract some attention.
 
 --------------------------------------------------------------------------------
 High scores and memorial files
@@ -248,9 +248,9 @@ Winning is not necessarily the sole purpose of Infra Arcana - there is also chal
 
 After each game is finished, information such as player name and dungeon level reached is stored in a "memorial file" on the disk, and a high score entry is added (unless you manually quit the game by pressing "Q"). The high score list can be viewed by selecting the main menu option "Graveyard". Selecting a high score entry on this screen will show the corresponding stored memorial file.
 
-In addition to this, the top high score entries show up as gravestones on the first level of the game (in the forest). Bumping a gravestone shows a short summary of the high score entry.
+In addition to this, the top high score entries show up as gravestones or statues on the first level of the game (in the forest). Bumping a gravestone or statue shows a short summary of the high score entry.
 
-Score values are calculated based on your experience points (including points gained after the maximum character level is reached), which is then multiplied by several factors.
+Score values are calculated based on your experience points (including points gained after the maximum character level is reached), which are then multiplied by several factors.
 
 The factors contributing to a higher score value are:
    * Experience points gained
@@ -258,4 +258,4 @@ The factors contributing to a higher score value are:
    * Fewer turns spent
    * Lower insanity
 
-Also, when winning the game, some large bonus factors are added. Every winning game is guaranteed to have a better score than any non-winning game.
+Also, when winning the game, some large bonus factors are added.

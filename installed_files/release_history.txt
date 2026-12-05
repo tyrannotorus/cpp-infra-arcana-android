@@ -9,11 +9,11 @@
 - Added many new spells, and made some previous monster-only spells available to the player. Some of the new spells are also available to various monsters.
 - The Spectral Weapons spell is changed to Projected Strike, and simply performs melee attacks with the carried weapons, instead of summoning floating weapons.
 - Some spells that previously were noisy can now be cast silently.
-- Some spells no longer automatically makes the target creature aware of the caster - i.e. unless a spell casting sound is heard, they can be cast on a target without them becoming aware.
+- Some spells no longer automatically make the target creature aware of the caster - i.e. unless a spell casting sound is heard, they can be cast on a target without them becoming aware.
 - The Terrify spell also has a chance to make the victims faint.
-- Made monster and player spell casting consistent regarding noise; monsters also cast silent spells without makings sounds. If a casting is seen and not heard, a "visual" message is printed instead (e.g. "The Cultist makes gestures in the air").
+- Made monster and player spell casting consistent regarding noise; monsters also cast silent spells without making sounds. If a casting is seen and not heard, a "visual" message is printed instead (e.g. "The Cultist makes gestures in the air").
 - Spell shock cost is now shown in the spell casting menu.
-- Status effects like confusion or burning no longer prevents casting Crimson Passage to end the effect.
+- Status effects like confusion or burning no longer prevent casting Crimson Passage to end the effect.
 - The Purge spell (that Exorcists start with) now also targets Outer Beings (new concept) in addition to Undead creatures.
 - Failing to concentrate when casting a spell (e.g. while burning or doomed) no longer costs any spirit or health, it only spends a turn.
 - Failing to concentrate when reading a manuscript no longer destroys the manuscript, it only spends a turn.
@@ -28,13 +28,13 @@
 - The focused state from Meditative now prevents failing to concentrate when casting spells or reading manuscripts.
 - Most Exorcist spell traits now provide or upgrade multiple spells.
 - Exorcists only get extra traits at levels 2 and 6 (instead of 2, 4 and 6).
-- Exorcists start with a Heavy Coat (2 armor)
+- Exorcists start with a Heavy Coat (2 armor).
 - Reworked Bane of the Undead into "Eldritch Undoing": Physical damage attacks against Outer Beings (new concept) and Undead creatures have a 25% chance of dealing double damage as pure irresistible damage, +20% hit chance against such creatures.
 
 # Status effects
 - "Doomed" is now considered an upgrade of "Cursed", a creature cannot be both cursed and doomed simultaneously.
 - Removed the health/spirit/mind "sap" status effects. The Mind Leech monster now (again) just directly causes shock when it attacks, and the "sapping" magical traps have been removed.
-- Removed all sources of temporary disease (monster disease spell, disease from fountains and tombs); Now only infections cause disease, which is permanent. (It was strange that some things only caused a tiny disease, while infections caused a super serious permanent DISEASE.)
+- Removed all sources of temporary disease (monster disease spell, disease from fountains and tombs); now only infections cause disease, which is permanent. (It was strange that some things only caused a tiny disease, while infections caused a super serious permanent DISEASE.)
 - Getting infected again while already infected now reduces the remaining time until the infection turns into disease by 25% (previously repeated infections had very little effect).
 - Poisoning no longer lowers evasion (only melee damage and melee hit chance).
 - Clairvoyance (now a spell, see above) also detects inscribed terrain.
@@ -46,7 +46,7 @@
 - Added hallucination insanity event.
 
 # Items
-- Reworked The Talisman of Reflection into Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
+- Reworked the Talisman of Reflection into the Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
 - The +200% dagger backstab damage bonus no longer applies against creatures resistant to piercing damage.
 
 # Traps
@@ -71,9 +71,6 @@
 - Trying to close or jam something in a position that cannot be seen (e.g. while blind) now always spends a turn, and any closed door found this way is remembered on the map.
 - Inscriptions (on inscribed objects and Monoliths) cannot be read while standing in darkness (unless having darkvision), or while unable to read for other reasons (e.g. confusion or the "cannot read" curse), similar to reading manuscripts.
 
-# Convenience / quality of life features
-- Status effects from worn items (e.g. Asbestos Suite) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
-
 # Misc balancing
 - Reduced chance of recalling forgotten spells when studying inscriptions.
 - Reduced shock from studying inscribed terrain objects by half.
@@ -90,7 +87,8 @@
 - In the spell casting menu, fully affordable spells are now shown as green, otherwise gray (or magenta if forgotten).
 - In the spell casting menu, abbreviated spell domain is shown on each line.
 - All "y/n" prompts can now also be accepted with the enter key.
-- There is also a Controller Support mode, which can be enabled in the options menu. This mode is intended for cases such as binding a controller stick to the numpad's eight directional keys. In this mode, you must press the [Enter] key while holding a direction in order to execute a move.
+- Status effects from worn items (e.g. Asbestos Suit) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
+- Added a Controller Support mode, which can be enabled in the options menu. This mode is intended for cases such as binding a controller stick to the numpad's eight directional keys. In this mode, you must press the [Enter] key while holding a direction in order to execute a move.
 
 # Other user interface changes
 - Unified the animation delay option to just a single "base delay" option. Also tweaked the default animation delay value and various factors used in different places for nicer animations (in particular, the Tommy Gun animation could previously be almost invisible).
@@ -110,10 +108,7 @@
 ##############################
 # Modability, game data
 ##############################
-
-##############################
-# Other
-##############################
+- Added data/monster_types.xml with base monster types, which monster definitions in monsters.xml can build on. This avoids lots of duplicated data, and common data for a monster type can be changed in one place.
 
 ============================================================
 = v23.0.0 (May 18, 2025)
