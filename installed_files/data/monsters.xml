@@ -6372,7 +6372,7 @@
         <attributes>
             <hit_points>80</hit_points>
             <spirit>50</spirit>
-            <melee>60</melee>
+            <melee>70</melee>
             <size>MONSIZE_GIANT</size>
             <always_prevent_knockback>true</always_prevent_knockback>
             <shock_level>MONSHOCK_MIND_SHATTERING</shock_level>
