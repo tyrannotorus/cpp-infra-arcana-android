@@ -4119,7 +4119,7 @@ int SpellCancellation::max_dist(SpellSkill skill) const
 
 Range SpellCancellation::damage_for_vulnerable_creatures() const
 {
-    return {1, 4};
+    return {1, 6};
 }
 
 std::vector<CancelledPropData> SpellCancellation::negative_effect_types_cancelled() const
