@@ -1,5 +1,5 @@
 ============================================================
-= v23.1.0 (WORK IN PROGRESS)
+= v24.0.0 (WORK IN PROGRESS)
 ============================================================
 ##############################
 # Gameplay
@@ -66,7 +66,6 @@
 - Added inscribed terrain (urns, pillars) to the special levels.
 
 # Terrain objects
-- Reduced chance of recalling forgotten spells when studying inscriptions.
 - Braziers crashing (e.g. when kicked) now have "loud" in-game sound reach (like firing a gun).
 - Warded doors can no longer be jammed (by iron spikes or the Control Object spell). Jamming an unwarded door (i.e. its ward has been removed) turns it into a regular jammed wooden door.
 - Trying to close or jam something in a position that cannot be seen (e.g. while blind) now always spends a turn, and any closed door found this way is remembered on the map.
@@ -76,6 +75,7 @@
 - Status effects from worn items (e.g. Asbestos Suite) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
 
 # Misc balancing
+- Reduced chance of recalling forgotten spells when studying inscriptions.
 - Reduced shock from studying inscribed terrain objects by half.
 - The Spiked Mace is now a blunt weapon instead of piercing (so that it's not ineffective against pierce resistant monsters like Worm Masses).
 
