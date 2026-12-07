@@ -160,11 +160,17 @@ static void dump_text(xml::Element* text_e, actor::ActorData& data)
                 "use_cultist_messages",
                 data.use_cultist_aware_msg_mon_hidden);
 
-        data.spell_msg =
+        data.spell_msg_sound =
                 xml::get_text_str(
                         xml::first_child(
                                 text_e,
-                                "spell_message"));
+                                "spell_message_sound"));
+
+        data.spell_msg_visual =
+                xml::get_text_str(
+                        xml::first_child(
+                                text_e,
+                                "spell_message_visual"));
 
         auto* death_msg_e = xml::first_child(text_e, "death_message");
 
@@ -293,7 +299,6 @@ static void dump_attributes(xml::Element* attrib_e, actor::ActorData& data)
         data.is_rat = xml::has_child(attrib_e, "rat");
         data.is_canine = xml::has_child(attrib_e, "canine");
         data.is_spider = xml::has_child(attrib_e, "spider");
-        data.is_undead = xml::has_child(attrib_e, "undead");
         data.is_ghost = xml::has_child(attrib_e, "ghost");
         data.is_ghoul = xml::has_child(attrib_e, "ghoul");
         data.is_snake = xml::has_child(attrib_e, "snake");
@@ -336,7 +341,7 @@ static void dump_intr_attack_property(
                 TRACE_ERROR_RELEASE
                         << "Invalid attack property chance: "
                         << attack_data.prop_applied.pct_chance_to_apply
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -629,7 +634,7 @@ static void read_actor_definitions_xml()
 
         const std::string file_path = paths::data_dir() + "monsters.xml";
 
-        TRACE << "Loading " << file_path << std::endl;
+        TRACE << "Loading " << file_path << "\n";
 
         xml::load_file(file_path, doc);
 
@@ -637,12 +642,12 @@ static void read_actor_definitions_xml()
 
         auto* mon_e = xml::first_child(top_e);
 
-        TRACE << "Reading monster data" << std::endl;
+        TRACE << "Reading monster data" << "\n";
 
         for (; mon_e; mon_e = xml::next_sibling(mon_e, "monster")) {
                 const std::string id = xml::get_attribute_str(mon_e, "id");
 
-                TRACE << "Reading monster data for ID: " << id << std::endl;
+                TRACE << "Reading monster data for ID: " << id << "\n";
 
                 actor::ActorData& data = actor::g_data[id];
 
@@ -759,14 +764,14 @@ void ActorData::reset()
         smell_msg = "";
         aware_sfx_mon_seen = audio::SfxId::END;
         aware_sfx_mon_hidden = audio::SfxId::END;
-        spell_msg = "";
+        spell_msg_sound = "";
+        spell_msg_visual = "";
         erratic_move_pct = 0;
         mon_shock_lvl = MonShockLvl::none;
         is_humanoid = false;
         is_rat = false;
         is_canine = false;
         is_spider = false;
-        is_undead = false;
         is_ghost = false;
         is_ghoul = false;
         is_snake = false;

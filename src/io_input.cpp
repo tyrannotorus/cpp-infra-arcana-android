@@ -119,7 +119,7 @@ static void handle_window_event()
 {
         switch (s_sdl_event.window.event) {
         case SDL_WINDOWEVENT_SIZE_CHANGED: {
-                TRACE << "Window resized" << std::endl;
+                TRACE << "Window resized" << "\n";
 
                 // The window is always fullscreen, so this is the device
                 // being rotated (or the system insets changing) - the panels
@@ -128,14 +128,14 @@ static void handle_window_event()
         } break;
 
         case SDL_WINDOWEVENT_RESTORED: {
-                TRACE << "Window restored" << std::endl;
+                TRACE << "Window restored" << "\n";
         } break;
 
         case SDL_WINDOWEVENT_FOCUS_LOST: {
         } break;
 
         case SDL_WINDOWEVENT_FOCUS_GAINED: {
-                TRACE << "Window gained focus" << std::endl;
+                TRACE << "Window gained focus" << "\n";
 
                 states::draw();
                 io::update_screen();
@@ -145,7 +145,7 @@ static void handle_window_event()
         } break;
 
         case SDL_WINDOWEVENT_EXPOSED: {
-                TRACE << "Window exposed" << std::endl;
+                TRACE << "Window exposed" << "\n";
 
                 states::draw();
                 io::update_screen();
@@ -214,7 +214,7 @@ static void handle_keydown_event()
         case SDLK_F7:
         case SDLK_F8:
         case SDLK_F9:
-        case SDLK_F10: {
+        case SDLK_F10:       {
                 s_is_done_reading_input = true;
         } break;
 

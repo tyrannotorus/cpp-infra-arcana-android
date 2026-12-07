@@ -28,9 +28,11 @@ enum class Id
         r_breath,
         r_disease,
         r_shock,
-        // NOTE: The purpose of this is only to prevent blindness for "eyeless" monsters
-        // (e.g. constructs such as animated weapons), and is only intended as a natural property -
-        // not for e.g. gas masks.
+        // NOTE: The purpose of this is only to prevent blindness for "eyeless" monsters, and is
+        // only intended as a natural property - not for e.g. gas masks.
+        //
+        // TODO: It would probably be better if this was "eyeless".
+        //
         r_blind,
         r_para,  // Mostly intended as a natural property for monsters
         r_spell,
@@ -49,7 +51,6 @@ enum class Id
         darkvision,
         poisoned,
         paralyzed,
-        delayed_by_liquid,  // Delayed for a turn due to bumping liquid terrain
         terrified,
         confused,
         hallucinating,
@@ -102,8 +103,8 @@ enum class Id
         // ("cowardly monsters", e.g. Troglodytes).
         others_terrified_on_death,
 
-        // Properties describing the actors body or method of moving around.  These affect which
-        // terrain types the actor can move through, but may have other effects as well.
+        // Properties describing the actors body or method of moving around. These mainly affect
+        // which terrain types the actor can move through, but may have other effects as well.
         flying,
         tiny_flying,  // E.g. Locusts
         ethereal,
@@ -112,6 +113,11 @@ enum class Id
         burrowing,
         moves_through_earth,  // Moves through walls/rubble, but does not destroy it.
         water_creature,       // Not delayed by water, e.g. Water Hounds/Beasts, Leviathan.
+
+        // Misc additional properties describing what type of creature this is.
+        undead,       // Various interactions.
+        outer_being,  // Various interactions.
+        summoned,
 
         // Properties mostly used for AI control.
         waiting,  // Prevent acting - also used for player
@@ -124,18 +130,15 @@ enum class Id
         descend,
         zuul_possess_priest,
         possessed_by_zuul,
-        shapeshifts,  // For the Shapeshifter monster
-        zealot_stop,  // The Zealot pauses and "gropes about"
+        delayed_by_liquid,  // Delayed for a turn due to bumping liquid terrain
+        shapeshifts,        // For the Shapeshifter monster
+        zealot_stop,        // The Zealot pauses and "gropes about"
         major_clapham_summon,
         allies_ghoul_player,
         spectral_wpn,
         aiming,
         nailed,
         wound,
-        summoned,
-        hp_sap,
-        spi_sap,
-        mind_sap,
         hit_chance_penalty_curse,
         increased_shock_curse,
         cannot_read_curse,
@@ -148,6 +151,7 @@ enum class Id
         moribund,            // Flagellant low health bonuses
         thorns,              // From the Thorns spell
         crimson_passage,     // From the Crimson Passage spell
+        temporal_echo,       // From the Temporal Echo spell
 
         END
 };
@@ -172,23 +176,24 @@ struct PropData
         Id id {Id::END};
         Range std_rnd_turns {10, 10};
         Range std_rnd_dlvls {0, 0};
-        std::string name {};
-        std::string name_short {};
-        std::string descr {};
-        std::string msg_start_player {};
-        std::string msg_start_mon {};
-        std::string msg_end_player {};
-        std::string msg_end_mon {};
-        std::string msg_res_player {};
-        std::string msg_res_mon {};
-        std::string historic_msg_start_permanent {};
-        std::string historic_msg_end_permanent {};
+        std::string name;
+        std::string name_short;
+        std::string descr;
+        std::string msg_start_player;
+        std::string msg_start_mon;
+        std::string msg_end_player;
+        std::string msg_end_mon;
+        std::string msg_res_player;
+        std::string msg_res_mon;
+        std::string historic_msg_start_permanent;
+        std::string historic_msg_end_permanent;
         bool allow_display_turns {true};
         bool update_vision_on_toggled {false};
         bool force_interrupt_player_on_start {false};
         DurationOnMoreBehavior duration_on_more {DurationOnMoreBehavior::longest};
         bool allow_test_on_bot {false};
         PropAlignment alignment {PropAlignment::neutral};
+        Id is_upgrade_of {Id::END};
 };
 
 extern PropData g_data[(size_t)Id::END];
@@ -196,6 +201,8 @@ extern PropData g_data[(size_t)Id::END];
 void init();
 
 Id str_to_prop_id(const std::string& str);
+
+std::string name(prop::Id id);
 
 std::string descr(Id id);
 

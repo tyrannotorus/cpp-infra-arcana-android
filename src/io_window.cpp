@@ -31,9 +31,9 @@ static SDL_Window* create_sdl_window()
         if (SDL_GetDisplayBounds(0, &display_bounds) != 0) {
                 TRACE_ERROR_RELEASE
                         << "Failed to read display bounds"
-                        << std::endl
+                        << "\n"
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -49,9 +49,9 @@ static SDL_Window* create_sdl_window()
 
         if (!window) {
                 TRACE << "Failed to create window: "
-                      << std::endl
+                      << "\n"
                       << SDL_GetError()
-                      << std::endl;
+                      << "\n";
         }
 
         TRACE_FUNC_END;
@@ -104,9 +104,9 @@ void init_window()
         if (!g_sdl_window) {
                 TRACE_ERROR_RELEASE
                         << "Failed to set up window"
-                        << std::endl
+                        << "\n"
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -116,7 +116,7 @@ void init_window()
         TRACE << "Window size: "
               << px_dims.x << "x"
               << px_dims.y
-              << std::endl;
+              << "\n";
 }
 
 void layout_window()
@@ -141,7 +141,7 @@ bool on_window_resized()
         TRACE << "New window size: "
               << px_dims.x << "x"
               << px_dims.y
-              << std::endl;
+              << "\n";
 
         layout_window();
 

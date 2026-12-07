@@ -311,13 +311,21 @@ Item* make(const Id item_id, const int nr_items)
 
         case Id::scroll_aura_of_decay:
         case Id::scroll_cataclysm:
-        case Id::scroll_telep:
+        case Id::scroll_teleport:
+        case Id::scroll_temporal_echo:
         case Id::scroll_pestilence:
+        case Id::scroll_mirror_images:
         case Id::scroll_enfeeble:
+        case Id::scroll_curse:
+        case Id::scroll_poison:
         case Id::scroll_slow:
         case Id::scroll_terrify:
+        case Id::scroll_threat_projection:
         case Id::scroll_bless:
+        case Id::scroll_cancellation:
+        case Id::scroll_inscribe_boundary_sigil:
         case Id::scroll_darkbolt:
+        case Id::scroll_gnawing_torrent:
         case Id::scroll_aza_gaze:
         case Id::scroll_control_object:
         case Id::scroll_light:
@@ -328,6 +336,7 @@ Item* make(const Id item_id, const int nr_items)
         case Id::scroll_see_invis:
         case Id::scroll_premonition:
         case Id::scroll_erudition:
+        case Id::scroll_expulsion:
         case Id::scroll_haste:
         case Id::scroll_spell_shield:
         case Id::scroll_thorns:
@@ -526,7 +535,7 @@ Item* make(const Id item_id, const int nr_items)
                       << "non-stackable item: "
                       << (int)d->id << ", "
                       << r->name(ItemNameType::plain)
-                      << std::endl;
+                      << "\n";
 
                 ASSERT(false);
         }

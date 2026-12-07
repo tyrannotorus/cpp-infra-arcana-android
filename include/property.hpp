@@ -63,9 +63,9 @@ enum class PropDurationMode
 struct DmgResistData
 {
         bool is_resisted {false};
-        std::string msg_resist_player {};
+        std::string msg_resist_player;
         // Not including monster name, e.g. "seems unaffected"
-        std::string msg_resist_mon {};
+        std::string msg_resist_mon;
 };
 
 enum class PropEnded
@@ -139,9 +139,14 @@ public:
                 return m_nr_turns_left == 0;
         }
 
-        virtual PropAlignment alignment() const
+        PropAlignment alignment() const
         {
-                return m_data.alignment;
+                return m_data->alignment;
+        }
+
+        bool is_upgrade_of(const Id id)
+        {
+                return id == m_data->is_upgrade_of;
         }
 
         virtual void cycle_graphics() {}
@@ -153,32 +158,32 @@ public:
 
         virtual bool allow_display_turns() const
         {
-                return m_data.allow_display_turns;
+                return m_data->allow_display_turns;
         }
 
         virtual std::string name() const
         {
-                return m_data.name;
+                return m_data->name;
         }
 
         virtual std::string name_short() const
         {
-                return m_data.name_short;
+                return m_data->name_short;
         }
 
         std::string descr() const
         {
-                return m_data.descr;
+                return m_data->descr;
         }
 
         virtual std::string msg_end_player() const
         {
-                return m_data.msg_end_player;
+                return m_data->msg_end_player;
         }
 
         virtual bool should_update_vision_on_toggled() const
         {
-                return m_data.update_vision_on_toggled;
+                return m_data->update_vision_on_toggled;
         }
 
         virtual bool allow_see() const
@@ -412,8 +417,8 @@ public:
 protected:
         friend class PropHandler;
 
-        const Id m_id;
-        const PropData& m_data;
+        Id m_id;
+        const PropData* m_data;
 
         int m_nr_turns_left;
         int m_nr_dlvls_left;
@@ -541,7 +546,7 @@ private:
 
         int m_countdown {-1};
 
-        std::vector<std::string> m_allowed_mon_ids {};
+        std::vector<std::string> m_allowed_mon_ids;
 };
 
 class ZealotStop : public Prop
@@ -571,6 +576,9 @@ public:
         int melee_dmg_penalty_pct() const override;
         int ability_mod(AbilityId ability) const override;
         PropEnded on_actor_turn() override;
+
+private:
+        void handle_damage() const;
 };
 
 class Aiming : public Prop
@@ -581,6 +589,23 @@ public:
 
         int ability_mod(AbilityId ability) const override;
         PropEnded on_hit(int dmg, DmgType dmg_type, actor::Actor* attacker) override;
+};
+
+class TemporalEcho : public Prop
+{
+public:
+        TemporalEcho() :
+                Prop(Id::temporal_echo) {}
+
+        PropEnded on_hit(int dmg, DmgType dmg_type, actor::Actor* attacker) override;
+
+        void on_end() override;
+
+        void set_percent_damage_dealt(int pct);
+
+private:
+        int m_dmg_taken {0};
+        int m_pct_dmg_dealt {100};
 };
 
 class Blind : public Prop
@@ -906,67 +931,6 @@ public:
         int armor_points() const override;
 };
 
-class HpSap : public Prop
-{
-public:
-        HpSap();
-
-        void save() const override;
-        void load() override;
-
-        std::string name_short() const override
-        {
-                return "Life Sapped(" + std::to_string(m_nr_drained) + ")";
-        }
-
-        void on_more(const Prop& new_prop) override;
-        int max_hp_mod() const override;
-        void set_nr_drained(int value);
-
-private:
-        int m_nr_drained;
-};
-
-class SpiSap : public Prop
-{
-public:
-        SpiSap();
-
-        void save() const override;
-        void load() override;
-
-        std::string name_short() const override
-        {
-                return "Spirit Sapped(" + std::to_string(m_nr_drained) + ")";
-        }
-
-        void on_more(const Prop& new_prop) override;
-        int max_sp_mod() const override;
-
-private:
-        int m_nr_drained;
-};
-
-class MindSap : public Prop
-{
-public:
-        MindSap();
-
-        void save() const override;
-        void load() override;
-
-        std::string name_short() const override
-        {
-                return "Mind Sapped(" + std::to_string(m_nr_drained) + "%)";
-        }
-
-        void on_more(const Prop& new_prop) override;
-        int player_extra_min_shock() const override;
-
-private:
-        int m_nr_drained;
-};
-
 class Waiting : public Prop
 {
 public:
@@ -1170,11 +1134,31 @@ public:
         void on_applied() override;
 };
 
+class Undead : public Prop
+{
+public:
+        Undead() :
+                Prop(Id::undead) {}
+
+        PropEnded affect_move_dir(Dir& dir) override;
+};
+
+class OuterBeing : public Prop
+{
+public:
+        OuterBeing() :
+                Prop(Id::outer_being) {}
+
+        PropEnded affect_move_dir(Dir& dir) override;
+};
+
 class Summoned : public Prop
 {
 public:
         Summoned() :
                 Prop(Id::summoned) {}
+
+        PropEnded affect_move_dir(Dir& dir) override;
 
         void on_end() override;
 };
@@ -1250,8 +1234,6 @@ public:
         RPhys() :
                 Prop(Id::r_phys) {}
 
-        void on_applied() override;
-        bool is_resisting_other_prop(Id prop_id) const override;
         DmgResistData is_resisting_dmg(DmgType dmg_type) const override;
 };
 
@@ -1461,17 +1443,15 @@ class CorpseRises : public Prop
 {
 public:
         CorpseRises() :
-                Prop(Id::corpse_rises),
-                m_has_risen(false),
-                m_nr_turns_until_allow_rise(2) {}
+                Prop(Id::corpse_rises) {}
 
         PropActResult on_act() override;
 
         void on_death() override;
 
 private:
-        bool m_has_risen;
-        int m_nr_turns_until_allow_rise;
+        bool m_has_risen {false};
+        int m_nr_turns_until_allow_rise {2};
 };
 
 class SpawnsZombiePartsOnDestroyed : public Prop
@@ -1706,7 +1686,7 @@ public:
         std::optional<std::string> override_actor_descr() const override;
 
 private:
-        std::unique_ptr<item::Item> m_discarded_item {};
+        std::unique_ptr<item::Item> m_discarded_item;
         std::string get_weapon_name() const;
 };
 

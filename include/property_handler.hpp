@@ -58,8 +58,8 @@ enum class PropEndAllowHistoricMsg
 
 struct PropListEntry
 {
-        ColoredString title {};
-        std::string descr {};
+        ColoredString title;
+        std::string descr;
         const Prop* prop {nullptr};
 };
 
@@ -75,14 +75,9 @@ struct PropEndConfig
                 allow_msg(msg_allowed),
                 allow_historic_msg(historic_msg_allowed) {}
 
-        const PropEndAllowCallEndHook allow_end_hook {
-                PropEndAllowCallEndHook::yes};
-
-        const PropEndAllowMsg allow_msg = {
-                PropEndAllowMsg::yes};
-
-        const PropEndAllowHistoricMsg allow_historic_msg {
-                PropEndAllowHistoricMsg::yes};
+        PropEndAllowCallEndHook allow_end_hook {PropEndAllowCallEndHook::yes};
+        PropEndAllowMsg allow_msg = {PropEndAllowMsg::yes};
+        PropEndAllowHistoricMsg allow_historic_msg {PropEndAllowHistoricMsg::yes};
 };
 
 // Each actor has an instance of this
@@ -119,22 +114,21 @@ public:
 
         void remove_props_for_item(const item::Item* item);
 
-        // Fast method for checking if a certain property id is applied
-        bool has(const Id id) const
-        {
-                return m_prop_count_cache[(size_t)id] > 0;
-        }
+        // Fast methods for checking if a certain property id is applied
+        bool has(Id id) const;
+        bool has_any(const std::vector<Id>& ids) const;
 
         Prop* prop(Id id) const;
 
+        // NOTE: These only ever ends INTRINSIC properties (never properties from worn items for
+        // example).
         bool end_prop(Id id, const PropEndConfig& config = {});
+        bool end_temporary_prop(Id id, const PropEndConfig& config = {});
 
         std::vector<ColoredString> property_names_short() const;
-
         std::vector<PropListEntry> property_names_and_descr() const;
 
-        std::vector<PropListEntry> temporary_negative_properties();
-
+        bool is_temporary_prop(const Prop& prop) const;
         bool is_temporary_negative_prop(const Prop& prop) const;
         bool has_temporary_negative_prop_mon() const;
 
@@ -227,12 +221,23 @@ public:
         bool is_resisting_dmg(DmgType dmg_type, Verbose verbose) const;
 
 private:
-        void print_resist_msg(const Prop& prop);
-        void print_start_msg(const Prop& prop);
+        template <typename Pred>
+        bool end_prop_if(Id id, const PropEndConfig& prop_end_config, Pred&& pred);
 
-        bool try_apply_more_on_existing_intr_prop(const Prop& new_prop, Verbose verbose);
+        void print_resist_msg(const Prop& prop) const;
+        void print_start_msg(const Prop& prop) const;
 
-        bool is_resisting_prop(Id id) const;
+        void handle_resistance_trait_reducing_duration(Prop& prop) const;
+
+        bool handle_resisting_prop(const Prop& prop, Verbose verbose) const;
+
+        void set_prop_duration_on_more_applied(Prop& prop_to_update, const Prop& other_prop) const;
+
+        void handle_upgrade_of_existing_intr_prop(Prop& new_prop);
+
+        bool handle_apply_more_on_existing_intr_prop(const Prop& new_prop, Verbose verbose) const;
+
+        void handle_status_effects_hint(const Prop& prop) const;
 
         // A hook that prints messages, updates FOV, etc, and also calls the on_end() property hook.
         //

@@ -226,8 +226,7 @@ void reset(const P& dims)
 
         for (int x = 0; x < map_w; ++x) {
                 for (int y = 0; y < map_h; ++y) {
-                        auto* const wall =
-                                terrain::make(terrain::Id::wall, {x, y});
+                        terrain::Terrain* const wall = terrain::make(terrain::Id::wall, {x, y});
 
                         set_terrain(wall);
                 }
@@ -237,7 +236,7 @@ void reset(const P& dims)
         game_time::erase_all_mobs();
         game_time::reset_current_actor_idx();
 
-        for (auto* room : g_room_list) {
+        for (room::Room* room : g_room_list) {
                 delete room;
         }
 
@@ -528,18 +527,34 @@ actor::Actor* random_closest_actor(
 
         ASSERT(dist_to_nearest != INT_MAX);
 
-        // Store all actors with distance equal to the nearest distance
+        // Store all actors with distance equal to the nearest distance.
+        //
+        // Always target mirror images first if present among the closest actors.
+        //
         std::vector<actor::Actor*> closest_actors;
+        std::vector<actor::Actor*> closest_mirror_images;
 
-        for (auto* actor : actors) {
+        for (actor::Actor* actor : actors) {
                 if (king_dist(c, actor->m_pos) == dist_to_nearest) {
-                        closest_actors.push_back(actor);
+                        if (actor->m_data->id == "MON_MIRROR_IMAGE") {
+                                closest_mirror_images.push_back(actor);
+                        }
+                        else {
+                                closest_actors.push_back(actor);
+                        }
                 }
         }
 
-        ASSERT(!closest_actors.empty());
+        ASSERT(!closest_actors.empty() || !closest_mirror_images.empty());
 
-        return rnd::element(closest_actors);
+        if (!closest_mirror_images.empty()) {
+                // Mirror images exist at the distance of the closest actor(s), force a random
+                // mirror image to be selected over any other creature type.
+                return rnd::element(closest_mirror_images);
+        }
+        else {
+                return rnd::element(closest_actors);
+        }
 }
 
 bool is_pos_inside_map(const P& pos)

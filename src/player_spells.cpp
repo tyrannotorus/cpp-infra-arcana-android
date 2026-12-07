@@ -25,6 +25,7 @@
 #include "direction.hpp"
 #include "draw_box.hpp"
 #include "io.hpp"
+#include "item_data.hpp"
 #include "map.hpp"
 #include "msg_log.hpp"
 #include "panel.hpp"
@@ -174,7 +175,6 @@ static void draw_spell_menu_line(
                 color);
 }
 
-
 // -----------------------------------------------------------------------------
 // player_spells
 // -----------------------------------------------------------------------------
@@ -254,20 +254,8 @@ void learn_spell(const SpellId id, const Verbose verbose)
 
         Spell* const spell = spells::make(id);
 
-        const bool player_can_learn = spell->player_can_learn();
-
-        ASSERT(player_can_learn);
-
-        // Robustness for release mode
-        if (!player_can_learn) {
-                return;
-        }
-
         if (verbose == Verbose::yes) {
-                msg_log::add(
-                        "I can now cast " +
-                        spell->name() +
-                        " from memory.");
+                msg_log::add("I can now cast " + spell->name() + " from memory.");
         }
 
         s_learned_spells.push_back(spell);
@@ -295,8 +283,6 @@ void remove_learned_spell(const SpellId id)
         }
 
         const Spell* const spell = *spell_iterator;
-
-        ASSERT(spell->player_can_learn());
 
         delete spell;
 
@@ -329,17 +315,17 @@ bool recall_spell(const SpellId id)
 {
         TRACE_FUNC_BEGIN;
 
-        TRACE << "Trying to recall spell id '" << (int)id << "'" << std::endl;
+        TRACE << "Trying to recall spell id '" << (int)id << "'" << "\n";
 
         if (!is_spell_forgotten(id)) {
-                TRACE << "Spell not forgotten" << std::endl;
+                TRACE << "Spell not forgotten" << "\n";
 
                 TRACE_FUNC_END;
 
                 return false;
         }
 
-        TRACE << "Spell is forgotten, recalling" << std::endl;
+        TRACE << "Spell is forgotten, recalling" << "\n";
 
         std::unique_ptr<const Spell> spell(spells::make(id));
 
@@ -374,11 +360,11 @@ void incr_spell_skill(const SpellId id, const Verbose verbose)
         TRACE
                 << "Increasing spell skill for spell id: "
                 << (int)id
-                << std::endl;
+                << "\n";
 
         SpellSkill& skill = s_spell_skills[(size_t)id];
 
-        TRACE << "skill before: " << (int)skill << std::endl;
+        TRACE << "skill before: " << (int)skill << "\n";
 
         if (skill != SpellSkill::master) {
                 skill = (SpellSkill)((int)skill + 1);
@@ -395,7 +381,7 @@ void incr_spell_skill(const SpellId id, const Verbose verbose)
                         "!");
         }
 
-        TRACE << "skill after: " << (int)skill << std::endl;
+        TRACE << "skill after: " << (int)skill << "\n";
 }
 
 SpellSkill spell_skill(const SpellId id)
@@ -423,7 +409,7 @@ SpellSkill spell_skill(const SpellId id)
         // Focused + Sage skill bonus - max level is master.
         if ((skill < SpellSkill::master) &&
             properties.has(prop::Id::meditative_focused) &&
-            player_bon::has_trait(Trait::sage)) {
+            player_bon::has_trait(TraitId::sage)) {
                 skill = (SpellSkill)((int)skill + 1);
         }
 
@@ -557,7 +543,7 @@ void BrowseSpell::draw_spell_descr()
 
         const SpellSkill skill = player_spells::spell_skill(spell->id());
 
-        // The rows hold only names - the cost leads the text instead,
+        // The rows hold only names - cost and shock lead the text instead,
         // and the skill level is already part of the description
         const Range cost = spell->cost_range(skill, map::g_player);
 
@@ -566,8 +552,26 @@ void BrowseSpell::draw_spell_descr()
                 ? "spirit"
                 : "hit points";
 
-        std::vector<std::string> paragraphs = {
-                "Costs " + cost.str() + " " + resource + " to cast."};
+        std::string lead = "Costs " + cost.str() + " " + resource + " to cast.";
+
+        switch (spell->shock_type()) {
+        case SpellShock::none:
+                break;
+
+        case SpellShock::mild:
+                lead += " Shock: mild.";
+                break;
+
+        case SpellShock::disturbing:
+                lead += " Shock: disturbing.";
+                break;
+
+        case SpellShock::severe:
+                lead += " Shock: severe.";
+                break;
+        }
+
+        std::vector<std::string> paragraphs = {lead};
 
         const std::vector<std::string> descr =
                 spell->descr(skill, SpellSrc::learned);
@@ -579,7 +583,7 @@ void BrowseSpell::draw_spell_descr()
 
         m_descr.draw(
                 m_descr.wrap_paragraphs(paragraphs),
-                colors::light_white());
+                colors::text());
 }
 
 void BrowseSpell::draw()

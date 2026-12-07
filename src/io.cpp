@@ -49,7 +49,7 @@ static SDL_Surface* load_surface(const std::string& path)
                         << path
                         << "': "
                         << IMG_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -107,7 +107,7 @@ static SDL_Surface* load_surface_as_rgba32(const std::string& path)
                         << path
                         << "': "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -248,7 +248,7 @@ static void draw_black_contour_in_rect(
                                                 << (int)b
                                                 << " - at position: "
                                                 << x << "x" << y
-                                                << std::endl;
+                                                << "\n";
 
                                         PANIC;
                                 }
@@ -338,7 +338,7 @@ static void verify_tile_colors(
                                 << x
                                 << "x"
                                 << y
-                                << std::endl;
+                                << "\n";
                         PANIC;
                 }
         }
@@ -362,7 +362,7 @@ static void verify_surface_size(
                         << expected_size.x
                         << "x"
                         << expected_size.y
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -379,7 +379,7 @@ static SDL_Texture* create_texture_from_surface(SDL_Surface& surface)
                 TRACE_ERROR_RELEASE
                         << "Failed to create texture from surface: "
                         << IMG_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -432,7 +432,7 @@ static SDL_Renderer* create_renderer()
                 TRACE
                         << "No vsync capable renderer, retrying without: "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 renderer = SDL_CreateRenderer(io::g_sdl_window, -1, 0U);
         }
@@ -441,7 +441,7 @@ static SDL_Renderer* create_renderer()
                 TRACE_ERROR_RELEASE
                         << "Failed to create SDL renderer: "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -452,14 +452,14 @@ static SDL_Renderer* create_renderer()
                 TRACE_ERROR_RELEASE
                         << "Could not get RendererInfo: "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
 
         TRACE
                 << "Created SDL Renderer with name: '" << info.name << "'"
-                << std::endl;
+                << "\n";
 
         std::string flags_str;
 
@@ -483,7 +483,7 @@ static SDL_Renderer* create_renderer()
                         flags_str, "SDL_RENDERER_TARGETTEXTURE");
         }
 
-        TRACE << "Flags: [" + flags_str + "]" << std::endl;
+        TRACE << "Flags: [" + flags_str + "]" << "\n";
 
         TRACE_FUNC_END;
 
@@ -507,12 +507,7 @@ static void load_logo()
 {
         TRACE_FUNC_BEGIN;
 
-        // Use a smaller image if graphics are scaled, otherwise the logo looks
-        // gigantic.
-        const std::string img_path =
-                (config::video_scale_factor() == 1)
-                ? paths::logo_img_path()
-                : paths::logo_small_img_path();
+        const std::string img_path = paths::logo_img_path();
 
         io::g_logo_texture = load_texture(img_path);
 
@@ -525,7 +520,7 @@ static void load_font()
 
         const std::string img_path = paths::fonts_dir() + config::font_name();
 
-        TRACE << "Loading font image: " << img_path << std::endl;
+        TRACE << "Loading font image: " << img_path << "\n";
 
         // NOTE: A known 32 bit format - the recolor and contour passes below
         // address the pixels directly
@@ -603,7 +598,7 @@ static void load_tiles()
                 << atlas_px_dims.x << "x" << atlas_px_dims.y
                 << " pixels for "
                 << (int)gfx::TileId::END << " tiles"
-                << std::endl;
+                << "\n";
 
         SDL_Surface* const atlas =
                 SDL_CreateRGBSurfaceWithFormat(
@@ -617,7 +612,7 @@ static void load_tiles()
                 TRACE_ERROR_RELEASE
                         << "Failed to create tile atlas surface: "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -705,9 +700,9 @@ void init_sdl()
         if (SDL_Init(sdl_init_flags) == -1) {
                 TRACE_ERROR_RELEASE
                         << "Failed to init SDL"
-                        << std::endl
+                        << "\n"
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -719,9 +714,9 @@ void init_sdl()
         if (IMG_Init(sdl_img_flags) == -1) {
                 TRACE_ERROR_RELEASE
                         << "Failed to init SDL_image"
-                        << std::endl
+                        << "\n"
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }
@@ -772,9 +767,9 @@ void init_sdl_audio()
         if (result == -1) {
                 TRACE_ERROR_RELEASE
                         << "Failed to init SDL_mixer"
-                        << std::endl
+                        << "\n"
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 ASSERT(false);
         }
@@ -1140,7 +1135,7 @@ void cover_cell(const Panel panel, const P& offset)
         cover_area(panel, offset, {1, 1});
 }
 
-void draw_logo()
+void draw_logo(Color color)
 {
         set_display(Display::screen);
 
@@ -1155,7 +1150,7 @@ void draw_logo()
                 &img_px_dims.x,
                 &img_px_dims.y);
 
-        const P px_pos((screen_px_w - img_px_dims.x) / 2, 0);
+        const P px_pos((screen_px_w - img_px_dims.x) / 2, gui_to_px_coords_y(1));
 
         SDL_Rect render_rect;
 
@@ -1166,9 +1161,9 @@ void draw_logo()
 
         mark_current_display_used({px_pos, px_pos + img_px_dims - 1});
 
-        const int mod_value = std::min(255, (config::brightness_pct() * 255) / 100);
+        color = color.with_brightness(config::brightness_pct());
 
-        SDL_SetTextureColorMod(g_logo_texture, mod_value, mod_value, mod_value);
+        SDL_SetTextureColorMod(g_logo_texture, color.r(), color.g(), color.b());
 
         SDL_RenderCopy(g_sdl_renderer, g_logo_texture, nullptr, &render_rect);
 }
@@ -1198,7 +1193,7 @@ std::string sdl_pref_dir()
 
         SDL_free(path_ptr);
 
-        TRACE << "SDL_GetPrefPath returned path '" << path_str << "'" << std::endl;
+        TRACE << "SDL_GetPrefPath returned path '" << path_str << "'" << "\n";
 
         TRACE_FUNC_END;
 

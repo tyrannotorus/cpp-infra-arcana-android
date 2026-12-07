@@ -77,7 +77,7 @@ private:
         std::vector<Bg> m_bgs {};
 };
 
-class PickOccultistState : public CreateCharPageState
+class PickOccultistBgState : public CreateCharPageState
 {
 public:
         void on_start() override;
@@ -99,7 +99,7 @@ protected:
         void draw_page_content() override;
 
 private:
-        std::vector<OccultistDomain> m_domains {};
+        std::vector<SpellDomain> m_domains {};
 };
 
 class PickTraitState : public CreateCharPageState
@@ -142,12 +142,12 @@ private:
         // (prerequisites not met) - the unavailable traits are browsable
         // (shown in red, with their prerequisites in the description) but
         // cannot be selected
-        Trait trait_at(int idx) const;
+        TraitId trait_at(int idx) const;
 
         bool is_idx_unavail(int idx) const;
 
-        std::vector<Trait> m_traits_avail {};
-        std::vector<Trait> m_traits_unavail {};
+        std::vector<TraitId> m_traits_avail {};
+        std::vector<TraitId> m_traits_unavail {};
 
         std::string m_title;
         IsCharacterCreationTraitPick m_is_char_creation;
@@ -181,7 +181,7 @@ protected:
         void draw_page_content() override;
 
 private:
-        std::vector<Trait> m_traits_can_be_removed {};
+        std::vector<TraitId> m_traits_can_be_removed {};
 };
 
 class EnterNameState : public State

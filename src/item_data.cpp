@@ -1580,8 +1580,13 @@ void init()
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
-        d.id = Id::scroll_telep;
+        d.id = Id::scroll_teleport;
         d.spell_cast_from_scroll = SpellId::teleport;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_temporal_echo;
+        d.spell_cast_from_scroll = SpellId::temporal_echo;
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
@@ -1590,8 +1595,23 @@ void init()
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_mirror_images;
+        d.spell_cast_from_scroll = SpellId::mirror_images;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
         d.id = Id::scroll_enfeeble;
         d.spell_cast_from_scroll = SpellId::enfeeble;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_curse;
+        d.spell_cast_from_scroll = SpellId::curse;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_poison;
+        d.spell_cast_from_scroll = SpellId::poison;
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
@@ -1605,13 +1625,33 @@ void init()
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_threat_projection;
+        d.spell_cast_from_scroll = SpellId::threat_projection;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
         d.id = Id::scroll_bless;
         d.spell_cast_from_scroll = SpellId::bless;
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_cancellation;
+        d.spell_cast_from_scroll = SpellId::cancellation;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_inscribe_boundary_sigil;
+        d.spell_cast_from_scroll = SpellId::inscribe_boundary_sigil;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
         d.id = Id::scroll_darkbolt;
         d.spell_cast_from_scroll = SpellId::darkbolt;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_gnawing_torrent;
+        d.spell_cast_from_scroll = SpellId::gnawing_torrent;
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
@@ -1682,6 +1722,11 @@ void init()
         reset_data(d, ItemType::scroll);
         d.id = Id::scroll_erudition;
         d.spell_cast_from_scroll = SpellId::erudition;
+        g_data[(size_t)d.id] = d;
+
+        reset_data(d, ItemType::scroll);
+        d.id = Id::scroll_expulsion;
+        d.spell_cast_from_scroll = SpellId::expulsion;
         g_data[(size_t)d.id] = d;
 
         reset_data(d, ItemType::scroll);
@@ -2297,7 +2342,7 @@ void init()
                 "grants protection against harmful spells "
                 "for 6-12 turns, or until a spell is blocked.",
 
-                "It also dispels all seen magic traps "
+                "It also dispels all seen sigils "
                 "(\"strange shape\" on the floor). "
                 "For each trap dispelled, 1-6 spirit points are gained, "
                 "which may raise spirit above maximum level."};

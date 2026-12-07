@@ -12,6 +12,7 @@
 #include <memory>
 #include <ostream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -37,7 +38,6 @@
 #include "debug.hpp"
 #include "direction.hpp"
 #include "disarm.hpp"
-#include "explosion.hpp"
 #include "game.hpp"
 #include "game_summary_data.hpp"
 #include "game_time.hpp"
@@ -176,7 +176,7 @@ static bool allow_player_fire_mi_go_weapon(const int hp_drained)
         else {
                 // Not enough HP - allow firing the gun if player has the
                 // Prolonged Life trait and enough fervor instead.
-                const bool has_prolonged_life = player_bon::has_trait(Trait::prolonged_life);
+                const bool has_prolonged_life = player_bon::has_trait(TraitId::prolonged_life);
 
                 const int hp = map::g_player->m_hp;
                 const int fervor = actor::player_state::g_exorcist_fervor;
@@ -814,7 +814,7 @@ void handle(const GameCmd cmd)
         } break;
 
         case GameCmd::wait: {
-                if (player_bon::has_trait(Trait::steady_aimer)) {
+                if (player_bon::has_trait(TraitId::steady_aimer)) {
                         auto* const aiming =
                                 prop::make(prop::Id::aiming);
 
@@ -847,14 +847,12 @@ void handle(const GameCmd cmd)
                 }
 
                 if (is_allowed) {
-                        // NOTE: We should not print any "wait" message here,
-                        // since it would look weird in some cases - e.g. when
-                        // the waiting is immediately interrupted by a message
-                        // from rearranging pistol magazines.
+                        // NOTE: We should not print any "wait" message here, since it would look
+                        // weird in some cases - e.g. when the waiting is immediately interrupted by
+                        // a message from rearranging pistol magazines.
 
-                        // NOTE: A 'long wait' merely performs "move" into the
-                        // center position a number of turns (i.e. the same as
-                        // pressing 'wait')
+                        // NOTE: A 'long wait' merely performs "move" into the center position a
+                        // number of turns (i.e. the same as pressing 'wait').
                         const int turns_to_apply = 5;
 
                         actor::player_state::g_wait_turns_left = (turns_to_apply - 1);
@@ -1074,7 +1072,7 @@ void handle(const GameCmd cmd)
                                 prop::g_data[i].name;
                 }
 
-                TRACE << msg << std::endl;
+                TRACE << msg << "\n";
 
                 const std::string query_str = "Apply property";
 
@@ -1377,13 +1375,16 @@ void handle(const GameCmd cmd)
                                 ")";
                 }
 
-                TRACE << str << std::endl;
+                TRACE << str << "\n";
         } break;
 
         case GameCmd::debug_f8: {
                 P p = map::g_player->m_pos;
 
-                for (int id_idx = 0; id_idx < (int)terrain::TrapId::END; ++id_idx) {
+                for (
+                        int id_idx = 0;
+                        id_idx < (int)terrain::TrapId::END_OF_AUTO_SPAWNABLE_TRAPS;
+                        ++id_idx) {
                         if ((terrain::TrapId)id_idx == terrain::TrapId::END_MECHANICAL) {
                                 continue;
                         }
@@ -1440,7 +1441,7 @@ void handle(const GameCmd cmd)
                         }
                 }
 
-                TRACE << msg << std::endl;
+                TRACE << msg << "\n";
 
                 std::string query_str = "Summon monster id";
 

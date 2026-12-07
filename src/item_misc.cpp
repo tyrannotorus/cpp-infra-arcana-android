@@ -464,7 +464,7 @@ int MedicalBag::tot_suppl_for_action(const MedBagAction action) const
                 break;
         }
 
-        if (player_bon::has_trait(Trait::healer)) {
+        if (player_bon::has_trait(TraitId::healer)) {
                 cost /= 2;
         }
 
@@ -493,7 +493,7 @@ int MedicalBag::tot_turns_for_action(const MedBagAction action) const
                 break;
         }
 
-        if (player_bon::has_trait(Trait::healer)) {
+        if (player_bon::has_trait(TraitId::healer)) {
                 nr_turns /= 2;
         }
 
@@ -612,7 +612,7 @@ void Lantern::on_std_turn_in_inv_hook(const InvType inv_type)
                 return;
         }
 
-        if (!(player_bon::has_trait(Trait::elec_incl) &&
+        if (!(player_bon::has_trait(TraitId::elec_incl) &&
               ((game_time::turn_nr() % 2) == 0))) {
                 --m_nr_turns_left;
         }
@@ -683,8 +683,14 @@ void TeleCtrlTalisman::on_removed_from_inv_hook()
 void HornOfMaliceHeard::run(actor::Actor& actor) const
 {
         if (!actor::is_player(&actor)) {
-                actor.m_properties.apply(
-                        prop::make(prop::Id::conflict));
+                prop::Prop* const conflicted = prop::make(prop::Id::conflict);
+
+                // NOTE: Same as the Threat Projection spell at master level.
+                Range duration_range(8, 24);
+
+                conflicted->set_duration(duration_range.roll());
+
+                actor.m_properties.apply(conflicted);
         }
 }
 
@@ -1157,7 +1163,7 @@ ConsumeItem BoneCharm::activate(actor::Actor* actor)
 
                 auto* const trap = static_cast<terrain::Trap*>(terrain);
 
-                if (!trap->is_magical()) {
+                if (!trap->is_sigil()) {
                         continue;
                 }
 

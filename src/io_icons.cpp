@@ -151,7 +151,7 @@ void draw_icon(
                                 << "Failed to load icon '"
                                 << name
                                 << "'"
-                                << std::endl;
+                                << "\n";
 
                         s_failed_icons.insert(key);
 

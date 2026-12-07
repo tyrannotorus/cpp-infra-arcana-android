@@ -13,10 +13,10 @@
 
 #include "actor.hpp"
 #include "colors.hpp"
-#include "debug.hpp"
-#include "game_time.hpp"
 #include "config.hpp"
 #include "context_pins.hpp"
+#include "debug.hpp"
+#include "game_time.hpp"
 #include "global.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
@@ -543,7 +543,7 @@ void add(
                         << "Message starts with space: \""
                         << str
                         << "\""
-                        << std::endl;
+                        << "\n";
 
                 ASSERT(false);
 

@@ -742,8 +742,7 @@ void Wall::hit(
                 map::update_vision();
         } break;
 
-        default:
-        {
+        default: {
         } break;
         }
 }
@@ -959,8 +958,7 @@ void Pillar::hit(
                 map::update_vision();
         } break;
 
-        default:
-        {
+        default: {
         } break;
         }
 }
@@ -1087,8 +1085,7 @@ void Petroglyph::hit(
                 map::update_vision();
         } break;
 
-        default:
-        {
+        default: {
         } break;
         }
 }
@@ -1424,8 +1421,7 @@ void Statue::hit(
                 map::update_vision();
         } break;
 
-        default:
-        {
+        default: {
         } break;
         }
 }
@@ -1589,8 +1585,7 @@ void Urn::hit(
                 map::update_vision();
         } break;
 
-        default:
-        {
+        default: {
         } break;
         }
 }
@@ -1954,7 +1949,7 @@ void Liquid::bump(actor::Actor& actor_bumping)
         }
 
         // Make a sound, unless player with Silent trait.
-        if (!player_bon::has_trait(Trait::silent) ||
+        if (!player_bon::has_trait(TraitId::silent) ||
             !actor::is_player(&actor_bumping)) {
                 const std::string msg =
                         actor::is_player(&actor_bumping)
@@ -2931,8 +2926,7 @@ void Brazier::hit(
                 map::update_vision();
         } break;
 
-        default:
-        {
+        default: {
         } break;
         }
 }
@@ -3280,7 +3274,7 @@ Tomb::Tomb(const P& p, const TerrainData* const data) :
 
         int incr_max_items_one_in = 12;
 
-        if (player_bon::has_trait(Trait::treasure_hunter)) {
+        if (player_bon::has_trait(TraitId::treasure_hunter)) {
                 incr_max_items_one_in /= 2;
         }
 
@@ -3493,10 +3487,10 @@ void Tomb::bump(actor::Actor& actor_bumping)
 
         int bon = 0;
 
-        if (player_bon::has_trait(Trait::rugged)) {
+        if (player_bon::has_trait(TraitId::rugged)) {
                 bon = 8;
         }
-        else if (player_bon::has_trait(Trait::tough)) {
+        else if (player_bon::has_trait(TraitId::tough)) {
                 bon = 4;
         }
         else {
@@ -3505,15 +3499,15 @@ void Tomb::bump(actor::Actor& actor_bumping)
 
         TRACE
                 << "Base chance to push lid is: 1 in "
-                << m_push_lid_one_in_n << std::endl;
+                << m_push_lid_one_in_n << "\n";
 
         TRACE
                 << "Bonus to roll: "
-                << bon << std::endl;
+                << bon << "\n";
 
         const int roll_tot = rnd::range(1, m_push_lid_one_in_n) + bon;
 
-        TRACE << "Roll + bonus = " << roll_tot << std::endl;
+        TRACE << "Roll + bonus = " << roll_tot << "\n";
 
         bool is_success = false;
 
@@ -3558,6 +3552,8 @@ void Tomb::player_loot()
 
 DidOpen Tomb::open(actor::Actor* const actor_opening)
 {
+        (void)actor_opening;
+
         if (m_is_open) {
                 return DidOpen::no;
         }
@@ -3584,17 +3580,15 @@ DidOpen Tomb::open(actor::Actor* const actor_opening)
                         }
                 }
 
-                trigger_trap(actor_opening);
+                trigger_trap();
 
                 return DidOpen::yes;
         }
 }
 
-DidTriggerTrap Tomb::trigger_trap(actor::Actor* const actor)
+void Tomb::trigger_trap()
 {
         TRACE_FUNC_BEGIN;
-
-        (void)actor;
 
         switch (m_trap_id) {
         case TombTrapId::monster: {
@@ -3619,8 +3613,6 @@ DidTriggerTrap Tomb::trigger_trap(actor::Actor* const actor)
         m_is_trait_known = true;
 
         TRACE_FUNC_END;
-
-        return DidTriggerTrap::yes;
 }
 
 void Tomb::trigger_trap_mon() const
@@ -3665,7 +3657,7 @@ std::string Tomb::get_random_allowed_mon_id() const
         TRACE
                 << "Allowed monster level range: "
                 << "'" << mon_lvl_range.str() << "'"
-                << std::endl;
+                << "\n";
 
         // Make a weighted monster ID bucket of non-Ghost monsters.
         WeightedItems<std::string> weighted_ids;
@@ -3710,7 +3702,7 @@ std::string Tomb::get_random_allowed_mon_id() const
                 TRACE
                         << "Possible monster IDs and weights (Ghosts not included):"
                         << mon_ids_debug_str
-                        << std::endl;
+                        << "\n";
         }
 #endif  // NDEBUG
 
@@ -3783,7 +3775,7 @@ std::string Tomb::get_random_allowed_mon_id() const
                 TRACE
                         << "Possible Ghost monsters to spawn:"
                         << mon_ids_debug_str
-                        << std::endl;
+                        << "\n";
         }
 #endif  // NDEBUG
 
@@ -3799,7 +3791,7 @@ std::string Tomb::get_random_allowed_mon_id() const
                 mon_id_to_spawn = ghost_id;
         }
 
-        TRACE << "Tomb monster ID to spawn: '" << mon_id_to_spawn << "'" << std::endl;
+        TRACE << "Tomb monster ID to spawn: '" << mon_id_to_spawn << "'" << "\n";
 
         TRACE_FUNC_END;
 
@@ -3904,7 +3896,7 @@ Chest::Chest(const P& p, const TerrainData* const data) :
         int nr_items_max = 2;
         int incr_max_items_one_in = 12;
 
-        if (player_bon::has_trait(Trait::treasure_hunter)) {
+        if (player_bon::has_trait(TraitId::treasure_hunter)) {
                 incr_max_items_one_in /= 2;
         }
 
@@ -4095,10 +4087,10 @@ void Chest::on_player_kick()
 
         int open_one_in_n = 0;
 
-        if (player_bon::has_trait(Trait::rugged)) {
+        if (player_bon::has_trait(TraitId::rugged)) {
                 open_one_in_n = 2;
         }
-        else if (player_bon::has_trait(Trait::tough)) {
+        else if (player_bon::has_trait(TraitId::tough)) {
                 open_one_in_n = 3;
         }
         else {
@@ -4198,8 +4190,7 @@ Fountain::Fountain(const P& p, const TerrainData* const data) :
                 m_fountain_effect = (FountainEffect)rnd::range(min, max);
         } break;
 
-        default:
-        {
+        default: {
                 ASSERT(false);
         } break;
         }
@@ -4636,7 +4627,7 @@ Cabinet::Cabinet(const P& p, const TerrainData* const data) :
 
         int incr_max_items_one_in = 12;
 
-        if (player_bon::has_trait(Trait::treasure_hunter)) {
+        if (player_bon::has_trait(TraitId::treasure_hunter)) {
                 incr_max_items_one_in /= 2;
         }
 
@@ -4830,7 +4821,7 @@ Bookshelf::Bookshelf(const P& p, const TerrainData* const data) :
 
         int incr_max_items_one_in = 12;
 
-        if (player_bon::has_trait(Trait::treasure_hunter)) {
+        if (player_bon::has_trait(TraitId::treasure_hunter)) {
                 incr_max_items_one_in /= 2;
         }
 
@@ -4998,7 +4989,7 @@ AlchemistBench::AlchemistBench(const P& p, const TerrainData* const data) :
 
         int incr_max_items_one_in = 12;
 
-        if (player_bon::has_trait(Trait::treasure_hunter)) {
+        if (player_bon::has_trait(TraitId::treasure_hunter)) {
                 incr_max_items_one_in /= 2;
         }
 
@@ -5168,7 +5159,7 @@ Cocoon::Cocoon(const P& p, const TerrainData* const data) :
         }
         else {
                 const bool is_treasure_hunter =
-                        player_bon::has_trait(Trait::treasure_hunter);
+                        player_bon::has_trait(TraitId::treasure_hunter);
 
                 const Fraction fraction_empty(6, 10);
 
@@ -5281,12 +5272,10 @@ void Cocoon::bump(actor::Actor& actor_bumping)
         game_time::tick();
 }
 
-DidTriggerTrap Cocoon::trigger_trap(actor::Actor* const actor)
+void Cocoon::trigger_trap()
 {
-        (void)actor;
-
         if (!m_is_trapped) {
-                return DidTriggerTrap::no;
+                return;
         }
 
         const int rnd = rnd::range(1, 100);
@@ -5297,7 +5286,7 @@ DidTriggerTrap Cocoon::trigger_trap(actor::Actor* const actor)
                 if (player_bon::is_bg(Bg::ghoul)) {
                         m_is_trapped = false;
 
-                        return DidTriggerTrap::no;
+                        return;
                 }
 
                 msg_log::add("There is a half-dissolved human body inside!");
@@ -5306,11 +5295,11 @@ DidTriggerTrap Cocoon::trigger_trap(actor::Actor* const actor)
 
                 m_is_trapped = false;
 
-                return DidTriggerTrap::yes;
+                return;
         }
         else if (rnd < 50) {
                 // Spiders
-                TRACE << "Attempting to spawn spiders" << std::endl;
+                TRACE << "Attempting to spawn spiders" << "\n";
                 std::vector<std::string> spawn_bucket;
 
                 for (const auto& it : actor::g_data) {
@@ -5328,7 +5317,7 @@ DidTriggerTrap Cocoon::trigger_trap(actor::Actor* const actor)
 
                 if (nr_candidates > 0) {
                         TRACE << "Spawn candidates found, attempting to place"
-                              << std::endl;
+                              << "\n";
 
                         msg_log::add("There are spiders inside!");
 
@@ -5342,12 +5331,8 @@ DidTriggerTrap Cocoon::trigger_trap(actor::Actor* const actor)
                                 .make_aware_of_player();
 
                         m_is_trapped = false;
-
-                        return DidTriggerTrap::yes;
                 }
         }
-
-        return DidTriggerTrap::no;
 }
 
 void Cocoon::player_loot()
@@ -5364,6 +5349,8 @@ void Cocoon::player_loot()
 
 DidOpen Cocoon::open(actor::Actor* const actor_opening)
 {
+        (void)actor_opening;
+
         if (m_is_open) {
                 return DidOpen::no;
         }
@@ -5375,7 +5362,7 @@ DidOpen Cocoon::open(actor::Actor* const actor_opening)
                         msg_log::add("The cocoon opens.");
                 }
 
-                trigger_trap(actor_opening);
+                trigger_trap();
 
                 return DidOpen::yes;
         }

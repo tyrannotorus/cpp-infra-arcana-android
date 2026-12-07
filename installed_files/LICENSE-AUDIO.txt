@@ -24,11 +24,11 @@ https://creativecommons.org/publicdomain/zero/1.0
 Attribution 3.0 Unported (CC BY 3.0)
 https://creativecommons.org/licenses/by/3.0
 
-Attribution 4.0 International (CC BY 4.0)
-https://creativecommons.org/licenses/by/4.0/
-
 Attribution-NonCommercial 3.0 Unported (CC BY-NC 3.0)
 https://creativecommons.org/licenses/by-nc/3.0
+
+Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0
 
 Sampling Plus 1.0
 https://creativecommons.org/licenses/sampling+/1.0
@@ -559,6 +559,13 @@ Original title:      Steam Hiss.wav
 License:             Attribution 3.0 Unported (CC BY 3.0)
 Changes made:        Cut most of the sound and applied early fade-out
 
+File:                sfx_gnawing_torrent_impact.ogg
+Source:              https://www.freesound.org/people/CapsLok/sounds/181922
+Author:              CapsLok (username on freesound.org)
+Original title:      Crunchy Bites.wav
+License:             CC0 1.0 Universal (CC0 1.0)
+Changes made:        Cut most of the sound, applied several effects.
+
 File:                sfx_gong.ogg
 Source:              https://freesound.org/people/GowlerMusic/sounds/266566/
 Author:              GowlerMusic (username on freesound.org)
@@ -768,6 +775,27 @@ Author:              Jamius (username on freesound.org)
 Original title:      PotionDrinkLONG.wav
 License:             Attribution 3.0 Unported (CC BY 3.0)
 
+File:                sfx_curse_spell.ogg
+Source:              https://freesound.org/people/EminYILDIRIM/sounds/625751
+Author:              EminYILDIRIM (username on freesound.org)
+Original title:      Dark Spell Cast Loop
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Cut most of the sound, changed tempo.
+
+File:                sfx_doom_spell.ogg
+Source:              https://freesound.org/people/EminYILDIRIM/sounds/625751
+Author:              EminYILDIRIM (username on freesound.org)
+Original title:      Dark Spell Cast Loop
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Cut most of the sound, changed tempo, increased bass.
+
+File:                sfx_poison_spell.ogg
+Source:              https://freesound.org/people/EminYILDIRIM/sounds/559088/
+Author:              EminYILDIRIM (username on freesound.org)
+Original title:      Shadow Spell Dark Magic
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Mainly cut parts of the sound.
+
 File:                sfx_ricochet.ogg
 Source:              https://freesound.org/people/cedarstudios/sounds/148840/
 Author:              cedarstudios (username on freesound.org)
@@ -854,11 +882,25 @@ Original title:      SS BOOM 01.wav
 License:             Attribution 3.0 Unported (CC BY 3.0)
 Changes made:        Cut part of the sound and applied fade-out
 
-File:                sfx_magic_trap_trigger.ogg
+File:                sfx_sigil_trigger.ogg
 Source:              https://freesound.org/people/hykenfreak/sounds/331621/
 Author:              hykenfreak (username on freesound.org)
 Original title:      Flame Ignition
 License:             Attribution 4.0 International (CC BY 4.0)
+
+File:                sfx_sigil_fade.ogg
+Source:              https://freesound.org/people/hykenfreak/sounds/331621/
+Author:              hykenfreak (username on freesound.org)
+Original title:      Flame Ignition
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Reversed the audio, various changes
+
+File:                sfx_sigil_waver.ogg
+Source:              https://freesound.org/people/hykenfreak/sounds/331621/
+Author:              hykenfreak (username on freesound.org)
+Original title:      Flame Ignition
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Added echoes, various effects
 
 File:                sfx_mechanical_trap_trigger.ogg
 Source:              https://freesound.org/people/Yarmonics/sounds/441853/

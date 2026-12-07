@@ -373,8 +373,7 @@ int MenuBrowser::nr_items_shown() const
                 return m_range_shown.len();
         }
         else {
-                // List height undefined (i.e. showing all) - just return total
-                // number of items
+                // List height undefined (i.e. showing all) - just return total number of items
                 return m_nr_items;
         }
 }

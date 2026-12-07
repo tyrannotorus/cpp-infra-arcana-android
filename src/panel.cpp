@@ -59,7 +59,7 @@ static void finalize_screen_dims()
                 << panels::w(Panel::screen)
                 << "x"
                 << panels::h(Panel::screen)
-                << std::endl;
+                << "\n";
 }
 
 // Mirrors a panel's horizontal position within the total gui width (used for
@@ -327,7 +327,7 @@ void init(const P& max_gui_dims)
 
         TRACE << "Maximum allowed GUI size: "
               << max_gui_dims.x << "x" << max_gui_dims.y
-              << std::endl;
+              << "\n";
 
         for (R& panel : s_panels) {
                 panel = {0, 0, 0, 0};

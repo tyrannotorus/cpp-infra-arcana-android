@@ -158,7 +158,7 @@ ConsumeItem Device::activate(actor::Actor* const actor)
         int max = 8;
 
         if (actor::is_player(actor) &&
-            player_bon::has_trait(Trait::elec_incl)) {
+            player_bon::has_trait(TraitId::elec_incl)) {
                 max += 2;
         }
 
@@ -320,15 +320,15 @@ ConsumeItem Rejuvenator::run_effect()
 {
         msg_log::add("It repairs my body.");
 
-        std::vector<prop::Id> props_can_heal = {
+        const std::vector<prop::Id> props_can_heal = {
                 prop::Id::blind,
                 prop::Id::deaf,
                 prop::Id::poisoned,
                 prop::Id::infected,
                 prop::Id::diseased,
                 prop::Id::weakened,
-                prop::Id::hp_sap,
-                prop::Id::wound};
+                prop::Id::wound,
+        };
 
         for (prop::Id prop_id : props_can_heal) {
                 map::g_player->m_properties.end_prop(prop_id);

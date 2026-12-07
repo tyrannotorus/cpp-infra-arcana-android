@@ -14,16 +14,29 @@
 #include <vector>
 
 #include "ability_values.hpp"
-#include "audio_data.hpp"
 #include "colors.hpp"
-#include "gfx.hpp"
-#include "global.hpp"
 #include "item_att_property.hpp"
 #include "item_data.hpp"
 #include "property_data.hpp"
 #include "random.hpp"
-#include "room.hpp"
 #include "spells.hpp"
+
+enum class MonShockLvl;
+
+namespace audio
+{
+enum class SfxId;
+}  // namespace audio
+
+namespace gfx
+{
+enum class TileId;
+}  // namespace gfx
+
+namespace room
+{
+enum class RoomType;
+}  // namespace room
 
 namespace actor
 {
@@ -159,7 +172,8 @@ struct ActorData
         bool use_cultist_aware_msg_mon_hidden;
         audio::SfxId aware_sfx_mon_seen;
         audio::SfxId aware_sfx_mon_hidden;
-        std::string spell_msg;
+        std::string spell_msg_sound;
+        std::string spell_msg_visual;
         std::string death_msg_override;
         int erratic_move_pct;
         MonShockLvl mon_shock_lvl;
@@ -167,7 +181,6 @@ struct ActorData
         bool is_rat;
         bool is_canine;
         bool is_spider;
-        bool is_undead;
         bool is_ghost;
         bool is_ghoul;
         bool is_snake;

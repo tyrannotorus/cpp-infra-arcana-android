@@ -1,4 +1,67 @@
 ============================================================
+= v23.1.0 (WORK IN PROGRESS)
+============================================================
+##############################
+# Gameplay
+##############################
+# Spells
+- Reworked the spell domains, the domains are now: Channeling, Corruption, Illusion, Mind, Time, Warding and Blood.
+- Added new spells, and made some previous monster-only spells available to the player.
+- Some spells that previously were noisy can now be cast silently.
+- Some spells no longer automatically makes the target creature aware of the caster - i.e. unless a spell casting sound is heard, they can be cast on a target without them becoming aware.
+- The Terrify spell also has a chance to make the victims faint.
+- Made monster and player spell casting consistent regarding noise; monsters also cast silent spells without makings sounds. If a casting is seen and not heard, a "visual" message is printed instead (e.g. "The Cultist makes gestures in the air").
+- Spell shock cost is now shown in the spell casting menu.
+
+# Status effects
+- "Doomed" is now considered an upgrade of "Cursed", a creature cannot be both cursed and doomed simultaneously.
+- Removed the health/spirit/mind "sap" status effects. The Mind Leech monster now (again) just directly causes shock when it attacks, and the "sapping" magical traps have been removed.
+- Poisoning no longer lowers evasion (only melee damage and melee hit chance).
+
+# Traps
+- Renamed "Magic traps" to "Sigils" and made more diverse behavior possible. For example "triggering" them can happen in other ways than by stepping on them, and they may not just have a one-time effect.
+- "Mechanical traps" (e.g. spear traps) now (again) always trigger immediately instead of having a delay.
+- Removed the fire trap and the magical traps that "sapped" hit points or spirit points.
+
+# Backgrounds (classes) and traits
+- Occultists can pick traits to improve spell domains again, instead of getting automatic spell upgrades. This is a reversion to how it worked prior to v20.0, but the spell domain traits now also have level requirements (4 and 8 for "lesser" and "greater" casting, respectively).
+- Occultists can still choose a spell domain at start, but this only affects starting spells.
+- The previous Clairvoyant ability to see hidden things is now instead granted by the Mind spell traits.
+- Occultists also start with the Cool-headed trait.
+- Meditative now requires Strong Spirit instead of Stout Spirit (in addition to Cool-headed).
+
+# Convenience / quality of life features
+- Status effects from worn items (e.g. Asbestos Suite) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
+
+# Other gameplay changes
+- All monsters (except Ghouls) now very slowly regenerate hit points.
+
+##############################
+# User interface
+##############################
+# Design
+- Replaced the main menu logo with a new one.
+
+# Convenience / quality of life features
+- All "y/n" prompts can now also be accepted with the enter key.
+- There is also a Controller Support mode, which can be enabled in the options menu. This mode is intended for cases such as binding a controller stick to the numpad's eight directional keys. In this mode, you must press the [Enter] key while holding a direction in order to execute a move.
+
+##############################
+# Fixes
+##############################
+- Sneak chance was calculated wrong - only the sneak chance of the hiding actor had any effect, but search skill of the searching actor, distance, light and darkness were also supposed to affect the chance. The values presented when viewing monsters were correct, but the ACTUAL chances when rolling for success were wrong. This bug has existed since v21.0.0.
+- Animations for ranged attacks and spells now only appear when there is something indicating why it happened (for example the player character saw or heard the source).
+- Some sound effects may not have played due to unsupported sample rate. Fixed by normalizing all audio files to 44100 Hz.
+
+##############################
+# Modability, game data
+##############################
+
+##############################
+# Other
+##############################
+
+============================================================
 = v23.0.0 (May 18, 2025)
 ============================================================
 ##############################
@@ -223,7 +286,6 @@
 ============================================================
 = v22.0.0 (May 8, 2023)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -337,7 +399,6 @@ by bumping them).
 ============================================================
 = v21.0.1 (April 7, 2022)
 ============================================================
-
 ##############################
 # Gameplay changes
 ##############################
@@ -369,7 +430,6 @@ by bumping them).
 ============================================================
 = v21.0.0 (Mars 13, 2022)
 ============================================================
-
 ##############################
 # Gameplay changes
 ##############################
@@ -502,7 +562,6 @@ by bumping them).
 ============================================================
 = v20.0 (December 17, 2019)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -597,7 +656,6 @@ by bumping them).
 ============================================================
 = v19.2 (November 6, 2017)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -679,7 +737,6 @@ by bumping them).
 ============================================================
 = v19.1 (August 20, 2017)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -787,7 +844,6 @@ by bumping them).
 ============================================================
 = v19.0 (July 20, 2017)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -874,7 +930,6 @@ by bumping them).
 ============================================================
 = v18.2 (July 2, 2016)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -911,7 +966,6 @@ by bumping them).
 ============================================================
 = v18.1 (Mars 17, 2016)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -944,7 +998,6 @@ by bumping them).
 ============================================================
 = v18.0 (January 28, 2016)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -1018,7 +1071,6 @@ by bumping them).
 ============================================================
 = v17.0 (February 18, 2015)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -1102,7 +1154,6 @@ by bumping them).
 ============================================================
 = v16.0 (April 17, 2014)
 ============================================================
-
 ##############################
 # Gameplay
 ##############################
@@ -1239,7 +1290,6 @@ by bumping them).
 ============================================================
 = v14.1 (June 16, 2013)
 ============================================================
-
 ##############################
 # Miscellaneous
 ##############################
@@ -1298,7 +1348,6 @@ by bumping them).
 ============================================================
 = v14.0 (April 23, 2013)
 ============================================================
-
 ##############################
 # New content and features
 ##############################
@@ -1569,7 +1618,6 @@ by bumping them).
 ============================================================
 = v9.2 (October 16, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1586,7 +1634,6 @@ by bumping them).
 ============================================================
 = v9.1 (October 13, 2011)
 ============================================================
-
 ##############################
 # Fixes & changes
 ##############################
@@ -1596,7 +1643,6 @@ by bumping them).
 ============================================================
 = v9.0 (October 12, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1646,7 +1692,6 @@ by bumping them).
 ============================================================
 = v8.1 (September 24, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1663,7 +1708,6 @@ by bumping them).
 ============================================================
 = v8.0 (September 20, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1702,7 +1746,6 @@ by bumping them).
 ============================================================
 = v7.1 (August 29, 2011)
 ============================================================
-
 ##############################
 # Fixes
 ##############################
@@ -1715,7 +1758,6 @@ by bumping them).
 ============================================================
 = v7.0 (August 25, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1747,7 +1789,6 @@ by bumping them).
 ============================================================
 = v6.0 (August 5, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1777,7 +1818,6 @@ by bumping them).
 ============================================================
 = v5.0 (July 24, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1803,7 +1843,6 @@ by bumping them).
 ============================================================
 = v4.0 (July 12, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1829,7 +1868,6 @@ by bumping them).
 ============================================================
 = v3.0 (July 9, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################
@@ -1863,7 +1901,6 @@ by bumping them).
 ============================================================
 = v2.0 (June 23, 2011)
 ============================================================
-
 ##############################
 # New features
 ##############################

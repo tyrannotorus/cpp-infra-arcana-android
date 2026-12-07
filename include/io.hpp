@@ -26,6 +26,7 @@ class Actor;
 
 namespace io
 {
+
 // Character indicating a filled square
 inline constexpr char g_filled_rect_char = 1;
 
@@ -258,7 +259,7 @@ void draw_rectangles_filled(
         const Color& color,
         uint8_t alpha = SDL_ALPHA_OPAQUE);
 
-void draw_logo();
+void draw_logo(Color color);
 
 // Draws a description "box" for items, spells, etc. The parameter lines may be
 // empty, in which case an empty area is drawn.

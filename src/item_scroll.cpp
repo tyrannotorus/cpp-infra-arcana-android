@@ -277,7 +277,7 @@ void Scroll::reveal_domain() const
                 return;
         }
 
-        TRACE << "Scroll domain discovered" << std::endl;
+        TRACE << "Scroll domain discovered" << "\n";
 
         const std::string name_plural =
                 m_data->base_name_un_id.names[(size_t)ItemNameType::plural];
@@ -393,21 +393,15 @@ ConsumeItem Scroll::activate(actor::Actor* const actor)
 
         const auto seen_foes = actor::seen_foes(*map::g_player);
 
-        spell->cast(
-                map::g_player,
-                skill,
-                SpellSrc::manuscript,
-                seen_foes);
+        spell->cast(map::g_player, skill, SpellSrc::manuscript, seen_foes);
 
         msg_log::add(crumble_str);
 
         identify(Verbose::yes);
 
-        // Learn and recall spell.
-        if (spell->player_can_learn()) {
-                player_spells::learn_spell(id, Verbose::yes);
-                player_spells::recall_spell(id);
-        }
+        player_spells::learn_spell(id, Verbose::yes);
+
+        player_spells::recall_spell(id);
 
         TRACE_FUNC_END;
 

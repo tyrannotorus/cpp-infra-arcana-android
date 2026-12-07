@@ -14,7 +14,7 @@
 
 #include "actor.hpp"
 #include "actor_player_state.hpp"
-#include "actor_see.hpp"
+#include "array2.hpp"
 #include "colors.hpp"
 #include "config.hpp"
 #include "draw_box.hpp"
@@ -26,12 +26,12 @@
 #include "io_display.hpp"
 #include "item.hpp"
 #include "item_data.hpp"
-#include "item_device.hpp"
 #include "item_misc.hpp"
 #include "item_weapon.hpp"
 #include "map.hpp"
 #include "panel.hpp"
 #include "player_bon.hpp"
+#include "pos.hpp"
 #include "property_handler.hpp"
 #include "rect.hpp"
 #include "room.hpp"
@@ -398,18 +398,7 @@ static void draw_name(const int y, const Panel panel)
 
 static void draw_class(const int y, const Panel panel)
 {
-        std::string bg_title;
-
-        const Bg bg = player_bon::bg();
-
-        if (bg == Bg::occultist) {
-                const OccultistDomain domain = player_bon::occultist_domain();
-
-                bg_title = player_bon::occultist_profession_title(domain);
-        }
-        else {
-                bg_title = player_bon::bg_title(bg);
-        }
+        const std::string bg_title = player_bon::bg_title(player_bon::bg());
 
         io::draw_text_center(
                 bg_title,
@@ -473,12 +462,10 @@ static void draw_dlvl(const int y, const Panel panel)
                 label_color(),
                 io::DrawBg::no);
 
-        const int dlvl = (int)map::g_dlvl;
-
-        const std::string dlvl_str = std::to_string(dlvl);
+        const std::string dlvl_str = std::to_string(map::g_dlvl);
 
         const int max_dlvl = g_dlvl_last;
-        const int dlvl_pct = std::clamp((dlvl * 100) / max_dlvl, 0, 100);
+        const int dlvl_pct = std::clamp((map::g_dlvl * 100) / max_dlvl, 0, 100);
         const int shade_pct = (dlvl_pct * 5) / 8;
 
         io::draw_text_right(
@@ -558,9 +545,7 @@ static std::vector<ColoredString> property_lines()
         auto lines = properties.property_names_short();
 
         if (map::g_dark.at(map::g_player->m_pos)) {
-                const ColoredString dark = {
-                        "DARK AREA",
-                        colors::gray()};
+                const ColoredString dark = {"DARK AREA", colors::gray()};
 
                 lines.push_back(dark);
         }

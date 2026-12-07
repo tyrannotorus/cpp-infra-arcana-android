@@ -299,7 +299,7 @@ void player_discover_monster(actor::Actor& actor)
                 return;
         }
 
-        if (actor.m_mimic_data) {
+        if (actor.m_hallucination_mimic_data) {
                 return;
         }
 
@@ -808,7 +808,7 @@ void GameState::update()
 
         // Player is dead?
         if (map::g_player && !actor::is_alive(*map::g_player)) {
-                TRACE << "Player died" << std::endl;
+                TRACE << "Player died" << "\n";
 
                 audio::play(audio::SfxId::death);
 

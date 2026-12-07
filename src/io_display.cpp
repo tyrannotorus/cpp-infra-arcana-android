@@ -232,7 +232,7 @@ static SDL_Texture* vignette_texture()
                 TRACE_ERROR_RELEASE
                         << "Failed to create vignette texture: "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 return nullptr;
         }
@@ -544,7 +544,7 @@ static void create_display_texture(const Display display)
                 TRACE_ERROR_RELEASE
                         << "Failed to create display texture: "
                         << SDL_GetError()
-                        << std::endl;
+                        << "\n";
 
                 PANIC;
         }

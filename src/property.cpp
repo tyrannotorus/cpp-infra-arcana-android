@@ -61,6 +61,7 @@
 #include "terrain.hpp"
 #include "terrain_data.hpp"
 #include "terrain_factory.hpp"
+#include "terrain_trap.hpp"
 #include "text_format.hpp"
 
 // -----------------------------------------------------------------------------
@@ -106,6 +107,39 @@ static void curse_adjacent(const P& pos)
 
                 static_cast<terrain::Fountain*>(terrain)->curse();
         }
+}
+
+static void affect_move_dir_affected_by_boundary_sigils(const actor::Actor& actor, Dir& dir)
+{
+        ASSERT(dir != Dir::END);
+
+        if (dir == Dir::center || dir == Dir::END) {
+                return;
+        }
+
+        const P target_pos = actor.m_pos + dir_utils::offset(dir);
+
+        terrain::Terrain* const terrain = map::g_terrain.at(target_pos);
+
+        if (terrain->id() != terrain::Id::trap) {
+                return;
+        }
+
+        auto* const trap = static_cast<terrain::Trap*>(terrain);
+
+        if (trap->type() != terrain::TrapId::boundary) {
+                return;
+        }
+
+        dir = Dir::center;
+
+        if (actor::can_player_see_actor(actor)) {
+                const std::string name = text_format::first_to_upper(actor::name_the(actor));
+
+                msg_log::add(name + " is stopped at the boundary.");
+        }
+
+        trap->strain();
 }
 
 namespace prop
@@ -236,9 +270,9 @@ void run_alter_env_effect(const P& origin, const int change_pos_one_in_n)
 
 Prop::Prop(Id id) :
         m_id(id),
-        m_data(g_data[(size_t)id]),
-        m_nr_turns_left(m_data.std_rnd_turns.roll()),
-        m_nr_dlvls_left(m_data.std_rnd_dlvls.roll())
+        m_data(&g_data[(size_t)id]),
+        m_nr_turns_left(m_data->std_rnd_turns.roll()),
+        m_nr_dlvls_left(m_data->std_rnd_dlvls.roll())
 {
 }
 
@@ -615,6 +649,27 @@ void ExtraHasted::on_applied()
                         PropEndAllowHistoricMsg::yes));
 }
 
+PropEnded Undead::affect_move_dir(Dir& dir)
+{
+        affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
+
+        return PropEnded::no;
+}
+
+PropEnded OuterBeing::affect_move_dir(Dir& dir)
+{
+        affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
+
+        return PropEnded::no;
+}
+
+PropEnded Summoned::affect_move_dir(Dir& dir)
+{
+        affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
+
+        return PropEnded::no;
+}
+
 void Summoned::on_end()
 {
         m_owner->m_state = ActorState::destroyed;
@@ -945,7 +1000,7 @@ void Shapeshifts::shapeshift(const Verbose verbose) const
                         << "'" << actor::name_a(*m_owner) << "'"
                         << " on terrain "
                         << "'" << map::g_terrain.at(m_owner->m_pos)->name(Article::a) << "'"
-                        << std::endl;
+                        << "\n";
 
                 ASSERT(false);
 
@@ -1034,7 +1089,6 @@ int Poisoned::ability_mod(const AbilityId ability) const
 {
         switch (ability) {
         case AbilityId::melee:
-        case AbilityId::dodging:
                 return -10;
 
         default:
@@ -1048,26 +1102,34 @@ PropEnded Poisoned::on_actor_turn()
                 return PropEnded::no;
         }
 
-        int pct_chance = 10;
-        int dmg = rnd::range(1, 4);
+        handle_damage();
+
+        return PropEnded::no;
+}
+
+void Poisoned::handle_damage() const
+{
+        const int dmg_every_n_actor_turn = 3;
+
+        if ((m_nr_turns_active % dmg_every_n_actor_turn) != 0) {
+                return;
+        }
+
+        int dmg = rnd::range(1, 2);
 
         const int hp = m_owner->m_hp;
         const int max_hp = actor::max_hp(*m_owner);
         const int hp_threshold = (max_hp / 2);
 
         if (max_hp == 1) {
-                return PropEnded::no;
+                return;
         }
 
         // Poison never damages the creature so that HP is reduced below the treshold.
         dmg = std::min(dmg, hp - hp_threshold);
 
         if (dmg <= 0) {
-                return PropEnded::no;
-        }
-
-        if (!rnd::percent(pct_chance)) {
-                return PropEnded::no;
+                return;
         }
 
         if (actor::is_player(m_owner)) {
@@ -1086,8 +1148,6 @@ PropEnded Poisoned::on_actor_turn()
         }
 
         actor::hit(*m_owner, dmg, DmgType::pure, nullptr);
-
-        return PropEnded::no;
 }
 
 int Aiming::ability_mod(const AbilityId ability) const
@@ -1113,6 +1173,44 @@ PropEnded Aiming::on_hit(
         m_owner->m_properties.end_prop(id());
 
         return PropEnded::yes;
+}
+
+PropEnded TemporalEcho::on_hit(
+        const int dmg,
+        const DmgType dmg_type,
+        actor::Actor* const attacker)
+{
+        (void)dmg_type;
+        (void)attacker;
+
+        m_dmg_taken += dmg;
+
+        return PropEnded::no;
+}
+
+void TemporalEcho::on_end()
+{
+        // Hit living creatures or copses, but not destroyed creatures.
+        if (m_owner->m_state == ActorState::destroyed) {
+                return;
+        }
+
+        if (m_dmg_taken <= 0) {
+                return;
+        }
+
+        const int dmg = std::max(1, (m_dmg_taken * m_pct_dmg_dealt) / 100);
+
+        draw_blast_at_seen_actors({m_owner}, colors::light_red());
+
+        actor::hit(*m_owner, dmg, DmgType::pure, nullptr);
+}
+
+void TemporalEcho::set_percent_damage_dealt(const int pct)
+{
+        ASSERT(pct > 0);
+
+        m_pct_dmg_dealt = pct;
 }
 
 int Terrified::ability_mod(const AbilityId ability) const
@@ -1258,7 +1356,7 @@ int Wound::ability_mod(const AbilityId ability) const
 {
         int nr_wounds_used = m_nr_wounds;
 
-        if (actor::is_player(m_owner) && player_bon::has_trait(Trait::survivalist)) {
+        if (actor::is_player(m_owner) && player_bon::has_trait(TraitId::survivalist)) {
                 nr_wounds_used /= 2;
         }
 
@@ -1276,7 +1374,7 @@ int Wound::max_hp_pct_mod() const
 {
         int nr_wounds_used = m_nr_wounds;
 
-        if (actor::is_player(m_owner) && player_bon::has_trait(Trait::survivalist)) {
+        if (actor::is_player(m_owner) && player_bon::has_trait(TraitId::survivalist)) {
                 nr_wounds_used /= 2;
         }
 
@@ -1333,7 +1431,7 @@ void Wound::on_more(const Prop& new_prop)
 
         int nr_wounds_fatal = 5;
 
-        if (actor::is_player(m_owner) && player_bon::has_trait(Trait::survivalist)) {
+        if (actor::is_player(m_owner) && player_bon::has_trait(TraitId::survivalist)) {
                 nr_wounds_fatal *= 2;
         }
 
@@ -1354,7 +1452,7 @@ PropEnded Flagellant::on_hit(
         (void)dmg_type;
         (void)attacker;
 
-        const bool has_memento_mori = player_bon::has_trait(Trait::memento_mori);
+        const bool has_memento_mori = player_bon::has_trait(TraitId::memento_mori);
 
         const int hp_threshold = has_memento_mori ? 8 : 6;
 
@@ -1363,7 +1461,7 @@ PropEnded Flagellant::on_hit(
 
                 Range duration(5, 7);
 
-                if (player_bon::has_trait(Trait::memento_mori)) {
+                if (player_bon::has_trait(TraitId::memento_mori)) {
                         duration.min += (duration.min / 2);
                         duration.max += (duration.max / 2);
                 }
@@ -1384,7 +1482,7 @@ int Moribund::ability_mod(AbilityId ability) const
 
         int melee_bonus = 30;
 
-        if (player_bon::has_trait(Trait::enthusiasm)) {
+        if (player_bon::has_trait(TraitId::enthusiasm)) {
                 melee_bonus *= 2;
         }
 
@@ -1395,7 +1493,7 @@ int Moribund::armor_points() const
 {
         int armor_bonus = 3;
 
-        if (player_bon::has_trait(Trait::enthusiasm)) {
+        if (player_bon::has_trait(TraitId::enthusiasm)) {
                 armor_bonus *= 2;
         }
 
@@ -1405,83 +1503,6 @@ int Moribund::armor_points() const
 int MagicCarapace::armor_points() const
 {
         return 3;
-}
-
-HpSap::HpSap() :
-        Prop(prop::Id::hp_sap),
-        m_nr_drained(rnd::range(1, 3)) {}
-
-void HpSap::save() const
-{
-        saving::put_int(m_nr_drained);
-}
-
-void HpSap::load()
-{
-        m_nr_drained = saving::get_int();
-}
-
-int HpSap::max_hp_mod() const
-{
-        return -m_nr_drained;
-}
-
-void HpSap::on_more(const Prop& new_prop)
-{
-        m_nr_drained += static_cast<const HpSap*>(&new_prop)->m_nr_drained;
-}
-
-void HpSap::set_nr_drained(const int value)
-{
-        m_nr_drained = value;
-}
-
-SpiSap::SpiSap() :
-        Prop(prop::Id::spi_sap),
-        m_nr_drained(1) {}
-
-void SpiSap::save() const
-{
-        saving::put_int(m_nr_drained);
-}
-
-void SpiSap::load()
-{
-        m_nr_drained = saving::get_int();
-}
-
-int SpiSap::max_sp_mod() const
-{
-        return -m_nr_drained;
-}
-
-void SpiSap::on_more(const Prop& new_prop)
-{
-        m_nr_drained += static_cast<const SpiSap*>(&new_prop)->m_nr_drained;
-}
-
-MindSap::MindSap() :
-        Prop(prop::Id::mind_sap),
-        m_nr_drained(rnd::range(1, 3)) {}
-
-void MindSap::save() const
-{
-        saving::put_int(m_nr_drained);
-}
-
-void MindSap::load()
-{
-        m_nr_drained = saving::get_int();
-}
-
-int MindSap::player_extra_min_shock() const
-{
-        return m_nr_drained;
-}
-
-void MindSap::on_more(const Prop& new_prop)
-{
-        m_nr_drained += static_cast<const MindSap*>(&new_prop)->m_nr_drained;
 }
 
 bool Confused::allow_read_absolute(const Verbose verbose) const
@@ -1623,7 +1644,7 @@ void Hallucinating::apply_fake_actor_data() const
 
         for (actor::Actor* const actor : game_time::g_actors) {
                 if (!actor::is_player(actor)) {
-                        actor->m_mimic_data = rnd::element(allowed_data);
+                        actor->m_hallucination_mimic_data = rnd::element(allowed_data);
                 }
         }
 }
@@ -1632,7 +1653,7 @@ void Hallucinating::clear_fake_actor_data() const
 {
         for (actor::Actor* const actor : game_time::g_actors) {
                 if (!actor::is_player(actor)) {
-                        actor->m_mimic_data = nullptr;
+                        actor->m_hallucination_mimic_data = nullptr;
                 }
         }
 }
@@ -1732,7 +1753,7 @@ void AstralOpiumAddict::load()
 
 std::string AstralOpiumAddict::name_short() const
 {
-        std::string str = m_data.name_short;
+        std::string str = m_data->name_short;
 
         if (is_active()) {
                 str += "(" + std::to_string(m_shock_lvl) + "%)";
@@ -2226,7 +2247,7 @@ DmgResistData RElec::is_resisting_dmg(const DmgType dmg_type) const
 
         d.msg_resist_player = "I feel a faint tingle.";
 
-        d.msg_resist_mon = "seems unaffected.";
+        d.msg_resist_mon = "{} seems unaffected.";
 
         return d;
 }
@@ -2281,16 +2302,6 @@ void RSlow::on_applied()
                         PropEndAllowHistoricMsg::yes));
 }
 
-bool RPhys::is_resisting_other_prop(const prop::Id prop_id) const
-{
-        (void)prop_id;
-        return false;
-}
-
-void RPhys::on_applied()
-{
-}
-
 DmgResistData RPhys::is_resisting_dmg(const DmgType dmg_type) const
 {
         DmgResistData d;
@@ -2299,7 +2310,7 @@ DmgResistData RPhys::is_resisting_dmg(const DmgType dmg_type) const
 
         d.msg_resist_player = "I resist harm.";
 
-        d.msg_resist_mon = "seems unharmed.";
+        d.msg_resist_mon = "{} seems unharmed.";
 
         return d;
 }
@@ -2327,7 +2338,7 @@ DmgResistData RFire::is_resisting_dmg(const DmgType dmg_type) const
 
         d.msg_resist_player = "I feel warm.";
 
-        d.msg_resist_mon = "seems unaffected.";
+        d.msg_resist_mon = "{} seems unaffected.";
 
         return d;
 }
@@ -2500,7 +2511,7 @@ PropActResult Vortex::on_act()
 
         TRACE
                 << "Monster with vortex property attempting to pull player"
-                << std::endl;
+                << "\n";
 
         const auto delta = player_pos - m_owner->m_pos;
 
@@ -2529,11 +2540,11 @@ PropActResult Vortex::on_act()
         TRACE
                 << "Pos found to knockback player from: "
                 << knockback_from_pos.x << ", "
-                << knockback_from_pos.y << std::endl;
+                << knockback_from_pos.y << "\n";
 
         TRACE
                 << "Player pos: "
-                << player_pos.x << ", " << player_pos.y << std::endl;
+                << player_pos.x << ", " << player_pos.y << "\n";
 
         m_owner->make_player_aware_of_me();
 
@@ -2547,7 +2558,7 @@ PropActResult Vortex::on_act()
                 msg_log::add("A powerful wind is pulling me!");
         }
 
-        TRACE << "Attempt pull (knockback)" << std::endl;
+        TRACE << "Attempt pull (knockback)" << "\n";
 
         // TODO: Add sfx
         knockback::run(
@@ -2801,9 +2812,30 @@ void AltersEnv::on_std_turn()
 
 void Regenerating::on_std_turn()
 {
-        if (!actor::is_alive(*m_owner) ||
-            m_owner->m_properties.has(prop::Id::burning) ||
-            m_owner->m_properties.has(prop::Id::disabled_hp_regen)) {
+        if (game_time::turn_nr() <= 1) {
+                return;
+        }
+
+        if (!actor::is_alive(*m_owner)) {
+                return;
+        }
+
+        const std::vector<prop::Id> props_preventing_regen = {
+                prop::Id::poisoned,
+                prop::Id::disabled_hp_regen,
+        };
+
+        const bool has_prop_preventing_regen =
+                m_owner->m_properties.has_any(
+                        props_preventing_regen);
+
+        if (has_prop_preventing_regen) {
+                return;
+        }
+
+        const int regen_every_n_turns = 2;
+
+        if ((game_time::turn_nr() % regen_every_n_turns) != 0) {
                 return;
         }
 
@@ -2942,7 +2974,7 @@ void SpawnsZombiePartsOnDestroyed::try_spawn_zombie_parts() const
                 break;
 
         case 1:
-                id_to_spawn = "MON_CRAWLING_INTESTINES";
+                id_to_spawn = "MON_INTESTINAL_MASS";
 
                 spawn_msg =
                         "The intestines of " +
@@ -3208,11 +3240,11 @@ void ConfusesAdjacent::on_std_turn()
                 msg_log::add(msg);
         }
 
-        Prop* prop_confusd = prop::make(prop::Id::confused);
+        Prop* prop_confused = prop::make(prop::Id::confused);
 
-        prop_confusd->set_duration(rnd::range(8, 12));
+        prop_confused->set_duration(rnd::range(8, 12));
 
-        map::g_player->m_properties.apply(prop_confusd);
+        map::g_player->m_properties.apply(prop_confused);
 }
 
 void FrenzyPlayerOnSeen::on_player_see()

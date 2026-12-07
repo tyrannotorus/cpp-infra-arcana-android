@@ -166,7 +166,7 @@ static P parse_dims_from_font_name(const std::string& font_name)
         const bool is_name_ok = std::regex_search(font_name, match, pattern);
 
         if (!is_name_ok) {
-                TRACE << "Invalid font name: '" << font_name << "'" << std::endl;
+                TRACE << "Invalid font name: '" << font_name << "'" << "\n";
 
                 return {-1, -1};
         }
@@ -181,7 +181,7 @@ static void find_fonts_from_filesystem()
 {
         TRACE_FUNC_BEGIN;
 
-        TRACE << "Finding font images at '" << paths::fonts_dir() << "'" << std::endl;
+        TRACE << "Finding font images at '" << paths::fonts_dir() << "'" << "\n";
 
         for (const auto& entry : std::filesystem::directory_iterator(paths::fonts_dir())) {
                 if (!entry.is_regular_file()) {
@@ -229,7 +229,7 @@ static void find_fonts_from_filesystem()
                 TRACE
                         << "Found valid font '" << font_name << "'"
                         << " widh dimensions '" << dims.x << "x" << dims.y << "'"
-                        << std::endl;
+                        << "\n";
         }
 #endif  // NDEBUG
 
@@ -258,9 +258,9 @@ static void update_render_dims()
                 s_map_cell_px_h = font_dims.y * s_map_scale_factor;
         }
 
-        TRACE << "GUI cell size: " << s_gui_cell_px_w << "x" << s_gui_cell_px_h << std::endl;
+        TRACE << "GUI cell size: " << s_gui_cell_px_w << "x" << s_gui_cell_px_h << "\n";
 
-        TRACE << "Tile size: " << s_map_cell_px_w << "x" << s_map_cell_px_h << std::endl;
+        TRACE << "Tile size: " << s_map_cell_px_w << "x" << s_map_cell_px_h << "\n";
 
         TRACE_FUNC_END;
 }
@@ -320,7 +320,7 @@ static int calc_default_video_scale_factor(const P& window_px_dims)
                 << "'" << window_px_dims.x << "x" << window_px_dims.y << "' "
                 << "(f = (w + 500) / 1000, "
                 << "limited to " << s_video_scale_factor_max << ")"
-                << std::endl;
+                << "\n";
 
         return f;
 }
@@ -424,7 +424,7 @@ static bool read_config_file()
                 TRACE_ERROR_RELEASE
                         << "Config file is empty or truncated, "
                         << "falling back to default values"
-                        << std::endl;
+                        << "\n";
 
                 return false;
         }
@@ -462,7 +462,7 @@ static bool read_config_file()
                         s_video_scale_factor_max);
 
         std::string video_scale_str = config["video_scale_factor"];
-        TRACE << "Read video_scale_factor: '" << video_scale_str << "'" << std::endl;
+        TRACE << "Read video_scale_factor: '" << video_scale_str << "'" << "\n";
 
         s_brightness_pct = to_int(config["brightness_pct"]);
         s_is_tiles_mode = config["is_tiles_mode"] == "1";
@@ -476,7 +476,7 @@ static bool read_config_file()
                 TRACE
                         << "Font name in config file not found in available fonts "
                            "(removed from disk?), reverting to smallest font"
-                        << std::endl;
+                        << "\n";
 
                 s_font_name = s_font_image_names[0];
         }
@@ -492,7 +492,7 @@ static bool read_config_file()
                         << "Config menu scale "
                         << s_video_scale_factor
                         << " does not fit the screen, using default"
-                        << std::endl;
+                        << "\n";
 
                 s_video_scale_factor =
                         calc_default_video_scale_factor(
@@ -584,7 +584,7 @@ static void write_config_file()
                 TRACE_ERROR_RELEASE
                         << "Failed to replace config file: "
                         << error.message()
-                        << std::endl;
+                        << "\n";
         }
 
         TRACE_FUNC_END;
@@ -1005,7 +1005,7 @@ void MasterVolumeOption::change(const OptionChangeCommand command) const
                 << "%, adjusted: "
                 << s_master_volume_pct_adjusted
                 << "%"
-                << std::endl;
+                << "\n";
 
         audio::set_music_volume(s_master_volume_pct_adjusted);
 

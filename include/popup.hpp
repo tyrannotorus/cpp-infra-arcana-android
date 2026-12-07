@@ -108,7 +108,7 @@ protected:
         std::string m_title {};
         std::string m_msg {};
         audio::SfxId m_sfx {audio::SfxId::END};
-        AddToMsgHistory m_add_to_msg_history;
+        AddToMsgHistory m_add_to_msg_history {AddToMsgHistory::yes};
 
         // If set, receives true when the popup is closed via escape (the
         // [ x ] control / back button) rather than confirmed

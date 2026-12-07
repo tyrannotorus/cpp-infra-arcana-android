@@ -137,26 +137,35 @@ enum class Id
         scroll_aza_gaze,
         scroll_bless,
         scroll_blood_temper,
+        scroll_cancellation,
         scroll_cataclysm,
         scroll_control_object,
         scroll_crimson_passage,
+        scroll_curse,
         scroll_darkbolt,
         scroll_enfeeble,
         scroll_erudition,
+        scroll_expulsion,
+        scroll_gnawing_torrent,
         scroll_haste,
         scroll_heal,
+        scroll_inscribe_boundary_sigil,
         scroll_invis,
         scroll_light,
+        scroll_mirror_images,
         scroll_pestilence,
+        scroll_poison,
         scroll_premonition,
         scroll_sacrifice_life,
         scroll_see_invis,
         scroll_slow,
         scroll_spectral_wpns,
         scroll_spell_shield,
-        scroll_telep,
+        scroll_teleport,
+        scroll_temporal_echo,
         scroll_terrify,
         scroll_thorns,
+        scroll_threat_projection,
         scroll_transmut,
 
         // Potions
@@ -292,8 +301,8 @@ struct ItemAttackMsgs
                 player(std::move(player_)),
                 other(std::move(other_)) {}
 
-        std::string player {};
-        std::string other {};
+        std::string player;
+        std::string other;
 };
 
 struct ContainerSpawnRule

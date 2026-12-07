@@ -64,8 +64,7 @@ static bool line_has_content(const std::string& line)
 
 static void trim_trailing_whitespace(std::string& line)
 {
-        const size_t end_pos =
-                line.find_last_not_of(s_whitespace_chars);
+        const size_t end_pos = line.find_last_not_of(s_whitespace_chars);
 
         line = line.substr(0, end_pos + 1);
 }
@@ -293,9 +292,9 @@ static void load_room_templates()
 
         TRACE << "Number of room templates loaded from template file: "
               << current_base_templ_idx
-              << std::endl
+              << "\n"
               << "Total variants: " << s_room_templates.size()
-              << std::endl;
+              << "\n";
 
         TRACE_FUNC_END;
 }
@@ -379,9 +378,9 @@ RoomTempl* random_room_templ(const P& max_dims)
         TRACE
                 << "Attempting to find valid room template, for max dimensions: "
                 << max_dims.x << "x" << max_dims.y
-                << std::endl
+                << "\n"
                 << "Number of candidates found: " << bucket.size()
-                << std::endl;
+                << "\n";
 
         if (bucket.empty()) {
                 return nullptr;

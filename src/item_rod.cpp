@@ -162,7 +162,7 @@ void Rod::set_max_charge_turns_left()
 {
         m_nr_charge_turns_left = nr_turns_to_recharge();
 
-        if (player_bon::has_trait(Trait::elec_incl)) {
+        if (player_bon::has_trait(TraitId::elec_incl)) {
                 m_nr_charge_turns_left /= 2;
         }
 }
@@ -556,13 +556,7 @@ void Unbinding::run_effect()
                 prop::Id::nailed,
         };
 
-        const bool is_identified =
-                std::any_of(
-                        std::cbegin(props_ended),
-                        std::cend(props_ended),
-                        [](const prop::Id id) {
-                                return map::g_player->m_properties.has(id);
-                        });
+        const bool is_identified = map::g_player->m_properties.has_any(props_ended);
 
         std::for_each(
                 std::cbegin(props_ended),

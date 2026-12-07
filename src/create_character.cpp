@@ -290,7 +290,7 @@ void PickBgState::on_entry_selected(const int idx)
 
         // Occultists also pick a domain
         if (bg == Bg::occultist) {
-                states::push(std::make_unique<PickOccultistState>());
+                states::push(std::make_unique<PickOccultistBgState>());
         }
 }
 
@@ -330,38 +330,34 @@ void PickBgState::draw_page_content()
 // -----------------------------------------------------------------------------
 // Pick occultist state
 // -----------------------------------------------------------------------------
-void PickOccultistState::on_start()
+void PickOccultistBgState::on_start()
 {
         m_domains = player_bon::pickable_occultist_domains();
 
         MenuPageState::on_start();
 }
 
-std::string PickOccultistState::page_title() const
+std::string PickOccultistBgState::page_title() const
 {
-        return "What is your spell domain?";
+        return "Choose starting spells";
 }
 
-std::vector<MenuPageEntry> PickOccultistState::page_entries() const
+std::vector<MenuPageEntry> PickOccultistBgState::page_entries() const
 {
         std::vector<MenuPageEntry> entries;
 
         entries.reserve(m_domains.size());
 
-        for (const OccultistDomain domain : m_domains) {
-                const SpellDomain spell_domain =
-                        player_bon::occultist_to_spell_domain(domain);
-
-                entries.push_back(
-                        {spells::spell_domain_title(spell_domain), ""});
+        for (const SpellDomain domain : m_domains) {
+                entries.push_back({spells::spell_domain_title(domain), ""});
         }
 
         return entries;
 }
 
-void PickOccultistState::on_entry_selected(const int idx)
+void PickOccultistBgState::on_entry_selected(const int idx)
 {
-        const OccultistDomain domain = m_domains[idx];
+        const SpellDomain domain = m_domains[idx];
 
         s_creation_picks.push_back(idx);
 
@@ -370,18 +366,17 @@ void PickOccultistState::on_entry_selected(const int idx)
         states::pop();
 }
 
-void PickOccultistState::on_cancelled()
+void PickOccultistBgState::on_cancelled()
 {
         creation_go_back();
 }
 
-void PickOccultistState::draw_page_content()
+void PickOccultistBgState::draw_page_content()
 {
         // Description of the marked domain
-        const OccultistDomain domain_marked = m_domains[m_browser.y()];
+        const SpellDomain domain_marked = m_domains[m_browser.y()];
 
-        const std::string descr =
-                player_bon::occultist_domain_descr(domain_marked);
+        const std::string descr = player_bon::occultist_domain_descr(domain_marked);
 
         ASSERT(!descr.empty());
 
@@ -406,9 +401,7 @@ void PickOccultistState::draw_page_content()
 void PickTraitState::on_start()
 {
         const player_bon::UnpickedTraitsData unpicked_traits_data =
-                player_bon::unpicked_traits(
-                        player_bon::bg(),
-                        player_bon::occultist_domain());
+                player_bon::unpicked_traits(player_bon::bg());
 
         m_traits_avail = unpicked_traits_data.traits_can_be_picked;
         m_traits_unavail = unpicked_traits_data.traits_prereqs_not_met;
@@ -427,7 +420,7 @@ void PickTraitState::update()
         CreateCharPageState::update();
 }
 
-Trait PickTraitState::trait_at(const int idx) const
+TraitId PickTraitState::trait_at(const int idx) const
 {
         return is_idx_unavail(idx)
                 ? m_traits_unavail[idx - (int)m_traits_avail.size()]
@@ -477,11 +470,11 @@ std::vector<MenuPageEntry> PickTraitState::page_entries() const
 
         entries.reserve(m_traits_avail.size() + m_traits_unavail.size());
 
-        for (const Trait trait : m_traits_avail) {
+        for (const TraitId trait : m_traits_avail) {
                 entries.push_back({player_bon::trait_title(trait), ""});
         }
 
-        for (const Trait trait : m_traits_unavail) {
+        for (const TraitId trait : m_traits_unavail) {
                 entries.push_back({player_bon::trait_title(trait), ""});
         }
 
@@ -504,7 +497,7 @@ void PickTraitState::on_entry_selected(const int idx)
                 return;
         }
 
-        const Trait trait = m_traits_avail[idx];
+        const TraitId trait = m_traits_avail[idx];
 
         const std::string name = player_bon::trait_title(trait);
 
@@ -562,7 +555,7 @@ void PickTraitState::draw_page_content()
 {
         const int idx_marked = m_browser.y();
 
-        const Trait trait_marked = trait_at(idx_marked);
+        const TraitId trait_marked = trait_at(idx_marked);
 
         // Description
         std::string descr = player_bon::trait_descr(trait_marked);
@@ -589,12 +582,11 @@ void PickTraitState::draw_page_content()
 
         // Prerequisites, one per line (green = met, red = not met)
         const player_bon::TraitPrereqData prereq_data =
-                player_bon::trait_prereqs(
-                        trait_marked,
-                        player_bon::bg(),
-                        player_bon::occultist_domain());
+                player_bon::trait_prereqs(trait_marked, player_bon::bg());
 
-        if (!prereq_data.traits.empty() || (prereq_data.bg != Bg::END)) {
+        if ((prereq_data.bg != Bg::END) ||
+            (prereq_data.clvl > 0) ||
+            !prereq_data.traits.empty()) {
                 if (!is_idx_unavail(idx_marked)) {
                         lines.emplace_back();
 
@@ -613,6 +605,18 @@ void PickTraitState::draw_page_content()
 
                         lines.push_back(
                                 {{player_bon::bg_title(prereq_data.bg),
+                                  color}});
+                }
+
+                if (prereq_data.clvl > 0) {
+                        const auto& color =
+                                (game::clvl() >= prereq_data.clvl)
+                                ? clr_prereq_ok
+                                : clr_prereq_not_ok;
+
+                        lines.push_back(
+                                {{"Character level " +
+                                          std::to_string(prereq_data.clvl),
                                   color}});
                 }
 
@@ -679,7 +683,7 @@ std::vector<MenuPageEntry> RemoveTraitState::page_entries() const
 
         entries.reserve(m_traits_can_be_removed.size());
 
-        for (const Trait trait : m_traits_can_be_removed) {
+        for (const TraitId trait : m_traits_can_be_removed) {
                 entries.push_back({player_bon::trait_title(trait), ""});
         }
 
@@ -724,7 +728,7 @@ void RemoveTraitState::on_cancelled()
 
 void RemoveTraitState::draw_page_content()
 {
-        const Trait trait_marked = m_traits_can_be_removed.at(m_browser.y());
+        const TraitId trait_marked = m_traits_can_be_removed.at(m_browser.y());
 
         const std::string descr = player_bon::trait_descr(trait_marked);
 
@@ -803,7 +807,7 @@ void EnterNameState::update()
 
                 d.name_a = d.name_the = m_current_str;
 
-                TRACE << "Player name: '" << d.name_a << "'" << std::endl;
+                TRACE << "Player name: '" << d.name_a << "'" << "\n";
 
                 states::pop();
 

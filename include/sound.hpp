@@ -134,17 +134,23 @@ public:
                 m_msg += str;
         }
 
-        void on_heard(actor::Actor& actor) const;
+        void on_heard(actor::Actor& actor);
+
+        bool did_player_hear_sound() const
+        {
+                return m_did_player_hear_sound;
+        }
 
 private:
         std::string m_msg;
-        audio::SfxId m_sfx;
-        IgnoreMsgIfOriginSeen m_is_msg_ignored_if_origin_seen;
+        audio::SfxId m_sfx {audio::SfxId::END};
+        IgnoreMsgIfOriginSeen m_is_msg_ignored_if_origin_seen {IgnoreMsgIfOriginSeen::no};
         P m_origin;
-        actor::Actor* m_actor_who_made_sound;
-        SndVol m_vol;
-        AlertsMon m_is_alerting_mon;
+        actor::Actor* m_actor_who_made_sound {nullptr};
+        SndVol m_vol {SndVol::low};
+        AlertsMon m_is_alerting_mon {AlertsMon::no};
         std::shared_ptr<SndHeardEffect> m_snd_heard_effect;
+        bool m_did_player_hear_sound {false};
 };
 
 // -----------------------------------------------------------------------------
@@ -152,7 +158,7 @@ private:
 // -----------------------------------------------------------------------------
 namespace snd_emit
 {
-void run(Snd snd);
+void run(Snd& snd);
 
 }  // namespace snd_emit
 

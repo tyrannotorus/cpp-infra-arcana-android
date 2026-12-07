@@ -12,6 +12,7 @@
 #include <iterator>
 #include <ostream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -19,6 +20,7 @@
 #include "actor.hpp"
 #include "actor_data.hpp"
 #include "actor_death.hpp"
+#include "actor_eat.hpp"
 #include "actor_factory.hpp"
 #include "actor_hit.hpp"
 #include "actor_player_state.hpp"
@@ -66,6 +68,7 @@
 #include "terrain_data.hpp"
 #include "terrain_door.hpp"
 #include "terrain_factory.hpp"
+#include "terrain_trap.hpp"
 #include "text_format.hpp"
 #include "viewport.hpp"
 #include "wpn_dmg.hpp"
@@ -79,6 +82,7 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
         {"SPELL_BLESS", SpellId::bless},
         {"SPELL_BLIND", SpellId::blind},
         {"SPELL_BURN", SpellId::burn},
+        {"SPELL_CANCELLATION", SpellId::cancellation},
         {"SPELL_CATACLYSM", SpellId::cataclysm},
         {"SPELL_CLEANSING_FIRE", SpellId::cleansing_fire},
         {"SPELL_CONTROL_OBJECT", SpellId::control_object},
@@ -88,16 +92,20 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
         {"SPELL_DISEASE", SpellId::disease},
         {"SPELL_ENFEEBLE", SpellId::enfeeble},
         {"SPELL_ERUDITION", SpellId::erudition},
+        {"SPELL_EXPULSION", SpellId::expulsion},
         {"SPELL_FORCE_BOLT", SpellId::force_bolt},
         {"SPELL_FRENZY", SpellId::frenzy},
+        {"SPELL_GNAWING_TORRENT", SpellId::gnawing_torrent},
         {"SPELL_HASTE", SpellId::haste},
         {"SPELL_HEAL", SpellId::heal},
         {"SPELL_HEAL_OTHERS", SpellId::heal_others},
         {"SPELL_IDENTIFY", SpellId::identify},
         {"SPELL_KNOCKBACK", SpellId::knockback},
         {"SPELL_LIGHT", SpellId::light},
+        {"SPELL_MIRROR_IMAGE", SpellId::mirror_images},
         {"SPELL_MI_GO_HYPNO", SpellId::mi_go_hypno},
         {"SPELL_PESTILENCE", SpellId::pestilence},
+        {"SPELL_POISON", SpellId::poison},
         {"SPELL_PREMONITION", SpellId::premonition},
         {"SPELL_PURGE", SpellId::purge},
         {"SPELL_SANCTUARY", SpellId::sanctuary},
@@ -106,10 +114,12 @@ static const std::unordered_map<std::string, SpellId> s_str_to_spell_id_map = {
         {"SPELL_SPECTRAL_WEAPONS", SpellId::spectral_weapons},
         {"SPELL_SPELL_SHIELD", SpellId::spell_shield},
         {"SPELL_SUMMON_RANDOM", SpellId::summon_random},
-        {"SPELL_SUMMON_WATER_CREATURE", SpellId::summon_water_creature},
         {"SPELL_SUMMON_TENTACLES", SpellId::summon_tentacles},
+        {"SPELL_SUMMON_WATER_CREATURE", SpellId::summon_water_creature},
         {"SPELL_TELEPORT", SpellId::teleport},
+        {"SPELL_TEMPORAL_ECHO", SpellId::temporal_echo},
         {"SPELL_TERRIFY", SpellId::terrify},
+        {"SPELL_THREAT_PROJECTION", SpellId::threat_projection},
         {"SPELL_TRANSMUT", SpellId::transmut}};
 
 static const std::unordered_map<std::string, SpellSkill> s_str_to_spell_skill_map = {
@@ -120,16 +130,22 @@ static const std::unordered_map<std::string, SpellSkill> s_str_to_spell_skill_ma
 
 static const std::unordered_map<SpellDomain, ShockSrc> s_spell_domain_to_shock_type_map = {
         {SpellDomain::blood, ShockSrc::cast_intr_spell_blood},
-        {SpellDomain::clairvoyance, ShockSrc::cast_intr_spell_clairvoyance},
-        {SpellDomain::enchantment, ShockSrc::cast_intr_spell_enchantment},
-        {SpellDomain::invocation, ShockSrc::cast_intr_spell_invocation},
-        {SpellDomain::transmutation, ShockSrc::cast_intr_spell_transmutation},
+        {SpellDomain::channeling, ShockSrc::cast_intr_spell_channeling},
+        {SpellDomain::corruption, ShockSrc::cast_intr_spell_corruption},
+        {SpellDomain::illusion, ShockSrc::cast_intr_spell_illusion},
+        {SpellDomain::mind, ShockSrc::cast_intr_spell_mind},
+        {SpellDomain::time, ShockSrc::cast_intr_spell_time},
+        {SpellDomain::warding, ShockSrc::cast_intr_spell_warding},
         // NOTE: Not all spells belong to a domain:
         {SpellDomain::END, ShockSrc::cast_intr_spell_general}};
 
-static const std::string s_spell_resist_msg = "The spell is resisted!";
-
+static const std::string s_spell_resist_msg_player = "I resist the spell!";
+// This assumes the message starts with "Monster Name":
+static const std::string s_spell_resist_msg_mon = "resists the spell!";
 static const std::string s_spell_reflect_msg = "The spell is reflected!";
+
+static const std::string s_not_alerting_mon_descr =
+        "Casting this spell does not alert the victim to the caster's presence.";
 
 static DmgType s_bolt_dmg_type = DmgType::blunt;
 
@@ -371,14 +387,14 @@ static void side_effect_flay_human(const Context& context)
 
                 const prop::PropHandler& properties = actor->m_properties;
 
-                // NOTE: The target of the spell side effect may be the caster
-                // itself, if caster is a monster.
+                // NOTE: The target of the spell side effect may be the caster itself, if caster is
+                // a monster.
                 if (!actor::is_player(actor) &&
                     actor::is_alive(*actor) &&
                     actor_data->is_humanoid &&
                     actor_data->can_leave_corpse &&
                     (actor_data->mon_shock_lvl <= MonShockLvl::frightening) &&
-                    !actor_data->is_undead &&
+                    !actor->m_properties.has(prop::Id::undead) &&
                     !actor_data->is_unique &&
                     !properties.has(prop::Id::ethereal) &&
                     !properties.has(prop::Id::possessed_by_zuul) &&
@@ -396,20 +412,16 @@ static void side_effect_flay_human(const Context& context)
         print_side_effect_trigger_message();
 
         if (actor::can_player_see_actor(*target_actor)) {
-                const auto name =
+                const std::string name =
                         text_format::first_to_upper(
                                 actor::name_the(*target_actor));
 
                 msg_log::add(name + " is suddenly flayed alive!");
         }
 
-        actor::kill(
-                *target_actor,
-                IsDestroyed::yes,
-                AllowGore::yes,
-                AllowDropItems::yes);
+        actor::kill(*target_actor, IsDestroyed::yes, AllowGore::yes, AllowDropItems::yes);
 
-        actor::spawn(target_actor->m_pos, {"MON_CRAWLING_INTESTINES"});
+        actor::spawn(target_actor->m_pos, {"MON_INTESTINAL_MASS"});
 
         TRACE_FUNC_END;
 }
@@ -635,7 +647,7 @@ static void run_random_side_effect(actor::Actor& caster)
 
         const SpellSideEffect& side_effect_function = s_spell_side_effects.roll();
 
-        TRACE << "Running spell side effect" << std::endl;
+        TRACE << "Running spell side effect" << "\n";
 
         side_effect_function({caster, nearby_positions});
 }
@@ -647,7 +659,7 @@ static std::string get_noise_descr(const bool is_noisy)
         std::string str =
                 is_noisy
                 ? "Casting this spell requires making sounds."
-                : "This spell can be cast silently.";
+                : "The spell can be cast silently.";
 
         return str;
 }
@@ -678,7 +690,7 @@ static std::string get_skill_descr(
         }
 
         if (properties.has(prop::Id::meditative_focused) &&
-            player_bon::has_trait(Trait::sage)) {
+            player_bon::has_trait(TraitId::sage)) {
                 bon_words.emplace_back("focused");
         }
 
@@ -733,9 +745,9 @@ static void end_properties_for_casting_spell(
         }
 }
 
-static std::string generate_mon_cast_msg(const actor::Actor& caster)
+static std::string generate_mon_cast_sound_msg(const actor::Actor& caster)
 {
-        std::string spell_msg = caster.m_data->spell_msg;
+        std::string spell_msg = caster.m_data->spell_msg_sound;
 
         if (spell_msg.empty()) {
                 return "";
@@ -747,6 +759,23 @@ static std::string generate_mon_cast_msg(const actor::Actor& caster)
                 is_mon_seen
                 ? text_format::first_to_upper(actor::name_the(caster))
                 : (caster.m_data->is_humanoid ? "Someone" : "Something");
+
+        spell_msg = mon_name + " " + spell_msg;
+
+        return spell_msg;
+}
+
+static std::string generate_mon_cast_visual_msg(const actor::Actor& caster)
+{
+        // NOTE: This assumes that the monster is seen.
+
+        std::string spell_msg = caster.m_data->spell_msg_visual;
+
+        if (spell_msg.empty()) {
+                return "";
+        }
+
+        const std::string mon_name = text_format::first_to_upper(actor::name_the(caster));
 
         spell_msg = mon_name + " " + spell_msg;
 
@@ -800,7 +829,7 @@ static bool should_give_regen_from_flagellant_trait(
 {
         return (
                 actor::is_player(&caster) &&
-                player_bon::has_trait(Trait::galvanization) &&
+                player_bon::has_trait(TraitId::galvanization) &&
                 (spell_domain == SpellDomain::blood) &&
                 (caster.m_hp < hp_before_casting));
 }
@@ -812,6 +841,33 @@ static void apply_regen_from_flagellant_trait()
         regen->set_duration(rnd::range(4, 6));
 
         map::g_player->m_properties.apply(regen);
+}
+
+static bool can_player_see_any_target(const std::vector<actor::Actor*>& targets)
+{
+        return (
+                std::any_of(
+                        std::begin(targets),
+                        std::end(targets),
+                        [](const actor::Actor* const actor) {
+                                return actor::can_player_see_actor(*actor);
+                        }));
+}
+
+static bool can_player_see_caster_and_any_target(
+        const actor::Actor& caster,
+        const std::vector<actor::Actor*>& targets)
+{
+        return actor::can_player_see_actor(caster) && can_player_see_any_target(targets);
+}
+
+static void give_player_sp_for_resist_with_absorption_trait()
+{
+        actor::restore_sp(
+                *map::g_player,
+                rnd::range(1, 6),
+                actor::AllowRestoreAboveMax::no,
+                Verbose::yes);
 }
 
 // -----------------------------------------------------------------------------
@@ -831,11 +887,17 @@ Spell* make(const SpellId spell_id)
         case SpellId::curse:
                 return new SpellCurse();
 
+        case SpellId::poison:
+                return new SpellPoison();
+
         case SpellId::slow:
                 return new SpellSlow();
 
         case SpellId::terrify:
                 return new SpellTerrify();
+
+        case SpellId::threat_projection:
+                return new SpellThreatProjection();
 
         case SpellId::disease:
                 return new SpellDisease();
@@ -845,6 +907,9 @@ Spell* make(const SpellId spell_id)
 
         case SpellId::darkbolt:
                 return new SpellBolt(new Darkbolt);
+
+        case SpellId::gnawing_torrent:
+                return new SpellBolt(new GnawingTorrent);
 
         case SpellId::aza_gaze:
                 return new SpellAzaGaze();
@@ -867,11 +932,17 @@ Spell* make(const SpellId spell_id)
         case SpellId::teleport:
                 return new SpellTeleport();
 
+        case SpellId::temporal_echo:
+                return new SpellTemporalEcho();
+
         case SpellId::cataclysm:
                 return new SpellCataclysm();
 
         case SpellId::pestilence:
                 return new SpellPestilence();
+
+        case SpellId::mirror_images:
+                return new SpellMirrorImages();
 
         case SpellId::spectral_weapons:
                 return new SpellSpectralWeapons();
@@ -891,8 +962,14 @@ Spell* make(const SpellId spell_id)
         case SpellId::frenzy:
                 return new SpellFrenzy();
 
+        case SpellId::inscribe_boundary_sigil:
+                return new SpellInscribeBoundarySigil();
+
         case SpellId::bless:
                 return new SpellBless();
+
+        case SpellId::cancellation:
+                return new SpellCancellation();
 
         case SpellId::mi_go_hypno:
                 return new SpellMiGoHypno();
@@ -929,6 +1006,9 @@ Spell* make(const SpellId spell_id)
 
         case SpellId::erudition:
                 return new SpellErudition();
+
+        case SpellId::expulsion:
+                return new SpellExpulsion();
 
         case SpellId::identify:
                 return new SpellIdentify();
@@ -973,17 +1053,23 @@ SpellSkill str_to_spell_skill_id(const std::string& str)
 std::string spell_domain_title(const SpellDomain domain)
 {
         switch (domain) {
-        case SpellDomain::clairvoyance:
-                return "Clairvoyance";
+        case SpellDomain::channeling:
+                return "Channeling";
 
-        case SpellDomain::enchantment:
-                return "Enchantment";
+        case SpellDomain::corruption:
+                return "Corruption";
 
-        case SpellDomain::invocation:
-                return "Invocation";
+        case SpellDomain::illusion:
+                return "Illusion";
 
-        case SpellDomain::transmutation:
-                return "Transmutation";
+        case SpellDomain::mind:
+                return "Mind";
+
+        case SpellDomain::time:
+                return "Time";
+
+        case SpellDomain::warding:
+                return "Warding";
 
         case SpellDomain::blood:
                 return "Blood";
@@ -1000,17 +1086,10 @@ std::string spell_domain_title(const SpellDomain domain)
 std::string skill_to_str(const SpellSkill skill)
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return "basic";
-
-        case SpellSkill::expert:
-                return "expert";
-
-        case SpellSkill::master:
-                return "master";
-
-        case SpellSkill::transcendent:
-                return "transcendent";
+        case SpellSkill::basic:        return "basic";
+        case SpellSkill::expert:       return "expert";
+        case SpellSkill::master:       return "master";
+        case SpellSkill::transcendent: return "transcendent";
         }
 
         ASSERT(false);
@@ -1132,8 +1211,12 @@ void Spell::cast(
 
         // OK, we can try to cast
 
+        PlayerAwareOfCast player_aware = PlayerAwareOfCast::no;
+
         if (actor::is_player(caster)) {
-                TRACE << "Player casting spell" << std::endl;
+                TRACE << "Player casting spell" << "\n";
+
+                player_aware = PlayerAwareOfCast::yes;
 
                 const ShockSrc shock_src =
                         (spell_src == SpellSrc::learned)
@@ -1155,7 +1238,6 @@ void Spell::cast(
                         Snd snd(
                                 "",
                                 audio::SfxId::END,
-                                // audio::SfxId::spell_generic,
                                 IgnoreMsgIfOriginSeen::yes,
                                 caster->m_pos,
                                 caster,
@@ -1167,14 +1249,16 @@ void Spell::cast(
         }
         else {
                 // Caster is monster
-                TRACE << "Monster casting spell" << std::endl;
+                TRACE << "Monster casting spell" << "\n";
 
-                // Make sound if noisy - casting from scrolls is always noisy.
-                if (is_noisy(skill) || (spell_src == SpellSrc::manuscript)) {
-                        const std::string spell_msg = generate_mon_cast_msg(*caster);
+                // If sound is noisy, print a sound message. Also if no sound was heard by the
+                // player and the monster is seen, print a "visual" message.
 
+                bool did_player_hear_sound = false;
+
+                if (is_noisy(skill)) {
                         Snd snd(
-                                spell_msg,
+                                generate_mon_cast_sound_msg(*caster),
                                 audio::SfxId::END,
                                 IgnoreMsgIfOriginSeen::no,
                                 caster->m_pos,
@@ -1183,6 +1267,25 @@ void Spell::cast(
                                 AlertsMon::no);
 
                         snd.run();
+
+                        did_player_hear_sound = snd.did_player_hear_sound();
+
+                        if (did_player_hear_sound) {
+                                player_aware = PlayerAwareOfCast::yes;
+                        }
+                }
+
+                if (actor::can_player_see_actor(*caster)) {
+                        player_aware = PlayerAwareOfCast::yes;
+
+                        if (!did_player_hear_sound) {
+                                const std::string visual_msg =
+                                        generate_mon_cast_visual_msg(*caster);
+
+                                if (!visual_msg.empty()) {
+                                        msg_log::add(generate_mon_cast_visual_msg(*caster));
+                                }
+                        }
                 }
         }
 
@@ -1199,7 +1302,7 @@ void Spell::cast(
                                 << "'" << name() << "', "
                                 << "caster "
                                 << "'" << actor::name_a(*caster) << "'"
-                                << std::endl;
+                                << "\n";
 
                         apply_spell_cost(*caster, range.roll(), cost_type());
                 }
@@ -1218,10 +1321,10 @@ void Spell::cast(
                         << "'" << name() << "', "
                         << "caster "
                         << "'" << actor::name_a(*caster) << "'"
-                        << std::endl;
+                        << "\n";
 
                 // Here we run the actual casting of the spell itself:
-                run_effect(caster, skill, seen_targets);
+                run_effect(caster, skill, seen_targets, player_aware);
 
                 end_properties_for_casting_spell(*caster, id());
 
@@ -1262,7 +1365,24 @@ void Spell::on_resist(actor::Actor& target) const
         const bool player_see_target = actor::can_player_see_actor(target);
 
         if (player_see_target) {
-                msg_log::add(s_spell_resist_msg);
+                std::string resist_msg;
+
+                if (is_player) {
+                        // TODO: This should be "I resist a spell" instead of "the" spell, if the
+                        // player is unaware of the cast.
+                        resist_msg = s_spell_resist_msg_player;
+                }
+                else {
+                        const std::string mon_name =
+                                text_format::first_to_upper(
+                                        actor::name_the(target));
+
+                        // TODO: This should be "X resists a spell" instead of "the" spell, if the
+                        // player is unaware of the cast.
+                        resist_msg = mon_name + " " + s_spell_resist_msg_mon;
+                }
+
+                msg_log::add(resist_msg);
 
                 if (is_player) {
                         audio::play(audio::SfxId::spell_shield_break);
@@ -1273,15 +1393,11 @@ void Spell::on_resist(actor::Actor& target) const
 
         // End spell resistance if not a natural property.
         if (!target.m_data->natural_props[(size_t)prop::Id::r_spell]) {
-                target.m_properties.end_prop(prop::Id::r_spell);
-        }
+                const bool is_ended = target.m_properties.end_prop(prop::Id::r_spell);
 
-        if (is_player && player_bon::has_trait(Trait::absorbtion)) {
-                actor::restore_sp(
-                        *map::g_player,
-                        rnd::range(1, 6),
-                        actor::AllowRestoreAboveMax::no,
-                        Verbose::yes);
+                if (is_ended && is_player && player_bon::has_trait(TraitId::absorption)) {
+                        give_player_sp_for_resist_with_absorption_trait();
+                }
         }
 }
 
@@ -1297,9 +1413,9 @@ std::vector<std::string> Spell::descr(
 
         if (spell_src == SpellSrc::learned) {
                 const std::string forgotten_hint_str =
-                        "A forgotten spell can be recalled again by "
-                        "gazing into a magic mirror, "
-                        "or by casting the spell from a manuscript.";
+                        "Forgotten spells can be recalled by "
+                        "studying inscribed objects "
+                        "or by casting them from a manuscript.";
 
                 if (player_spells::is_spell_forgotten(id())) {
                         lines.emplace_back(
@@ -1377,18 +1493,40 @@ int Spell::shock_value() const
 // -----------------------------------------------------------------------------
 // Aura of Decay
 // -----------------------------------------------------------------------------
+std::string SpellAuraOfDecay::name() const
+{
+        return "Aura of Decay";
+}
+
+SpellId SpellAuraOfDecay::id() const
+{
+        return SpellId::aura_of_decay;
+}
+
+SpellDomain SpellAuraOfDecay::domain() const
+{
+        return SpellDomain::corruption;
+}
+
+SpellShock SpellAuraOfDecay::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellAuraOfDecay::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellAuraOfDecay::dmg_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {1, 1};  // Avg 1.0
-
-        case SpellSkill::expert:
-                return {1, 2};  // Avg 1.5
-
+        case SpellSkill::basic:        return {1, 1};  // Avg 1.0
+        case SpellSkill::expert:       return {1, 2};  // Avg 1.5
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {1, 3};  // Avg 2.0
+        case SpellSkill::transcendent: return {1, 3};  // Avg 2.0
         }
 
         ASSERT(false);
@@ -1420,9 +1558,11 @@ int SpellAuraOfDecay::base_max_cost(
 void SpellAuraOfDecay::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         auto* prop =
                 static_cast<prop::AuraOfDecay*>(
@@ -1447,10 +1587,10 @@ std::vector<std::string> SpellAuraOfDecay::descr_specific(
 
         descr.emplace_back(
                 "The caster exudes death and decay. Creatures within a "
-                "distance of two moves take damage each standard turn.");
+                "distance of two steps take damage each standard turn.");
 
         descr.push_back(
-                "The spell does " +
+                "The spell deals " +
                 dmg_range(skill).str() +
                 " damage to each creature.");
 
@@ -1460,10 +1600,7 @@ std::vector<std::string> SpellAuraOfDecay::descr_specific(
                         "they may be destroyed immediately (2% chance).");
         }
 
-        descr.push_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -1485,22 +1622,304 @@ bool SpellAuraOfDecay::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Bolt spells
 // -----------------------------------------------------------------------------
-Range ForceBolt::damage(
+int SpellBolt::mon_cooldown() const
+{
+        return m_impl->mon_cooldown();
+}
+
+std::string SpellBolt::name() const
+{
+        return m_impl->name();
+}
+
+SpellId SpellBolt::id() const
+{
+        return m_impl->id();
+}
+
+SpellDomain SpellBolt::domain() const
+{
+        return SpellDomain::channeling;
+}
+
+SpellShock SpellBolt::shock_type() const
+{
+        return m_impl->shock_type();
+}
+
+std::vector<std::string> SpellBolt::descr_specific(const SpellSkill skill) const
+{
+        return m_impl->descr_specific(skill);
+}
+
+int SpellBolt::base_max_cost(
         const SpellSkill skill,
-        const actor::Actor& caster) const
+        const actor::Actor* const caster) const
 {
         (void)caster;
 
+        return m_impl->base_max_cost(skill, caster);
+}
+
+bool SpellBolt::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
+void SpellBolt::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        (void)seen_targets;
+        (void)player_aware;
+
+        const int nr_projectiles = m_impl->nr_projectiles(skill);
+
+        for (int i = 0; i < nr_projectiles; ++i) {
+                map::update_vision();
+
+                const std::vector<actor::Actor*>& current_seen_targets = actor::seen_foes(*caster);
+
+                if (current_seen_targets.empty()) {
+                        if (actor::is_player(caster)) {
+                                msg_log::add(
+                                        "A dark sphere materializes, but quickly fizzles out.");
+                        }
+
+                        break;
+                }
+
+                actor::Actor* const target =
+                        map::random_closest_actor(caster->m_pos, current_seen_targets);
+
+                run_bolt_on_target(*caster, *target, skill, player_aware);
+
+                if (!actor::is_alive(*map::g_player)) {
+                        break;
+                }
+        }
+}
+
+void SpellBolt::run_bolt_on_target(
+        actor::Actor& caster,
+        actor::Actor& target,
+        SpellSkill skill,
+        PlayerAwareOfCast player_aware) const
+{
+        Snd release_snd(
+                "I hear something rushing through the air.",
+                audio::SfxId::darkbolt_release,
+                IgnoreMsgIfOriginSeen::yes,
+                caster.m_pos,
+                &caster,
+                SndVol::low,
+                AlertsMon::yes);
+
+        release_snd.run();
+
+        if (release_snd.did_player_hear_sound()) {
+                player_aware = PlayerAwareOfCast::yes;
+        }
+
+        // Spell resistance?
+        if (target.m_properties.has(prop::Id::r_spell)) {
+                on_resist(target);
+
+                // Spell reflection?
+                if (target.m_properties.has(prop::Id::spell_reflect)) {
+                        if (actor::can_player_see_actor(target)) {
+                                msg_log::add(s_spell_reflect_msg);
+                        }
+
+                        // Run a bolt with the target as caster, and the caster as target.
+                        run_bolt_on_target(target, caster, skill, player_aware);
+                }
+
+                return;
+        }
+
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_projectile_travel(caster, target, skill);
+        }
+
+        Snd impact_snd(
+                "I hear an impact.",
+                m_impl->impact_sfx(),
+                IgnoreMsgIfOriginSeen::yes,
+                target.m_pos,
+                nullptr,
+                SndVol::low,
+                AlertsMon::yes);
+
+        impact_snd.run();
+
+        const P& target_p = target.m_pos;
+        const bool player_see_pos = map::g_seen.at(target_p);
+        const bool player_see_tgt = actor::can_player_see_actor(target);
+
+        if (player_see_tgt || player_see_pos) {
+                const int delay_div = (m_impl->nr_projectiles(skill) > 1) ? 4 : 2;
+
+                draw_blast_at_cells({target.m_pos}, colors::magenta(), delay_div);
+
+                Color msg_clr = colors::msg_good();
+
+                std::string str_begin = "I am";
+
+                if (actor::is_player(&target)) {
+                        msg_clr = colors::msg_bad();
+                }
+                else {
+                        // Target is monster
+                        const std::string name_the =
+                                player_see_tgt
+                                ? text_format::first_to_upper(actor::name_the(target))
+                                : "It";
+
+                        str_begin = name_the + " is";
+
+                        if (map::g_player->is_leader_of(&target)) {
+                                msg_clr = colors::white();
+                        }
+                }
+
+                const std::string hit_msg = str_begin + " " + m_impl->hit_msg_ending();
+
+                msg_log::add(hit_msg, msg_clr);
+        }
+
+        const Range dmg_range = m_impl->damage(skill);
+
+        actor::hit(target, dmg_range.roll(), s_bolt_dmg_type, &caster, AllowWound::no);
+
+        m_impl->on_hit(target, caster, skill);
+
+        if (!actor::is_player(&target)) {
+                target.become_aware_player(actor::AwareSource::spell_victim);
+        }
+}
+
+void SpellBolt::draw_projectile_travel(
+        const actor::Actor& caster,
+        const actor::Actor& target,
+        SpellSkill skill) const
+{
+        (void)skill;
+
+        Array2<bool> blocked(map::dims());
+
+        map_parsers::BlocksProjectiles()
+                .run(blocked, blocked.rect());
+
+        const auto flood = floodfill(caster.m_pos, blocked);
+
+        const auto path = pathfind_with_flood(caster.m_pos, target.m_pos, flood);
+
+        if (!path.empty()) {
+                states::draw();
+
+                const int idx_0 = (int)(path.size()) - 1;
+
+                for (int i = idx_0; i > 0; --i) {
+                        const auto& p = path[i];
+
+                        if (!map::g_seen.at(p)) {
+                                continue;
+                        }
+
+                        states::draw();
+
+                        io::MapDrawObj draw_obj;
+                        draw_obj.tile = gfx::TileId::blast1;
+                        draw_obj.character = '*';
+                        draw_obj.pos = viewport::to_view_pos(p);
+                        draw_obj.color = colors::magenta();
+
+                        draw_obj.draw();
+
+                        io::update_screen();
+
+                        int delay = config::delay_projectile_draw();
+
+                        if (m_impl->nr_projectiles(skill) > 1) {
+                                delay /= 2;
+                        }
+
+                        io::sleep(delay);
+                }
+        }
+}
+
+bool SpellBolt::allow_mon_cast_now(
+        const actor::Actor& mon,
+        const std::vector<actor::Actor*>& seen_targets) const
+{
+        (void)mon;
+
+        return !seen_targets.empty();
+}
+
+SpellShock BoltImpl::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+audio::SfxId BoltImpl::impact_sfx() const
+{
+        return audio::SfxId::darkbolt_impact;
+}
+
+void ForceBolt::on_hit(
+        actor::Actor& actor_hit,
+        actor::Actor& caster,
+        const SpellSkill skill) const
+{
+        (void)actor_hit;
+        (void)caster;
+        (void)skill;
+}
+
+std::string ForceBolt::hit_msg_ending() const
+{
+        return "struck by a bolt!";
+}
+
+int ForceBolt::mon_cooldown() const
+{
+        return 3;
+}
+
+std::string ForceBolt::name() const
+{
+        return "Force Bolt";
+}
+
+SpellId ForceBolt::id() const
+{
+        return SpellId::force_bolt;
+}
+
+int ForceBolt::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 2;
+}
+
+Range ForceBolt::damage(const SpellSkill skill) const
+{
         switch (skill) {
-        case SpellSkill::basic:
-                return {3, 4};  // Avg 3.5
-
-        case SpellSkill::expert:
-                return {5, 7};  // Avg 6.0
-
+        case SpellSkill::basic:        return {3, 4};  // Avg 3.5
+        case SpellSkill::expert:       return {5, 7};  // Avg 6.0
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {9, 12};  // Avg 10.5
+        case SpellSkill::transcendent: return {9, 12};  // Avg 10.5
         }
 
         ASSERT(false);
@@ -1515,20 +1934,43 @@ std::vector<std::string> ForceBolt::descr_specific(const SpellSkill skill) const
         return {};
 }
 
-Range Darkbolt::damage(const SpellSkill skill, const actor::Actor& caster) const
+std::string Darkbolt::hit_msg_ending() const
 {
+        return "struck by a blast!";
+}
+
+int Darkbolt::mon_cooldown() const
+{
+        return 5;
+}
+
+std::string Darkbolt::name() const
+{
+        return "Darkbolt";
+}
+
+SpellId Darkbolt::id() const
+{
+        return SpellId::darkbolt;
+}
+
+int Darkbolt::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
         (void)caster;
 
+        return 4;
+}
+
+Range Darkbolt::damage(const SpellSkill skill) const
+{
         switch (skill) {
-        case SpellSkill::basic:
-                return {4, 9};  // Avg 6.5
-
-        case SpellSkill::expert:
-                return {5, 11};  // Avg 8.0
-
+        case SpellSkill::basic:        return {4, 9};   // Avg 6.5
+        case SpellSkill::expert:       return {5, 11};  // Avg 8.0
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {6, 13};  // Avg 9.5
+        case SpellSkill::transcendent: return {6, 13};  // Avg 9.5
         }
 
         ASSERT(false);
@@ -1544,16 +1986,12 @@ std::vector<std::string> Darkbolt::descr_specific(const SpellSkill skill) const
                 "A bolt of siphoned energy is hurled towards a target "
                 "with great force. "
                 "The conjured bolt has some will on its own - "
-                "once released it launches itself towards any creature "
-                "sensed as a threat, "
+                "once released, it seeks creatures that pose a threat, "
                 "precise control is therefore not possible.");
 
-        const auto dmg_range = damage(skill, *map::g_player);
+        const Range dmg_range = damage(skill);
 
-        std::string effect_str =
-                "The impact does " +
-                dmg_range.str() +
-                " damage.";
+        std::string effect_str = "The impact deals " + dmg_range.str() + " damage.";
 
         if (skill >= SpellSkill::master) {
                 effect_str += " The target is paralyzed and set aflame.";
@@ -1608,193 +2046,154 @@ void Darkbolt::on_hit(
         }
 }
 
-void SpellBolt::run_effect(
-        actor::Actor* const caster,
+int GnawingTorrent::base_max_cost(
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const actor::Actor* const caster) const
 {
-        if (seen_targets.empty()) {
-                if (actor::is_player(caster)) {
-                        msg_log::add(
-                                "A dark sphere materializes, but quickly "
-                                "fizzles out.");
-                }
+        (void)skill;
+        (void)caster;
 
-                return;
+        return 4;
+}
+
+SpellShock GnawingTorrent::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+Range GnawingTorrent::damage(const SpellSkill skill) const
+{
+        if (skill == SpellSkill::transcendent) {
+                return {1, 2};
         }
-
-        {
-                Snd snd(
-                        "I hear something rushing through the air.",
-                        audio::SfxId::darkbolt_release,
-                        IgnoreMsgIfOriginSeen::yes,
-                        caster->m_pos,
-                        caster,
-                        SndVol::low,
-                        AlertsMon::yes);
-
-                snd.run();
-        }
-
-        actor::Actor* const target =
-                map::random_closest_actor(
-                        caster->m_pos,
-                        seen_targets);
-
-        // Spell resistance?
-        if (target->m_properties.has(prop::Id::r_spell)) {
-                on_resist(*target);
-
-                // Spell reflection?
-                if (target->m_properties.has(prop::Id::spell_reflect)) {
-                        if (actor::can_player_see_actor(*target)) {
-                                msg_log::add(s_spell_reflect_msg);
-                        }
-
-                        // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
-                }
-
-                return;
-        }
-
-        draw_projectile_travel(*caster, *target);
-
-        {
-                Snd snd(
-                        "I hear an impact.",
-                        audio::SfxId::darkbolt_impact,
-                        IgnoreMsgIfOriginSeen::yes,
-                        target->m_pos,
-                        nullptr,
-                        SndVol::low,
-                        AlertsMon::yes);
-
-                snd.run();
-        }
-
-        const P& target_p = target->m_pos;
-        const bool player_see_pos = map::g_seen.at(target_p);
-        const bool player_see_tgt = actor::can_player_see_actor(*target);
-
-        if (player_see_tgt || player_see_pos) {
-                draw_blast_at_cells({target->m_pos}, colors::magenta());
-
-                Color msg_clr = colors::msg_good();
-
-                std::string str_begin = "I am";
-
-                if (actor::is_player(target)) {
-                        msg_clr = colors::msg_bad();
-                }
-                else {
-                        // Target is monster
-                        const std::string name_the =
-                                player_see_tgt
-                                ? text_format::first_to_upper(actor::name_the(*target))
-                                : "It";
-
-                        str_begin = name_the + " is";
-
-                        if (map::g_player->is_leader_of(target)) {
-                                msg_clr = colors::white();
-                        }
-                }
-
-                const std::string hit_msg =
-                        str_begin +
-                        " " +
-                        m_impl->hit_msg_ending();
-
-                msg_log::add(hit_msg, msg_clr);
-        }
-
-        const auto dmg_range = m_impl->damage(skill, *caster);
-
-        actor::hit(
-                *target,
-                dmg_range.roll(),
-                s_bolt_dmg_type,
-                caster,
-                AllowWound::no);
-
-        m_impl->on_hit(*target, *caster, skill);
-
-        if (!actor::is_player(target)) {
-                target->become_aware_player(actor::AwareSource::spell_victim);
+        else {
+                return {1, 1};
         }
 }
 
-void SpellBolt::draw_projectile_travel(
-        const actor::Actor& caster,
-        const actor::Actor& target) const
+int GnawingTorrent::nr_projectiles(const SpellSkill skill) const
 {
-        Array2<bool> blocked(map::dims());
+        // Damage with 5/7/9/11 bolts dealing 1 damage per bolt (1-2 for transcendent skill):
+        // Basic:        5
+        // Expert:       7
+        // Master:       9
+        // Transcendent: Average 16.5 (11-22)
 
-        map_parsers::BlocksProjectiles()
-                .run(blocked, blocked.rect());
+        return 5 + ((int)skill * 2);
+}
 
-        const auto flood = floodfill(caster.m_pos, blocked);
+int GnawingTorrent::mon_cooldown() const
+{
+        return 3;
+}
 
-        const auto path =
-                pathfind_with_flood(
-                        caster.m_pos,
-                        target.m_pos,
-                        flood);
+void GnawingTorrent::on_hit(
+        actor::Actor& actor_hit,
+        actor::Actor& caster,
+        const SpellSkill skill) const
+{
+        (void)actor_hit;
+        (void)skill;
 
-        if (!path.empty()) {
-                states::draw();
-
-                const int idx_0 = (int)(path.size()) - 1;
-
-                for (int i = idx_0; i > 0; --i) {
-                        const auto& p = path[i];
-
-                        if (!map::g_seen.at(p)) {
-                                continue;
-                        }
-
-                        states::draw();
-
-                        io::MapDrawObj draw_obj;
-                        draw_obj.tile = gfx::TileId::blast1;
-                        draw_obj.character = '*';
-                        draw_obj.pos = viewport::to_view_pos(p);
-                        draw_obj.color = colors::magenta();
-
-                        draw_obj.draw();
-
-                        io::update_screen();
-
-                        io::sleep(config::delay_projectile_draw());
-                }
+        if (actor::is_edible_living_creature(actor_hit)) {
+                actor::restore_hp(caster, 1, actor::AllowRestoreAboveMax::yes, Verbose::no);
         }
 }
 
-bool SpellBolt::allow_mon_cast_now(
-        const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const
+std::string GnawingTorrent::hit_msg_ending() const
 {
-        (void)mon;
+        return "fed upon!";
+}
 
-        return !seen_targets.empty();
+audio::SfxId GnawingTorrent::impact_sfx() const
+{
+        return audio::SfxId::gnawing_torrent_impact;
+}
+
+std::string GnawingTorrent::name() const
+{
+        return "Gnawing Torrent";
+}
+
+SpellId GnawingTorrent::id() const
+{
+        return SpellId::gnawing_torrent;
+}
+
+std::vector<std::string> GnawingTorrent::descr_specific(const SpellSkill skill) const
+{
+        std::vector<std::string> descr;
+
+        descr.emplace_back("Unleashes a stream of devouring energy upon the caster's victims.");
+
+        descr.emplace_back(
+                std::to_string(nr_projectiles(skill)) +
+                " projectiles are conjured, each dealing " +
+                damage(skill).str() +
+                " damage.");
+
+        descr.emplace_back(
+                "Each impact feeds life force back to the caster, providing 1 hit point "
+                "(only against creatures of flesh and blood; "
+                "ethereal creatures cannot be fed upon for example).");
+
+        descr.emplace_back("Hit points can be raised above the normal maximum level.");
+
+        return descr;
 }
 
 // -----------------------------------------------------------------------------
 // Azathoths wrath
 // -----------------------------------------------------------------------------
+int SpellAzaGaze::mon_cooldown() const
+{
+        return 6;
+}
+
+std::string SpellAzaGaze::name() const
+{
+        return "Azathoth's Gaze";
+}
+
+SpellId SpellAzaGaze::id() const
+{
+        return SpellId::aza_gaze;
+}
+
+SpellDomain SpellAzaGaze::domain() const
+{
+        return SpellDomain::channeling;
+}
+
+SpellShock SpellAzaGaze::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+int SpellAzaGaze::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 8;
+}
+
+bool SpellAzaGaze::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellAzaGaze::dmg_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {2, 5};  // Avg 3.5
-
-        case SpellSkill::expert:
-                return {4, 8};  // Avg 6.0
-
+        case SpellSkill::basic:        return {2, 5};  // Avg 3.5
+        case SpellSkill::expert:       return {4, 8};  // Avg 6.0
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {6, 11};  // Avg 8.5
+        case SpellSkill::transcendent: return {6, 11};  // Avg 8.5
         }
 
         ASSERT(false);
@@ -1805,15 +2204,10 @@ Range SpellAzaGaze::dmg_range(const SpellSkill skill) const
 Range SpellAzaGaze::faint_duration_range(SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {2, 6};
-
-        case SpellSkill::expert:
-                return {3, 7};
-
+        case SpellSkill::basic:        return {2, 6};
+        case SpellSkill::expert:       return {3, 7};
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {4, 8};
+        case SpellSkill::transcendent: return {4, 8};
         }
 
         ASSERT(false);
@@ -1835,12 +2229,7 @@ void SpellAzaGaze::do_damage_on_target(
 {
         const int dmg = dmg_range(skill).roll();
 
-        actor::hit(
-                target,
-                dmg,
-                DmgType::explosion,
-                caster,
-                AllowWound::no);
+        actor::hit(target, dmg, DmgType::explosion, caster, AllowWound::no);
 }
 
 void SpellAzaGaze::apply_properties_on_target(
@@ -1872,10 +2261,38 @@ void SpellAzaGaze::apply_properties_on_target(
         }
 }
 
+void SpellAzaGaze::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        // TODO: Test with deaf player reading manuscript and no seen targets.
+        Snd snd(
+                "An insane cacophony resounds through the air!",
+                audio::SfxId::aza_gaze,
+                IgnoreMsgIfOriginSeen::no,
+                caster->m_pos,
+                caster,
+                SndVol::high,
+                AlertsMon::no);
+
+        snd.run();
+
+        if (snd.did_player_hear_sound()) {
+                player_aware = PlayerAwareOfCast::yes;
+        }
+
+        for (actor::Actor* const target : seen_targets) {
+                run_effect_on_target(caster, *target, skill, player_aware);
+        }
+}
+
 void SpellAzaGaze::run_effect_on_target(
         actor::Actor* const caster,
         actor::Actor& target,
-        const SpellSkill skill) const
+        const SpellSkill skill,
+        PlayerAwareOfCast player_aware) const
 {
         // Spell resistance?
         if (target.m_properties.has(prop::Id::r_spell)) {
@@ -1888,10 +2305,35 @@ void SpellAzaGaze::run_effect_on_target(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(&target, skill, {caster});
+                        run_effect(&target, skill, {caster}, player_aware);
                 }
 
                 return;
+        }
+
+        if (actor::can_player_see_actor(target)) {
+                Color msg_clr = colors::msg_good();
+
+                std::string hit_msg;
+
+                if (actor::is_player(&target)) {
+                        hit_msg = "I am";
+
+                        msg_clr = colors::msg_bad();
+                }
+                else {
+                        hit_msg = text_format::first_to_upper(actor::name_the(target)) + " is";
+
+                        if (map::g_player->is_leader_of(&target)) {
+                                msg_clr = colors::white();
+                        }
+                }
+
+                hit_msg += " wracked by chaos.";
+
+                msg_log::add(hit_msg, msg_clr);
+
+                draw_blast_at_cells({target.m_pos}, colors::light_red());
         }
 
         do_damage_on_target(target, skill, caster);
@@ -1914,29 +2356,6 @@ void SpellAzaGaze::run_effect_on_target(
         snd.run();
 }
 
-void SpellAzaGaze::run_effect(
-        actor::Actor* const caster,
-        const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
-{
-        Snd snd(
-                "An insane cacophony resounds through the air!",
-                audio::SfxId::aza_gaze,
-                IgnoreMsgIfOriginSeen::no,
-                caster->m_pos,
-                caster,
-                SndVol::high,
-                AlertsMon::no);
-
-        snd.run();
-
-        draw_blast_at_seen_actors(seen_targets, colors::light_red());
-
-        for (actor::Actor* const target : seen_targets) {
-                run_effect_on_target(caster, *target, skill);
-        }
-}
-
 std::vector<std::string> SpellAzaGaze::descr_specific(
         const SpellSkill skill) const
 {
@@ -1949,7 +2368,7 @@ std::vector<std::string> SpellAzaGaze::descr_specific(
                 "devastation.");
 
         descr.push_back(
-                "The spell does " +
+                "The spell deals " +
                 dmg_range(skill).str() +
                 " damage to each creature.");
 
@@ -1981,6 +2400,33 @@ bool SpellAzaGaze::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Cataclysm
 // -----------------------------------------------------------------------------
+std::string SpellCataclysm::name() const
+{
+        return "Cataclysm";
+}
+
+SpellId SpellCataclysm::id() const
+{
+        return SpellId::cataclysm;
+}
+
+SpellDomain SpellCataclysm::domain() const
+{
+        return SpellDomain::channeling;
+}
+
+SpellShock SpellCataclysm::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellCataclysm::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellCataclysm::destruction_radi(const SpellSkill skill) const
 {
         return g_fov_radi_int + 1 + ((int)skill * 2);
@@ -1989,13 +2435,10 @@ int SpellCataclysm::destruction_radi(const SpellSkill skill) const
 int SpellCataclysm::nr_destruction_sweeps(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return 2;
-
+        case SpellSkill::basic:        return 2;
         case SpellSkill::expert:
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return 3;
+        case SpellSkill::transcendent: return 3;
         }
 
         ASSERT(false);
@@ -2006,17 +2449,10 @@ int SpellCataclysm::nr_destruction_sweeps(const SpellSkill skill) const
 int SpellCataclysm::nr_explosions(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return 6;
-
-        case SpellSkill::expert:
-                return 9;
-
-        case SpellSkill::master:
-                return 12;
-
-        case SpellSkill::transcendent:
-                return 20;
+        case SpellSkill::basic:        return 6;
+        case SpellSkill::expert:       return 9;
+        case SpellSkill::master:       return 12;
+        case SpellSkill::transcendent: return 20;
         }
 
         ASSERT(false);
@@ -2037,17 +2473,16 @@ int SpellCataclysm::base_max_cost(
 void SpellCataclysm::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         const bool is_player = actor::is_player(caster);
 
         if (actor::can_player_see_actor(*caster)) {
-                std::string caster_name =
-                        is_player
-                        ? "me"
-                        : actor::name_the(*caster);
+                std::string caster_name = is_player ? "me" : actor::name_the(*caster);
 
                 msg_log::add("Destruction rages around " + caster_name + "!");
         }
@@ -2226,6 +2661,38 @@ bool SpellCataclysm::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Pestilence
 // -----------------------------------------------------------------------------
+int SpellPestilence::mon_cooldown() const
+{
+        return 21;
+}
+
+std::string SpellPestilence::name() const
+{
+        return "Pestilence";
+}
+
+SpellId SpellPestilence::id() const
+{
+        return SpellId::pestilence;
+}
+
+SpellDomain SpellPestilence::domain() const
+{
+        return SpellDomain::corruption;
+}
+
+SpellShock SpellPestilence::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellPestilence::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellPestilence::nr_rats_summoned(SpellSkill skill) const
 {
         if (skill == SpellSkill::transcendent) {
@@ -2239,19 +2706,12 @@ int SpellPestilence::nr_rats_summoned(SpellSkill skill) const
 Range SpellPestilence::duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {8, 12};
-
-        case SpellSkill::expert:
-                return {12, 16};
-
-        case SpellSkill::master:
-                // NOTE: On master level, the rats are hasted, meaning they disappear twice as fast
-                // from the perspective of a normal speed player.
-                return {40, 60};
-
-        case SpellSkill::transcendent:
-                return {40, 60};
+        case SpellSkill::basic:        return {8, 12};
+        case SpellSkill::expert:       return {12, 16};
+        // NOTE: On master level, the rats are hasted, meaning they disappear twice as fast from
+        // the perspective of a normal speed player.
+        case SpellSkill::master:       return {40, 60};
+        case SpellSkill::transcendent: return {40, 60};
         }
 
         ASSERT(false);
@@ -2282,7 +2742,7 @@ void SpellPestilence::on_rat_summoned(
 
         {
                 prop::Prop* prop = prop::make(prop::Id::waiting);
-                prop->set_duration(2);
+                prop->set_duration(1);
                 mon->m_properties.apply(prop);
         }
 
@@ -2291,20 +2751,18 @@ void SpellPestilence::on_rat_summoned(
 
                 prop->set_indefinite();
 
-                mon->m_properties.apply(
-                        prop,
-                        prop::PropSrc::intr,
-                        true,
-                        Verbose::no);
+                mon->m_properties.apply(prop, prop::PropSrc::intr, true, Verbose::no);
         }
 }
 
 void SpellPestilence::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         const size_t nr_mon = nr_rats_summoned(skill);
 
@@ -2317,40 +2775,58 @@ void SpellPestilence::run_effect(
                 // Caster is monster
                 actor::Actor* const caster_leader = caster->m_leader;
 
-                leader =
-                        caster_leader
-                        ? caster_leader
-                        : caster;
+                leader = caster_leader ? caster_leader : caster;
         }
 
-        const std::string id =
-                (skill == SpellSkill::transcendent)
-                ? "MON_TRANSCENDENT_RAT"
-                : "MON_RAT";
+        std::vector<std::pair<SpellSkill, std::string>> to_summon;
 
-        const actor::MonSpawnResult mon_summoned =
-                actor::spawn(
-                        caster->m_pos,
-                        {nr_mon, id},
-                        g_fov_radi_int,
-                        actor::SpawnScattered::yes)
-                        .make_aware_of_player()
-                        .set_leader(leader);
+        if (skill == SpellSkill::transcendent) {
+                // On transcendent level, spawn a bunch of normal rats as if on expert level, plus
+                // some magical "transcendent rats".
+                to_summon.emplace_back(SpellSkill::expert, "MON_RAT");
 
-        const bool is_any_seen_by_player =
-                std::any_of(
+                to_summon.emplace_back(SpellSkill::transcendent, "MON_TRANSCENDENT_RAT");
+        }
+        else {
+                to_summon.emplace_back(skill, "MON_RAT");
+        }
+
+        bool is_any_summoned = false;
+        bool is_any_seen_by_player = false;
+
+        for (const auto& summon_entry : to_summon) {
+                const SpellSkill skill_to_use = summon_entry.first;
+                const std::string id = summon_entry.second;
+
+                const actor::MonSpawnResult mon_summoned =
+                        actor::spawn(
+                                caster->m_pos,
+                                {nr_mon, id},
+                                g_fov_radi_int,
+                                actor::SpawnScattered::yes)
+                                .make_aware_of_player()
+                                .set_leader(leader);
+
+                is_any_summoned = !mon_summoned.monsters.empty() || is_any_summoned;
+
+                is_any_seen_by_player =
+                        std::any_of(
+                                std::begin(mon_summoned.monsters),
+                                std::end(mon_summoned.monsters),
+                                [](auto* const mon) {
+                                        return actor::can_player_see_actor(*mon);
+                                }) ||
+                        is_any_seen_by_player;
+
+                std::for_each(
                         std::begin(mon_summoned.monsters),
                         std::end(mon_summoned.monsters),
-                        [](auto* const mon) {
-                                return actor::can_player_see_actor(*mon);
+                        [skill_to_use, this](auto& mon) {
+                                on_rat_summoned(mon, skill_to_use);
                         });
+        }
 
-        std::for_each(
-                std::begin(mon_summoned.monsters),
-                std::end(mon_summoned.monsters),
-                [skill, this](auto& mon) { on_rat_summoned(mon, skill); });
-
-        if (mon_summoned.monsters.empty()) {
+        if (!is_any_summoned) {
                 return;
         }
 
@@ -2366,24 +2842,32 @@ std::vector<std::string> SpellPestilence::descr_specific(
 
         descr.emplace_back("A pack of rats appear around the caster.");
 
-        const size_t nr_mon = nr_rats_summoned(skill);
+        if (skill < SpellSkill::transcendent) {
+                // Normal description (basic/expert/master).
 
-        const std::string nr_and_duration_str =
-                "Summons " + std::to_string(nr_mon) + " rats. The rats exist for " +
-                duration_range(skill).str() +
-                " turns (their turns).";
+                const size_t nr_mon = nr_rats_summoned(skill);
 
-        descr.push_back(nr_and_duration_str);
+                const Range duration = duration_range(skill);
 
-        if (skill == SpellSkill::master) {
-                descr.emplace_back("The rats are Hasted (moves faster).");
-        }
-        else if (skill == SpellSkill::transcendent) {
                 descr.emplace_back(
-                        "The rats are ethereal (much harder to hit "
-                        "with attacks, can move through solid objects), "
+                        "Summons " +
+                        std::to_string(nr_mon) +
+                        " rats. They exist for " +
+                        duration.str() +
+                        " turns (their own turns).");
+
+                if (skill == SpellSkill::master) {
+                        descr.emplace_back("The rats are Hasted (moves faster).");
+                }
+        }
+        else {
+                // Transcendent description.
+
+                descr.emplace_back(
+                        "Some of the rats are ethereal "
+                        "(much harder to hit, can move through solid objects), "
                         "are immune to magic, can cast spells, and have "
-                        "+4 hit points and +3 maximum damage.");
+                        "extra hit points and damage.");
         }
 
         return descr;
@@ -2407,8 +2891,188 @@ bool SpellPestilence::allow_mon_cast_now(
 }
 
 // -----------------------------------------------------------------------------
+// Mirror Images
+// -----------------------------------------------------------------------------
+std::string SpellMirrorImages::name() const
+{
+        return "Mirror Images";
+}
+
+SpellId SpellMirrorImages::id() const
+{
+        return SpellId::mirror_images;
+}
+
+SpellDomain SpellMirrorImages::domain() const
+{
+        return SpellDomain::illusion;
+}
+
+SpellShock SpellMirrorImages::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellMirrorImages::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
+int SpellMirrorImages::nr_mirror_images_summoned(SpellSkill skill) const
+{
+        if (skill == SpellSkill::transcendent) {
+                return 6;
+        }
+        else {
+                return 2 + (int)skill;
+        }
+}
+
+Range SpellMirrorImages::duration_range(const SpellSkill skill) const
+{
+        switch (skill) {
+        case SpellSkill::basic:        return {8, 12};
+        case SpellSkill::expert:       return {12, 16};
+        case SpellSkill::master:       return {16, 20};
+        case SpellSkill::transcendent: return {40, 60};
+        }
+
+        ASSERT(false);
+
+        return {1, 1};
+}
+
+int SpellMirrorImages::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 5;
+}
+
+void SpellMirrorImages::on_mirror_image_summoned(
+        actor::Actor* const mon,
+        const SpellSkill skill) const
+{
+        {
+                prop::Prop* prop = prop::make(prop::Id::summoned);
+                const int duration = duration_range(skill).roll();
+                prop->set_duration(duration);
+                mon->m_properties.apply(prop);
+        }
+
+        {
+                prop::Prop* prop = prop::make(prop::Id::waiting);
+                prop->set_duration(1);
+                mon->m_properties.apply(prop);
+        }
+}
+
+void SpellMirrorImages::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        (void)seen_targets;
+        (void)player_aware;
+
+        ASSERT(actor::is_player(caster));
+
+        const size_t nr_mon = nr_mirror_images_summoned(skill);
+
+        const std::string id = "MON_MIRROR_IMAGE";
+
+        const actor::MonSpawnResult mon_summoned =
+                actor::spawn(
+                        caster->m_pos,
+                        {nr_mon, id},
+                        g_fov_radi_int,
+                        actor::SpawnScattered::no)
+                        .make_aware_of_player()
+                        .set_leader(map::g_player);
+
+        std::for_each(
+                std::begin(mon_summoned.monsters),
+                std::end(mon_summoned.monsters),
+                [skill, this](auto& mon) {
+                        on_mirror_image_summoned(mon, skill);
+                });
+
+        if (mon_summoned.monsters.empty()) {
+                return;
+        }
+
+        draw_blast_at_seen_actors(mon_summoned.monsters, colors::magenta());
+
+        msg_log::add("Images appear!");
+}
+
+std::vector<std::string> SpellMirrorImages::descr_specific(
+        const SpellSkill skill) const
+{
+        std::vector<std::string> descr;
+
+        descr.emplace_back(
+                "Conjures illusory duplicates of the caster "
+                "to mislead enemies and draw their attacks.");
+
+        descr.emplace_back(
+                "The mirror images project a powerful magical presence, "
+                "causing attackers to prefer them over the caster. "
+                "As magical apparitions rather than living creatures, "
+                "they are extremely difficult to strike with conventional attacks. "
+                "They are immune to elemental damage and largely unaffected by physical "
+                "or mental afflictions.");
+
+        const size_t nr_mon = nr_mirror_images_summoned(skill);
+
+        const Range duration = duration_range(skill);
+
+        descr.emplace_back(
+                "Creates " +
+                std::to_string(nr_mon) +
+                " mirror images. They exist for " +
+                duration.str() +
+                " turns (their own turns).");
+
+        return descr;
+}
+
+// -----------------------------------------------------------------------------
 // Spectral Weapons
 // -----------------------------------------------------------------------------
+std::string SpellSpectralWeapons::name() const
+{
+        return "Spectral Weapons";
+}
+
+SpellId SpellSpectralWeapons::id() const
+{
+        return SpellId::spectral_weapons;
+}
+
+SpellDomain SpellSpectralWeapons::domain() const
+{
+        return SpellDomain::mind;
+}
+
+SpellShock SpellSpectralWeapons::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellSpectralWeapons::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellSpectralWeapons::max_nr_weapons(const SpellSkill skill) const
 {
         return 2 + (int)skill;
@@ -2417,17 +3081,12 @@ int SpellSpectralWeapons::max_nr_weapons(const SpellSkill skill) const
 Range SpellSpectralWeapons::duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {5, 10};
-
+        case SpellSkill::basic:        return {5, 10};
+        // NOTE: For balancing reasons, the transcendent level uses the same duration as the expert
+        // level.
         case SpellSkill::expert:
-        case SpellSkill::transcendent:
-                // NOTE: For balancing reasons, the transcendent level uses the
-                // same duration as the expert level.
-                return {10, 15};
-
-        case SpellSkill::master:
-                return {15, 20};
+        case SpellSkill::transcendent: return {10, 15};
+        case SpellSkill::master:       return {15, 20};
         }
 
         ASSERT(false);
@@ -2505,11 +3164,13 @@ void SpellSpectralWeapons::on_mon_summoned(
 void SpellSpectralWeapons::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         TRACE_FUNC_BEGIN;
 
         (void)seen_targets;
+        (void)player_aware;
 
         if (!actor::is_player(caster)) {
                 TRACE_FUNC_END;
@@ -2617,6 +3278,26 @@ std::vector<std::string> SpellSpectralWeapons::descr_specific(
 // -----------------------------------------------------------------------------
 // Control Object
 // -----------------------------------------------------------------------------
+std::string SpellControlObject::name() const
+{
+        return "Control Object";
+}
+
+SpellId SpellControlObject::id() const
+{
+        return SpellId::control_object;
+}
+
+SpellDomain SpellControlObject::domain() const
+{
+        return SpellDomain::mind;
+}
+
+SpellShock SpellControlObject::shock_type() const
+{
+        return SpellShock::mild;
+}
+
 int SpellControlObject::base_max_cost(
         const SpellSkill skill,
         const actor::Actor* const caster) const
@@ -2643,9 +3324,11 @@ int SpellControlObject::max_dist(const SpellSkill skill) const
 void SpellControlObject::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         const auto origin = caster->m_pos;
 
@@ -2693,16 +3376,56 @@ bool SpellControlObject::is_noisy(const SpellSkill skill) const
 // -----------------------------------------------------------------------------
 // Exorcist Cleansing Fire
 // -----------------------------------------------------------------------------
+std::string SpellCleansingFire::name() const
+{
+        return "Cleansing Fire";
+}
+
+SpellId SpellCleansingFire::id() const
+{
+        return SpellId::cleansing_fire;
+}
+
+SpellDomain SpellCleansingFire::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellCleansingFire::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+int SpellCleansingFire::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 7;
+}
+
+bool SpellCleansingFire::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellCleansingFire::burn_duration_range() const
 {
         return {3, 5};
 }
 
 void SpellCleansingFire::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
+        (void)player_aware;
+
         if (!caster) {
                 return;
         }
@@ -2726,25 +3449,14 @@ void SpellCleansingFire::run_effect(
                 if (actor->m_properties.has(prop::Id::r_spell)) {
                         on_resist(*actor);
 
-                        // Spell reflection?
-                        if (actor->m_properties.has(prop::Id::spell_reflect)) {
-                                if (actor::can_player_see_actor(*actor)) {
-                                        msg_log::add(s_spell_reflect_msg);
-                                }
-
-                                // Run effect with the target as caster, and the
-                                // caster as seen target instead.
-                                run_effect(actor, skill, {caster});
-                        }
-
                         continue;
                 }
 
                 for (const auto& d : dir_utils::g_dir_list) {
                         const auto p(actor->m_pos + d);
 
-                        // Hit the terrain with burning several times, to
-                        // increase the chance of it catching fire
+                        // Hit the terrain with burning several times, to increase the chance of it
+                        // catching fire.
                         for (int i = 0; i < 6; ++i) {
                                 map::g_terrain.at(p)->hit(DmgType::fire, nullptr);
                         }
@@ -2769,14 +3481,10 @@ std::vector<std::string> SpellCleansingFire::descr_specific(
                 " turns, and scorches the ground around them with fire "
                 "(be careful with hitting adjacent creatures).");
 
-        if (skill == SpellSkill::basic) {
-                descr.emplace_back(
-                        "Affects one random visible hostile creature.");
-        }
-        else {
-                descr.emplace_back(
-                        "Affects all visible hostile creatures.");
-        }
+        descr.emplace_back(
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
 
         return descr;
 }
@@ -2784,6 +3492,43 @@ std::vector<std::string> SpellCleansingFire::descr_specific(
 // -----------------------------------------------------------------------------
 // Exorcist Sanctuary
 // -----------------------------------------------------------------------------
+std::string SpellSanctuary::name() const
+{
+        return "Sanctuary";
+}
+
+SpellId SpellSanctuary::id() const
+{
+        return SpellId::sanctuary;
+}
+
+SpellDomain SpellSanctuary::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellSanctuary::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellSanctuary::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 5;
+}
+
+bool SpellSanctuary::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 Range SpellSanctuary::duration(const SpellSkill skill) const
 {
         if (skill == SpellSkill::basic) {
@@ -2795,11 +3540,13 @@ Range SpellSanctuary::duration(const SpellSkill skill) const
 }
 
 void SpellSanctuary::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         if (!caster) {
                 return;
@@ -2824,10 +3571,7 @@ std::vector<std::string> SpellSanctuary::descr_specific(
                 "duration of the spell. The effect is interrupted if the "
                 "caster moves or performs a melee or ranged attack.");
 
-        descr.emplace_back(
-                "The spell lasts for " +
-                duration(skill).str() +
-                " turns.");
+        descr.emplace_back("The spell lasts " + duration(skill).str() + " turns.");
 
         return descr;
 }
@@ -2835,6 +3579,48 @@ std::vector<std::string> SpellSanctuary::descr_specific(
 // -----------------------------------------------------------------------------
 // Exorcist Purge
 // -----------------------------------------------------------------------------
+std::string SpellPurge::name() const
+{
+        return "Purge";
+}
+
+SpellId SpellPurge::id() const
+{
+        return SpellId::purge;
+}
+
+SpellDomain SpellPurge::domain() const
+{
+        return SpellDomain::END;
+}
+
+bool SpellPurge::can_be_improved_with_skill() const
+{
+        return false;
+}
+
+SpellShock SpellPurge::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellPurge::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 4;
+}
+
+bool SpellPurge::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellPurge::dmg_range() const
 {
         return {5, 10};
@@ -2846,27 +3632,29 @@ Range SpellPurge::fear_duration_range() const
 }
 
 void SpellPurge::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)skill;
         (void)seen_targets;
+        (void)player_aware;
 
         if (!caster) {
                 return;
         }
 
-        for (const auto& d : dir_utils::g_dir_list) {
+        for (const P& d : dir_utils::g_dir_list) {
                 const auto p(caster->m_pos + d);
 
-                auto* const terrain = map::g_terrain.at(p);
+                terrain::Terrain* const terrain = map::g_terrain.at(p);
 
                 switch (terrain->id()) {
                 case terrain::Id::altar:
                 case terrain::Id::monolith:
                 case terrain::Id::mirror:
-                case terrain::Id::gong: {
+                case terrain::Id::gong:     {
                         if (map::g_seen.at(p)) {
                                 draw_blast_at_cells({p}, colors::light_white());
                         }
@@ -2874,16 +3662,15 @@ void SpellPurge::run_effect(
                         terrain->hit(DmgType::pure, caster);
                 } break;
 
-                default:
-                {
+                default: {
                 } break;
                 }
         }
 
-        for (auto* const actor : game_time::g_actors) {
+        for (actor::Actor* const actor : game_time::g_actors) {
                 if ((actor == caster) ||
                     !actor->m_pos.is_adjacent(caster->m_pos) ||
-                    !actor->m_data->is_undead) {
+                    !actor->m_properties.has(prop::Id::undead)) {
                         continue;
                 }
 
@@ -2924,7 +3711,7 @@ std::vector<std::string> SpellPurge::descr_specific(
                 "Destroys any altars, monoliths, gongs, or mirrors adjacent to the caster.");
 
         descr.emplace_back(
-                "All undead creatures adjacent to the caster (seen or not) are "
+                "All Undead creatures adjacent to the caster (seen or not) are "
                 "struck with " +
                 dmg_range().str() +
                 " damage, and become terrified for " +
@@ -2937,15 +3724,59 @@ std::vector<std::string> SpellPurge::descr_specific(
 // -----------------------------------------------------------------------------
 // Ghoul frenzy
 // -----------------------------------------------------------------------------
+std::string SpellFrenzy::name() const
+{
+        return "Incite Frenzy";
+}
+
+SpellId SpellFrenzy::id() const
+{
+        return SpellId::frenzy;
+}
+
+SpellDomain SpellFrenzy::domain() const
+{
+        return SpellDomain::END;
+}
+
+bool SpellFrenzy::can_be_improved_with_skill() const
+{
+        return false;
+}
+
+SpellShock SpellFrenzy::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellFrenzy::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 0;
+}
+
+bool SpellFrenzy::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 void SpellFrenzy::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)skill;
         (void)seen_targets;
+        (void)player_aware;
 
-        auto* prop = prop::make(prop::Id::frenzied);
+        prop::Prop* prop = prop::make(prop::Id::frenzied);
 
         prop->set_duration(rnd::range(30, 40));
 
@@ -2965,17 +3796,39 @@ std::vector<std::string> SpellFrenzy::descr_specific(
 // -----------------------------------------------------------------------------
 // Bless
 // -----------------------------------------------------------------------------
+std::string SpellBless::name() const
+{
+        return "Bless";
+}
+
+SpellId SpellBless::id() const
+{
+        return SpellId::bless;
+}
+
+SpellDomain SpellBless::domain() const
+{
+        return SpellDomain::warding;
+}
+
+bool SpellBless::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
+SpellShock SpellBless::shock_type() const
+{
+        return SpellShock::mild;
+}
+
 Range SpellBless::duration_range(SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {15, 30};
-
-        case SpellSkill::expert:
-                return {60, 120};
-
-        case SpellSkill::master:
-                return {150, 300};
+        case SpellSkill::basic:  return {15, 30};
+        case SpellSkill::expert: return {60, 120};
+        case SpellSkill::master: return {150, 300};
 
         case SpellSkill::transcendent:
                 // Unexpected, the spell should be indefinite
@@ -3000,11 +3853,13 @@ int SpellBless::base_max_cost(
 void SpellBless::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
-        auto* prop = prop::make(prop::Id::blessed);
+        prop::Prop* prop = prop::make(prop::Id::blessed);
 
         if (skill == SpellSkill::transcendent) {
                 prop->set_indefinite();
@@ -3036,20 +3891,475 @@ std::vector<std::string> SpellBless::descr_specific(
 }
 
 // -----------------------------------------------------------------------------
+// Cancellation
+// -----------------------------------------------------------------------------
+std::string SpellCancellation::name() const
+{
+        return "Cancellation";
+}
+
+SpellId SpellCancellation::id() const
+{
+        return SpellId::cancellation;
+}
+
+SpellDomain SpellCancellation::domain() const
+{
+        return SpellDomain::warding;
+}
+
+bool SpellCancellation::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
+SpellShock SpellCancellation::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellCancellation::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 4;
+}
+
+int SpellCancellation::max_dist(SpellSkill skill) const
+{
+        return 3 + ((int)skill * 2);
+}
+
+Range SpellCancellation::damage_for_vulnerable_creatures() const
+{
+        return {1, 4};
+}
+
+std::vector<CancelledPropData> SpellCancellation::negative_effect_types_cancelled() const
+{
+        // NOTE: Do not overlap with the Heal spell. Keep it to more "magical" or mental effects,
+        // rather than physical/mundane things like poisoning.
+        return {
+                {prop::Id::cursed},
+                {prop::Id::doomed},
+                {prop::Id::slowed},
+                {prop::Id::terrified},
+                {prop::Id::confused},
+                {prop::Id::fainted},
+                {prop::Id::conflict},
+                {prop::Id::hallucinating},
+        };
+}
+
+std::vector<CancelledPropData> SpellCancellation::positive_effect_types_cancelled() const
+{
+        return {
+                {prop::Id::r_phys, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_fire, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_poison, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_elec, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_sleep, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_fear, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_slow, CancelledPropIncludeInDescr::no},
+                {prop::Id::r_conf, CancelledPropIncludeInDescr::no},
+
+                {prop::Id::r_spell,
+                 CancelledPropIncludeInDescr::no,
+                 CancelledPropAllowCancelPermanent::yes},
+
+                {prop::Id::blessed},
+                {prop::Id::hasted},
+                {prop::Id::extra_hasted, CancelledPropIncludeInDescr::no},
+                {prop::Id::frenzied},
+                {prop::Id::cloaked},
+                {prop::Id::invis},
+                {prop::Id::premonition},
+                {prop::Id::erudition},
+                {prop::Id::magic_carapace},
+                {prop::Id::extra_skill},
+        };
+}
+
+void SpellCancellation::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        (void)seen_targets;
+        (void)player_aware;
+
+        // TODO: What does it look like when casting from an unknown manuscript with nothing to
+        // cancel and no vulnerable creatures?
+
+        const int dist = max_dist(skill);
+
+        std::vector<actor::Actor*> affected_actors {caster};
+
+        for (actor::Actor* const actor : game_time::g_actors) {
+                if ((actor != caster) &&
+                    actor::is_alive(*actor) &&
+                    (king_dist(caster->m_pos, actor->m_pos) > dist)) {
+                        affected_actors.push_back(actor);
+                }
+        }
+
+        for (actor::Actor* const actor : affected_actors) {
+                if (!actor::is_alive(*actor)) {
+                        continue;
+                }
+
+                if (king_dist(caster->m_pos, actor->m_pos) > dist) {
+                        continue;
+                }
+
+                run_effect_on_actor(*actor, *caster);
+
+                if (!actor::is_alive(*map::g_player)) {
+                        break;
+                }
+        }
+}
+
+void SpellCancellation::run_effect_on_actor(
+        actor::Actor& actor,
+        actor::Actor& caster) const
+{
+        if (actor::is_in_same_group(&caster, &actor)) {
+                // Caster and current actor are allies.
+                cancel_negative_effects(actor);
+        }
+        else {
+                // Caster and current actor are enemies.
+                cancel_positive_effects(actor);
+
+                if (actor::is_alive(actor) && actor::is_alive(*map::g_player)) {
+                        do_damage_vulnerable_creature(actor, caster);
+                }
+        }
+}
+
+void SpellCancellation::cancel_negative_effects(actor::Actor& actor) const
+{
+        for (const CancelledPropData& data : negative_effect_types_cancelled()) {
+                if (data.allow_cancel_permanent_effect == CancelledPropAllowCancelPermanent::yes) {
+                        actor.m_properties.end_prop(data.id);
+                }
+                else {
+                        actor.m_properties.end_temporary_prop(data.id);
+                }
+
+                if (!actor::is_alive(actor) || !actor::is_alive(*map::g_player)) {
+                        return;
+                }
+        }
+}
+
+void SpellCancellation::cancel_positive_effects(actor::Actor& actor) const
+{
+        for (const CancelledPropData& data : positive_effect_types_cancelled()) {
+                bool did_end = false;
+
+                if (data.allow_cancel_permanent_effect == CancelledPropAllowCancelPermanent::yes) {
+                        did_end = actor.m_properties.end_prop(data.id);
+                }
+                else {
+                        did_end = actor.m_properties.end_temporary_prop(data.id);
+                }
+
+                if (did_end) {
+                        // The spell "pierces through" spell shield, but a player with the
+                        // absorption trait shall still receive spirit points (this is also
+                        // consistent with the absorption trait description).
+                        if (data.id == prop::Id::r_spell &&
+                            actor::is_player(&actor) &&
+                            player_bon::has_trait(TraitId::absorption)) {
+                                give_player_sp_for_resist_with_absorption_trait();
+                        }
+                }
+
+                if (!actor::is_alive(actor) || !actor::is_alive(*map::g_player)) {
+                        return;
+                }
+        }
+}
+
+void SpellCancellation::do_damage_vulnerable_creature(
+        actor::Actor& actor,
+        actor::Actor& caster) const
+{
+        const std::vector<prop::Id> vulnerable_props = {
+                prop::Id::outer_being,
+                prop::Id::undead,
+                prop::Id::summoned,
+        };
+
+        if (!actor.m_properties.has_any(vulnerable_props)) {
+                return;
+        }
+
+        if (actor::can_player_see_actor(actor)) {
+                const std::string name = text_format::first_to_lower(actor::name_the(actor));
+
+                msg_log::add(name + " unravels.");
+        }
+
+        const int dmg = damage_for_vulnerable_creatures().roll();
+
+        actor::hit(actor, dmg, DmgType::pure, &caster);
+
+        if (!actor::is_player(&actor)) {
+                actor.become_aware_player(actor::AwareSource::spell_victim);
+        }
+}
+
+std::vector<std::string> SpellCancellation::descr_specific(
+        const SpellSkill skill) const
+{
+        std::vector<std::string> descr = {
+                "Cancels temporary effects on nearby creatures. "
+                "Pierces through and removes Spell Shield."};
+
+        descr.push_back(
+                "Outer Beings, Undead or Summoned creatures also take " +
+                damage_for_vulnerable_creatures().str() +
+                " damage.");
+
+        descr.push_back(
+                "The spell has a maximum range of " +
+                std::to_string(max_dist(skill)) +
+                " steps, reaching through solid obstacles.");
+
+        auto to_names = [](const std::vector<CancelledPropData>& entries) {
+                std::vector<std::string> names;
+
+                for (const CancelledPropData& data : entries) {
+                        if (data.include_in_descr == CancelledPropIncludeInDescr::yes) {
+                                names.push_back(prop::name(data.id));
+                        }
+                }
+
+                return names;
+        };
+
+        const std::vector<std::string> negative_effect_names =
+                to_names(negative_effect_types_cancelled());
+
+        std::vector<std::string> positive_effect_names =
+                to_names(positive_effect_types_cancelled());
+
+        descr.push_back(
+                "Effects removed from enemies: All resistances, " +
+                text_format::make_comma_and_str(positive_effect_names) +
+                ".");
+
+        descr.push_back(
+                "From caster/allies: " +
+                text_format::make_comma_and_str(negative_effect_names) +
+                ".");
+
+        return descr;
+}
+
+// -----------------------------------------------------------------------------
+// Inscribe Boundary Sigil
+// -----------------------------------------------------------------------------
+std::string SpellInscribeBoundarySigil::name() const
+{
+        return "Inscribe Boundary Sigil";
+}
+
+SpellId SpellInscribeBoundarySigil::id() const
+{
+        return SpellId::inscribe_boundary_sigil;
+}
+
+SpellDomain SpellInscribeBoundarySigil::domain() const
+{
+        return SpellDomain::warding;
+}
+
+bool SpellInscribeBoundarySigil::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
+SpellShock SpellInscribeBoundarySigil::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+int SpellInscribeBoundarySigil::pct_chance_fade(const SpellSkill skill) const
+{
+        if (skill == SpellSkill::transcendent) {
+                return 5;
+        }
+        else {
+                return 60 - ((int)skill * 20);
+        }
+}
+
+int SpellInscribeBoundarySigil::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 5;
+}
+
+void SpellInscribeBoundarySigil::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        (void)seen_targets;
+        (void)player_aware;
+
+        // TODO: What does it look like when casting from an unknown manuscript (when a symbol can
+        // be inscribed and when it cannot)?
+
+        // TODO: There should be a casting sound.
+
+        const terrain::Terrain* terrain_here = map::g_terrain.at(caster->m_pos);
+
+        terrain::Id terrain_id_here = terrain_here->id();
+
+        if (terrain_id_here != terrain::Id::floor && terrain_id_here != terrain::Id::trap) {
+                if (map::g_player->m_properties.allow_see()) {
+                        msg_log::add("A symbol flickers briefly, but fails to bind here.");
+                }
+                else {
+                        // NOTE: Assuming that the player is casting an already known spell (not
+                        // possible to cast from Manuscripts while blind).
+                        msg_log::add("I sense that the sigil failed to bind here.");
+                }
+
+                return;
+        }
+
+        auto* const trap =
+                static_cast<terrain::Trap*>(
+                        terrain::make(terrain::Id::trap, caster->m_pos));
+
+        // Set up mimic terrain.
+
+        // If the terrain here is another trap (a sigil), then use its mimic terrain as a base.
+        if (terrain_id_here == terrain::Id::trap) {
+                terrain_here =
+                        static_cast<const terrain::Trap*>(terrain_here)
+                                ->get_mimic_terrain();
+
+                terrain_id_here = terrain_here->id();
+        }
+
+        terrain::Terrain* const mimic = terrain::make(terrain_id_here, caster->m_pos);
+
+        if (terrain_id_here == terrain::Id::floor) {
+                // The terrain to mimic is a floor, set correct floor type.
+                static_cast<terrain::Floor*>(mimic)->m_type =
+                        static_cast<const terrain::Floor*>(terrain_here)->m_type;
+        }
+
+        trap->set_mimic_terrain(mimic);
+
+        const bool is_trap_ok = trap->try_init_type(terrain::TrapId::boundary);
+
+        if (!is_trap_ok) {
+                // There shouldn't be any reason for this to happen.
+                ASSERT(false);
+
+                delete trap;
+
+                return;
+        }
+
+        auto* const boundary = static_cast<terrain::TrapBoundary*>(trap->trap_impl());
+
+        boundary->set_fade_chance_pct(pct_chance_fade(skill));
+
+        map::update_terrain(trap);
+
+        trap->reveal(terrain::PrintRevealMsg::no);
+}
+
+std::vector<std::string> SpellInscribeBoundarySigil::descr_specific(
+        const SpellSkill skill) const
+{
+        std::vector<std::string> descr;
+
+        descr.emplace_back(
+                "Inscribes a magical sigil upon the ground, "
+                "preventing Outer Beings, Undead and Summoned creatures "
+                "from moving into it or making melee attacks across its boundary.");
+
+        descr.emplace_back(
+                "Each attempt at such an action strains the sigil, "
+                "which may cause it to fade out with " +
+                std::to_string(pct_chance_fade(skill)) +
+                "% chance.");
+
+        descr.emplace_back("Can only be inscribed on floor, but may overwrite an existing sigil.");
+
+        return descr;
+}
+
+// -----------------------------------------------------------------------------
 // Light
 // -----------------------------------------------------------------------------
+std::string SpellLight::name() const
+{
+        return "Light";
+}
+
+SpellId SpellLight::id() const
+{
+        return SpellId::light;
+}
+
+SpellDomain SpellLight::domain() const
+{
+        return SpellDomain::warding;
+}
+
+SpellShock SpellLight::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellLight::base_max_cost(
+        SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 5;
+}
+
+bool SpellLight::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 Range SpellLight::light_duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {10, 20};
-
-        case SpellSkill::expert:
-                return {15, 30};
-
+        case SpellSkill::basic:        return {10, 20};
+        case SpellSkill::expert:       return {15, 30};
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {20, 40};
+        case SpellSkill::transcendent: return {20, 40};
         }
 
         ASSERT(false);
@@ -3065,11 +4375,8 @@ Range SpellLight::blind_duration_range(const SpellSkill skill) const
                 // Not expected, should not cause blinding at these levels.
                 break;
 
-        case SpellSkill::master:
-                return {1, 3};
-
-        case SpellSkill::transcendent:
-                return {3, 5};
+        case SpellSkill::master:       return {1, 3};
+        case SpellSkill::transcendent: return {3, 5};
         }
 
         ASSERT(false);
@@ -3085,9 +4392,11 @@ Range SpellLight::burning_duration_range() const
 void SpellLight::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         prop::Prop* radiant = prop::make(prop::Id::radiant_fov);
 
@@ -3132,16 +4441,13 @@ std::vector<std::string> SpellLight::descr_specific(
 
         descr.emplace_back("Illuminates the area around the caster.");
 
-        descr.push_back(
-                "The spell lasts " +
-                light_duration_range(skill).str() +
-                " turns.");
+        descr.push_back("The spell lasts " + light_duration_range(skill).str() + " turns.");
 
         if (skill >= SpellSkill::master) {
                 descr.push_back(
                         "On casting, causes a blinding flash centered on the "
                         "caster (but not affecting the caster itself). "
-                        "The blinding effect lasts for " +
+                        "The blinding effect lasts " +
                         blind_duration_range(skill).str() +
                         " turns.");
         }
@@ -3160,6 +4466,31 @@ std::vector<std::string> SpellLight::descr_specific(
 // -----------------------------------------------------------------------------
 // Invisibility
 // -----------------------------------------------------------------------------
+std::string SpellInvis::name() const
+{
+        return "Invisibility";
+}
+
+SpellId SpellInvis::id() const
+{
+        return SpellId::invis;
+}
+
+SpellDomain SpellInvis::domain() const
+{
+        return SpellDomain::illusion;
+}
+
+bool SpellInvis::is_tenebrous() const
+{
+        return true;
+}
+
+SpellShock SpellInvis::shock_type() const
+{
+        return SpellShock::mild;
+}
+
 int SpellInvis::base_max_cost(
         const SpellSkill skill,
         const actor::Actor* const caster) const
@@ -3173,17 +4504,10 @@ int SpellInvis::base_max_cost(
 Range SpellInvis::duration_range(SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {4, 6};
-
-        case SpellSkill::expert:
-                return {5, 7};
-
-        case SpellSkill::master:
-                return {6, 8};
-
-        case SpellSkill::transcendent:
-                return {8, 10};
+        case SpellSkill::basic:        return {4, 6};
+        case SpellSkill::expert:       return {5, 7};
+        case SpellSkill::master:       return {6, 8};
+        case SpellSkill::transcendent: return {8, 10};
         }
 
         ASSERT(false);
@@ -3201,9 +4525,11 @@ bool SpellInvis::is_noisy(const SpellSkill skill) const
 void SpellInvis::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         const prop::Id prop_id =
                 (skill == SpellSkill::basic)
@@ -3237,10 +4563,7 @@ std::vector<std::string> SpellInvis::descr_specific(
                         "spells without breaking the invisibility.");
         }
 
-        descr.push_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -3248,6 +4571,38 @@ std::vector<std::string> SpellInvis::descr_specific(
 // -----------------------------------------------------------------------------
 // See Invisible
 // -----------------------------------------------------------------------------
+int SpellSeeInvis::mon_cooldown() const
+{
+        return 30;
+}
+
+std::string SpellSeeInvis::name() const
+{
+        return "See Invisible";
+}
+
+SpellId SpellSeeInvis::id() const
+{
+        return SpellId::see_invis;
+}
+
+SpellDomain SpellSeeInvis::domain() const
+{
+        return SpellDomain::mind;
+}
+
+SpellShock SpellSeeInvis::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellSeeInvis::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellSeeInvis::base_max_cost(
         const SpellSkill skill,
         const actor::Actor* const caster) const
@@ -3261,14 +4616,9 @@ int SpellSeeInvis::base_max_cost(
 Range SpellSeeInvis::duration_range(SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {15, 30};
-
-        case SpellSkill::expert:
-                return {60, 120};
-
-        case SpellSkill::master:
-                return {250, 500};
+        case SpellSkill::basic:  return {15, 30};
+        case SpellSkill::expert: return {60, 120};
+        case SpellSkill::master: return {250, 500};
 
         case SpellSkill::transcendent:
                 // Unexpected, the spell should be indefinite
@@ -3283,9 +4633,11 @@ Range SpellSeeInvis::duration_range(SpellSkill skill) const
 void SpellSeeInvis::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         prop::Prop* prop = prop::make(prop::Id::see_invis);
 
@@ -3331,6 +4683,38 @@ bool SpellSeeInvis::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Spell Shield
 // -----------------------------------------------------------------------------
+int SpellSpellShield::mon_cooldown() const
+{
+        return 3;
+}
+
+std::string SpellSpellShield::name() const
+{
+        return "Spell Shield";
+}
+
+SpellId SpellSpellShield::id() const
+{
+        return SpellId::spell_shield;
+}
+
+SpellDomain SpellSpellShield::domain() const
+{
+        return SpellDomain::warding;
+}
+
+SpellShock SpellSpellShield::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellSpellShield::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellSpellShield::base_max_cost(
         const SpellSkill skill,
         const actor::Actor* const caster) const
@@ -3343,12 +4727,17 @@ int SpellSpellShield::base_max_cost(
 void SpellSpellShield::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)skill;
         (void)seen_targets;
+        (void)player_aware;
 
-        auto* prop = prop::make(prop::Id::r_spell);
+        // TODO: What does it look like when casting from Manuscript and permanent spell shield is
+        // already applied?
+
+        prop::Prop* prop = prop::make(prop::Id::r_spell);
 
         prop->set_indefinite();
 
@@ -3381,20 +4770,40 @@ bool SpellSpellShield::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Haste
 // -----------------------------------------------------------------------------
+std::string SpellHaste::name() const
+{
+        return "Haste";
+}
+
+SpellId SpellHaste::id() const
+{
+        return SpellId::haste;
+}
+
+SpellDomain SpellHaste::domain() const
+{
+        return SpellDomain::time;
+}
+
+SpellShock SpellHaste::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellHaste::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 Range SpellHaste::duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {5, 10};
-
-        case SpellSkill::expert:
-                return {10, 20};
-
-        case SpellSkill::master:
-                return {15, 30};
-
-        case SpellSkill::transcendent:
-                return {300, 600};
+        case SpellSkill::basic:        return {5, 10};
+        case SpellSkill::expert:       return {10, 20};
+        case SpellSkill::master:       return {15, 30};
+        case SpellSkill::transcendent: return {300, 600};
         }
 
         ASSERT(false);
@@ -3415,29 +4824,26 @@ int SpellHaste::base_max_cost(
 void SpellHaste::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
-        auto* prop = prop::make(prop::Id::hasted);
+        prop::Prop* prop = prop::make(prop::Id::hasted);
 
         prop->set_duration(duration_range(skill).roll());
 
         caster->m_properties.apply(prop);
 }
 
-std::vector<std::string> SpellHaste::descr_specific(
-        const SpellSkill skill) const
+std::vector<std::string> SpellHaste::descr_specific(const SpellSkill skill) const
 {
         std::vector<std::string> descr;
 
-        descr.emplace_back(
-                "The caster moves faster relative to the world around them.");
+        descr.emplace_back("The caster moves faster relative to the world around them.");
 
-        descr.push_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -3459,20 +4865,40 @@ bool SpellHaste::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Premonition
 // -----------------------------------------------------------------------------
+std::string SpellPremonition::name() const
+{
+        return "Premonition";
+}
+
+SpellId SpellPremonition::id() const
+{
+        return SpellId::premonition;
+}
+
+SpellDomain SpellPremonition::domain() const
+{
+        return SpellDomain::mind;
+}
+
+SpellShock SpellPremonition::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellPremonition::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 Range SpellPremonition::duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {4, 8};
-
-        case SpellSkill::expert:
-                return {8, 16};
-
-        case SpellSkill::master:
-                return {12, 24};
-
-        case SpellSkill::transcendent:
-                return {20, 40};
+        case SpellSkill::basic:        return {4, 8};
+        case SpellSkill::expert:       return {8, 16};
+        case SpellSkill::master:       return {12, 24};
+        case SpellSkill::transcendent: return {20, 40};
         }
 
         ASSERT(false);
@@ -3493,11 +4919,13 @@ int SpellPremonition::base_max_cost(
 void SpellPremonition::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
-        auto* prop = prop::make(prop::Id::premonition);
+        prop::Prop* prop = prop::make(prop::Id::premonition);
 
         prop->set_duration(duration_range(skill).roll());
 
@@ -3514,10 +4942,7 @@ std::vector<std::string> SpellPremonition::descr_specific(
                 "making it extremely difficult for assailants to achieve a "
                 "succesful hit.");
 
-        descr.emplace_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.emplace_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -3534,6 +4959,33 @@ bool SpellPremonition::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Erudition
 // -----------------------------------------------------------------------------
+std::string SpellErudition::name() const
+{
+        return "Erudition";
+}
+
+SpellId SpellErudition::id() const
+{
+        return SpellId::erudition;
+}
+
+SpellDomain SpellErudition::domain() const
+{
+        return SpellDomain::mind;
+}
+
+SpellShock SpellErudition::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellErudition::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 int SpellErudition::base_max_cost(
         const SpellSkill skill,
         const actor::Actor* const caster) const
@@ -3546,15 +4998,10 @@ int SpellErudition::base_max_cost(
 Range SpellErudition::get_duration_range(SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {2, 4};
-
-        case SpellSkill::expert:
-                return {4, 8};
-
+        case SpellSkill::basic:        return {2, 4};
+        case SpellSkill::expert:       return {4, 8};
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return {6, 12};
+        case SpellSkill::transcendent: return {6, 12};
         }
 
         ASSERT(false);
@@ -3565,12 +5012,14 @@ Range SpellErudition::get_duration_range(SpellSkill skill) const
 void SpellErudition::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         {
-                auto* prop = prop::make(prop::Id::erudition);
+                prop::Prop* prop = prop::make(prop::Id::erudition);
 
                 prop->set_duration(get_duration_range(skill).roll());
 
@@ -3627,6 +5076,38 @@ std::vector<std::string> SpellErudition::descr_specific(
 // -----------------------------------------------------------------------------
 // Identify
 // -----------------------------------------------------------------------------
+std::string SpellIdentify::name() const
+{
+        return "Identify";
+}
+
+SpellId SpellIdentify::id() const
+{
+        return SpellId::identify;
+}
+
+SpellDomain SpellIdentify::domain() const
+{
+        return SpellDomain::mind;
+}
+
+bool SpellIdentify::is_tenebrous() const
+{
+        return true;
+}
+
+SpellShock SpellIdentify::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellIdentify::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 int SpellIdentify::base_max_cost(
         const SpellSkill skill,
         const actor::Actor* const caster) const
@@ -3640,9 +5121,13 @@ int SpellIdentify::base_max_cost(
 void SpellIdentify::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
+
+        // TODO: Test with casting from unknown manuscript (with and without something to ID).
 
         std::vector<ItemType> item_types_allowed;
 
@@ -3684,17 +5169,9 @@ std::vector<std::string> SpellIdentify::descr_specific(
         std::string identifies_str = "The spell can identify ";
 
         switch (skill) {
-        case SpellSkill::basic:
-                identifies_str += "Manuscripts";
-                break;
-
-        case SpellSkill::expert:
-                identifies_str += "Manuscripts and Potions";
-                break;
-
-        case SpellSkill::master:
-                identifies_str += "all items";
-                break;
+        case SpellSkill::basic:  identifies_str += "Manuscripts"; break;
+        case SpellSkill::expert: identifies_str += "Manuscripts and Potions"; break;
+        case SpellSkill::master: identifies_str += "all items"; break;
 
         case SpellSkill::transcendent:
                 ASSERT(false);
@@ -3711,18 +5188,55 @@ std::vector<std::string> SpellIdentify::descr_specific(
 // -----------------------------------------------------------------------------
 // Teleport
 // -----------------------------------------------------------------------------
+int SpellTeleport::mon_cooldown() const
+{
+        return 20;
+}
+
+std::string SpellTeleport::name() const
+{
+        return "Teleport";
+}
+
+SpellId SpellTeleport::id() const
+{
+        return SpellId::teleport;
+}
+
+SpellDomain SpellTeleport::domain() const
+{
+        return SpellDomain::time;
+}
+
+SpellShock SpellTeleport::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+int SpellTeleport::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 8;
+}
+
+bool SpellTeleport::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellTeleport::max_dist(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return 5;
-
-        case SpellSkill::expert:
-                return 10;
-
+        case SpellSkill::basic:        return 5;
+        case SpellSkill::expert:       return 10;
         case SpellSkill::master:
-        case SpellSkill::transcendent:
-                return 15;
+        case SpellSkill::transcendent: return 15;
         }
 
         ASSERT(false);
@@ -3737,9 +5251,11 @@ int SpellTeleport::invis_duration(const SpellSkill skill) const
 void SpellTeleport::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         if (skill >= SpellSkill::master) {
                 auto* const invis = prop::make(prop::Id::invis);
@@ -3760,10 +5276,7 @@ bool SpellTeleport::allow_mon_cast_now(
 {
         const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 2));
 
-        return (
-                !seen_targets.empty() &&
-                is_low_hp &&
-                rnd::fraction(3, 4));
+        return !seen_targets.empty() && is_low_hp && rnd::fraction(3, 4);
 }
 
 std::vector<std::string> SpellTeleport::descr_specific(
@@ -3771,8 +5284,7 @@ std::vector<std::string> SpellTeleport::descr_specific(
 {
         std::vector<std::string> descr;
 
-        descr.emplace_back(
-                "Instantly moves the caster to a different position.");
+        descr.emplace_back("Instantly moves the caster to a different position.");
 
         descr.emplace_back(
                 "Maximum teleport distance is " +
@@ -3790,12 +5302,200 @@ std::vector<std::string> SpellTeleport::descr_specific(
 }
 
 // -----------------------------------------------------------------------------
+// Expulsion
+// -----------------------------------------------------------------------------
+SpellId SpellExpulsion::id() const
+{
+        return SpellId::expulsion;
+}
+
+SpellDomain SpellExpulsion::domain() const
+{
+        return SpellDomain::time;
+}
+
+SpellShock SpellExpulsion::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellExpulsion::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
+std::string SpellExpulsion::name() const
+{
+        return "Expulsion";
+}
+
+int SpellExpulsion::max_dist(SpellSkill skill) const
+{
+        switch (skill) {
+        case SpellSkill::basic:        return 15;
+        case SpellSkill::expert:       return 30;
+        case SpellSkill::master:       return 45;
+        case SpellSkill::transcendent: return -1;
+        }
+
+        ASSERT(false);
+        return -1;
+}
+
+int SpellExpulsion::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)caster;
+
+        return 6 - (int)skill;
+}
+
+void SpellExpulsion::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        if (seen_targets.empty()) {
+                if (actor::is_player(caster)) {
+                        msg_log::add("A momentary void opens and closes.");
+                }
+
+                return;
+        }
+
+        // There are targets available
+
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::transcendent)
+                ? seen_targets
+                : std::vector {rnd::element(seen_targets)};
+
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_blast_at_seen_actors(targets, colors::gray());
+        }
+
+        for (actor::Actor* const target : targets) {
+                // Spell resistance?
+                if (target->m_properties.has(prop::Id::r_spell)) {
+                        on_resist(*target);
+
+                        // Spell reflection?
+                        if (target->m_properties.has(prop::Id::spell_reflect)) {
+                                if (actor::can_player_see_actor(*target)) {
+                                        msg_log::add(s_spell_reflect_msg);
+                                }
+
+                                // Run effect with the target as caster, and the
+                                // caster as seen target instead.
+                                run_effect(target, skill, {caster}, player_aware);
+                        }
+
+                        continue;
+                }
+
+                teleport(*target, ShouldCtrlTele::never, max_dist(skill));
+
+                if (!actor::is_player(target)) {
+                        target->m_mon_aware_state.aware_counter = 0;
+                        target->m_mon_aware_state.wary_counter = 0;
+                }
+        }
+}
+
+std::vector<std::string> SpellExpulsion::descr_specific(
+        const SpellSkill skill) const
+{
+        std::vector<std::string> descr;
+
+        if (skill == SpellSkill::transcendent) {
+                descr.emplace_back("All visible hostile creatures are teleported away.");
+        }
+        else {
+                descr.emplace_back("One random visible hostile creature is teleported away.");
+        }
+
+        descr.emplace_back("Max distance is " + std::to_string(max_dist(skill)) + " steps.");
+
+        descr.emplace_back("The teleportation is forced; the target can never control it.");
+
+        return descr;
+}
+
+int SpellExpulsion::mon_cooldown() const
+{
+        return 30;
+}
+
+bool SpellExpulsion::allow_mon_cast_now(
+        const actor::Actor& mon,
+        const std::vector<actor::Actor*>& seen_targets) const
+{
+        const bool is_low_hp = (mon.m_hp <= (actor::max_hp(mon) / 2));
+
+        return !seen_targets.empty() && is_low_hp && rnd::fraction(3, 4);
+}
+
+// -----------------------------------------------------------------------------
 // Knockback
 // -----------------------------------------------------------------------------
+int SpellKnockBack::mon_cooldown() const
+{
+        return 5;
+}
+
+std::string SpellKnockBack::name() const
+{
+        return "Knockback";
+}
+
+SpellId SpellKnockBack::id() const
+{
+        return SpellId::knockback;
+}
+
+SpellDomain SpellKnockBack::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellKnockBack::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+std::vector<std::string> SpellKnockBack::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellKnockBack::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 8;
+}
+
+bool SpellKnockBack::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 void SpellKnockBack::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)skill;
 
@@ -3818,7 +5518,7 @@ void SpellKnockBack::run_effect(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
+                        run_effect(target, skill, {caster}, player_aware);
                 }
 
                 return;
@@ -3878,40 +5578,103 @@ int SpellCurse::base_max_cost(
         return 3;
 }
 
+std::string SpellCurse::name() const
+{
+        return "Curse";
+}
+
+SpellId SpellCurse::id() const
+{
+        return SpellId::curse;
+}
+
+SpellDomain SpellCurse::domain() const
+{
+        return SpellDomain::corruption;
+}
+
+SpellShock SpellCurse::shock_type() const
+{
+        return SpellShock::mild;
+}
+
 int SpellCurse::mon_cooldown() const
 {
         return 10;
 }
 
-void SpellCurse::run_effect(
-        actor::Actor* const caster,
-        const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+bool SpellCurse::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
+Range SpellCurse::duration_range(const SpellSkill skill) const
 {
         Range duration_range;
         duration_range.min = 15 * ((int)skill + 1);
         duration_range.max = duration_range.min * 2;
 
-        const int duration = duration_range.roll();
+        return duration_range;
+}
+
+int SpellCurse::pct_chance_doom(SpellSkill skill) const
+{
+        switch (skill) {
+        case SpellSkill::basic:  return 5;
+        case SpellSkill::expert: return 10;
+        case SpellSkill::master:
+        case SpellSkill::transcendent:
+                // Not applicable.
+                break;
+        }
+
+        ASSERT(false);
+
+        return 0;
+}
+
+void SpellCurse::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        const int duration = duration_range(skill).roll();
 
         if (seen_targets.empty()) {
+                if (actor::is_player(caster)) {
+                        // TODO: There needs to be a message here.
+                }
+
                 return;
         }
 
         // There are targets available
 
-        std::vector<actor::Actor*> targets;
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::basic)
+                ? std::vector {rnd::element(seen_targets)}
+                : seen_targets;
 
-        if (skill == SpellSkill::basic) {
-                targets = {rnd::element(seen_targets)};
+        auto prop_id = prop::Id::cursed;
+        auto sfx_id = audio::SfxId::curse_spell;
+
+        if ((skill >= SpellSkill::master) || rnd::percent(pct_chance_doom(skill))) {
+                prop_id = prop::Id::doomed;
+                sfx_id = audio::SfxId::doom_spell;
         }
-        else {
-                targets = seen_targets;
+
+        if (player_aware == PlayerAwareOfCast::yes) {
+                if (can_player_see_caster_and_any_target(*caster, targets)) {
+                        audio::play(sfx_id);
+                }
+
+                draw_blast_at_seen_actors(targets, colors::magenta());
         }
 
-        draw_blast_at_seen_actors(targets, colors::magenta());
-
-        for (auto* const target : targets) {
+        for (actor::Actor* const target : targets) {
                 // Spell resistance?
                 if (target->m_properties.has(prop::Id::r_spell)) {
                         on_resist(*target);
@@ -3924,32 +5687,212 @@ void SpellCurse::run_effect(
 
                                 // Run effect with the target as caster, and the
                                 // caster as seen target instead.
-                                run_effect(target, skill, {caster});
+                                run_effect(target, skill, {caster}, player_aware);
                         }
 
                         continue;
                 }
 
-                auto id = prop::Id::cursed;
+                prop::Prop* const prop = prop::make(prop_id);
 
-                if (skill == SpellSkill::master) {
-                        id = prop::Id::doomed;
+                prop->set_duration(duration);
+
+                target->m_properties.apply(prop);
+        }
+}
+
+std::vector<std::string> SpellCurse::descr_specific(SpellSkill skill) const
+{
+        std::vector<std::string> descr;
+
+        const bool is_below_master = skill < SpellSkill::master;
+
+        const prop::PropData& cursed_data = prop::g_data[(size_t)prop::Id::cursed];
+        const prop::PropData& doomed_data = prop::g_data[(size_t)prop::Id::doomed];
+
+        const prop::PropData& main_prop_data = is_below_master ? cursed_data : doomed_data;
+
+        descr.emplace_back(
+                "The spell's victims are " +
+                text_format::first_to_lower(main_prop_data.name) +
+                " (" +
+                main_prop_data.descr +
+                ")");
+
+        if (is_below_master) {
+                descr.emplace_back(
+                        "With " +
+                        std::to_string(pct_chance_doom(skill)) +
+                        "% chance, the victims instead become " +
+                        text_format::first_to_lower(doomed_data.name) +
+                        " (" +
+                        doomed_data.descr +
+                        ")");
+        }
+
+        descr.emplace_back(s_not_alerting_mon_descr);
+
+        descr.emplace_back(
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
+
+        descr.emplace_back("The spell lasts " + duration_range(skill).str() + " turns.");
+
+        return descr;
+}
+
+bool SpellCurse::allow_mon_cast_now(
+        const actor::Actor& mon,
+        const std::vector<actor::Actor*>& seen_targets) const
+{
+        (void)mon;
+
+        return !seen_targets.empty();
+}
+
+// -----------------------------------------------------------------------------
+// Poison
+// -----------------------------------------------------------------------------
+int SpellPoison::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 6;
+}
+
+std::string SpellPoison::name() const
+{
+        return "Poison";
+}
+
+SpellId SpellPoison::id() const
+{
+        return SpellId::poison;
+}
+
+SpellDomain SpellPoison::domain() const
+{
+        return SpellDomain::corruption;
+}
+
+SpellShock SpellPoison::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellPoison::mon_cooldown() const
+{
+        return 3;
+}
+
+bool SpellPoison::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
+Range SpellPoison::duration_range(const SpellSkill skill) const
+{
+        Range duration_range;
+        duration_range.min = 15 * ((int)skill + 1);
+        duration_range.max = duration_range.min * 2;
+
+        return duration_range;
+}
+
+void SpellPoison::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        const int duration = duration_range(skill).roll();
+
+        if (seen_targets.empty()) {
+                if (actor::is_player(caster)) {
+                        // TODO: There needs to be a message here.
                 }
 
-                auto* const prop = prop::make(id);
+                return;
+        }
+
+        // There are targets available
+
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::basic)
+                ? std::vector {rnd::element(seen_targets)}
+                : seen_targets;
+
+        if (player_aware == PlayerAwareOfCast::yes) {
+                if (can_player_see_caster_and_any_target(*caster, targets)) {
+                        audio::play(audio::SfxId::poison_spell);
+                }
+
+                draw_blast_at_seen_actors(targets, colors::magenta());
+        }
+
+        for (actor::Actor* const target : targets) {
+                // Spell resistance?
+                if (target->m_properties.has(prop::Id::r_spell)) {
+                        on_resist(*target);
+
+                        // Spell reflection?
+                        if (target->m_properties.has(prop::Id::spell_reflect)) {
+                                if (actor::can_player_see_actor(*target)) {
+                                        msg_log::add(s_spell_reflect_msg);
+                                }
+
+                                // Run effect with the target as caster, and the
+                                // caster as seen target instead.
+                                run_effect(target, skill, {caster}, player_aware);
+                        }
+
+                        continue;
+                }
+
+                auto id = prop::Id::poisoned;
+
+                prop::Prop* const prop = prop::make(id);
 
                 prop->set_duration(duration);
 
                 target->m_properties.apply(prop);
 
                 if (!actor::is_player(target)) {
-                        target->become_aware_player(
-                                actor::AwareSource::spell_victim);
+                        target->become_aware_player(actor::AwareSource::spell_victim);
                 }
         }
 }
 
-bool SpellCurse::allow_mon_cast_now(
+std::vector<std::string> SpellPoison::descr_specific(SpellSkill skill) const
+{
+        std::vector<std::string> descr;
+
+        const prop::PropData& prop_data = prop::g_data[(size_t)prop::Id::poisoned];
+
+        descr.emplace_back(
+                "The spell's victims are " +
+                text_format::first_to_lower(prop_data.name) +
+                " (" +
+                prop_data.descr +
+                ")");
+
+        descr.emplace_back(
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
+
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
+
+        return descr;
+}
+
+bool SpellPoison::allow_mon_cast_now(
         const actor::Actor& mon,
         const std::vector<actor::Actor*>& seen_targets) const
 {
@@ -3969,6 +5912,39 @@ int SpellHealOthers::base_max_cost(
         (void)caster;
 
         return 6;
+}
+
+std::string SpellHealOthers::name() const
+{
+        return "Heal Others";
+}
+
+SpellId SpellHealOthers::id() const
+{
+        return SpellId::heal_others;
+}
+
+SpellDomain SpellHealOthers::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellHealOthers::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+std::vector<std::string> SpellHealOthers::descr_specific(SpellSkill skill) const
+{
+        (void)skill;
+        return {};
+}
+
+bool SpellHealOthers::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
 }
 
 int SpellHealOthers::mon_cooldown() const
@@ -4026,9 +6002,11 @@ actor::Actor* SpellHealOthers::find_random_actor_to_heal(
 void SpellHealOthers::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         const int hp_healed = 8 + (int)skill * 4;
 
@@ -4039,8 +6017,6 @@ void SpellHealOthers::run_effect(
 
                 return;
         }
-
-        draw_blast_at_seen_actors({actor_to_heal}, colors::light_green());
 
         actor::restore_hp(*actor_to_heal, hp_healed);
 }
@@ -4060,22 +6036,42 @@ bool SpellHealOthers::allow_mon_cast_now(
 Range SpellEnfeeble::duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {8, 12};
-
-        case SpellSkill::expert:
-                return {10, 16};
-
-        case SpellSkill::master:
-                return {12, 20};
-
-        case SpellSkill::transcendent:
-                return {30, 50};
+        case SpellSkill::basic:        return {8, 12};
+        case SpellSkill::expert:       return {10, 16};
+        case SpellSkill::master:       return {12, 20};
+        case SpellSkill::transcendent: return {30, 50};
         }
 
         ASSERT(false);
 
         return {1, 1};
+}
+
+SpellId SpellEnfeeble::id() const
+{
+        return SpellId::enfeeble;
+}
+
+SpellDomain SpellEnfeeble::domain() const
+{
+        return SpellDomain::corruption;
+}
+
+SpellShock SpellEnfeeble::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellEnfeeble::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
+std::string SpellEnfeeble::name() const
+{
+        return "Enfeeble";
 }
 
 int SpellEnfeeble::base_max_cost(
@@ -4096,30 +6092,31 @@ int SpellEnfeeble::mon_cooldown() const
 void SpellEnfeeble::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         const int duration = duration_range(skill).roll();
 
         if (seen_targets.empty()) {
-                msg_log::add("The bugs on the ground suddenly move very feebly.");
+                if (actor::is_player(caster)) {
+                        msg_log::add("The bugs on the ground suddenly move very feebly.");
+                }
 
                 return;
         }
 
         // There are targets available
 
-        std::vector<actor::Actor*> targets;
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::basic)
+                ? std::vector {rnd::element(seen_targets)}
+                : seen_targets;
 
-        if (skill == SpellSkill::basic) {
-                targets = {rnd::element(seen_targets)};
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_blast_at_seen_actors(targets, colors::magenta());
         }
-        else {
-                targets = seen_targets;
-        }
 
-        draw_blast_at_seen_actors(targets, colors::magenta());
-
-        for (auto* const target : targets) {
+        for (actor::Actor* const target : targets) {
                 // Spell resistance?
                 if (target->m_properties.has(prop::Id::r_spell)) {
                         on_resist(*target);
@@ -4132,7 +6129,7 @@ void SpellEnfeeble::run_effect(
 
                                 // Run effect with the target as caster, and the
                                 // caster as seen target instead.
-                                run_effect(target, skill, {caster});
+                                run_effect(target, skill, {caster}, player_aware);
                         }
 
                         continue;
@@ -4143,37 +6140,26 @@ void SpellEnfeeble::run_effect(
                 prop->set_duration(duration);
 
                 target->m_properties.apply(prop);
-
-                if (!actor::is_player(target)) {
-                        target->become_aware_player(actor::AwareSource::spell_victim);
-                }
         }
 }
 
 std::vector<std::string> SpellEnfeeble::descr_specific(
         const SpellSkill skill) const
 {
-        (void)skill;
-
         std::vector<std::string> descr;
 
         descr.emplace_back(
                 "Physically enfeebles the spell's victims, causing them to "
                 "only do half damage in melee combat.");
 
-        if (skill == SpellSkill::basic) {
-                descr.emplace_back(
-                        "Affects one random visible hostile creature.");
-        }
-        else {
-                descr.emplace_back(
-                        "Affects all visible hostile creatures.");
-        }
+        descr.emplace_back(s_not_alerting_mon_descr);
 
-        descr.push_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.emplace_back(
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
+
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -4188,22 +6174,193 @@ bool SpellEnfeeble::allow_mon_cast_now(
 }
 
 // -----------------------------------------------------------------------------
+// Temporal Echo
+// -----------------------------------------------------------------------------
+int SpellTemporalEcho::pct_damage_dealt(const SpellSkill skill) const
+{
+        switch (skill) {
+        case SpellSkill::basic:        return 75;
+        case SpellSkill::expert:       return 100;
+        case SpellSkill::master:       return 125;
+        case SpellSkill::transcendent: return 200;
+        }
+
+        ASSERT(false);
+
+        return 100;
+}
+
+Range SpellTemporalEcho::duration_range() const
+{
+        return {5, 7};
+}
+
+SpellId SpellTemporalEcho::id() const
+{
+        return SpellId::temporal_echo;
+}
+
+SpellDomain SpellTemporalEcho::domain() const
+{
+        return SpellDomain::time;
+}
+
+SpellShock SpellTemporalEcho::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellTemporalEcho::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
+std::string SpellTemporalEcho::name() const
+{
+        return "Temporal Echo";
+}
+
+int SpellTemporalEcho::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 4;
+}
+
+int SpellTemporalEcho::mon_cooldown() const
+{
+        return 10;
+}
+
+void SpellTemporalEcho::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        if (seen_targets.empty()) {
+                if (actor::is_player(caster)) {
+                        msg_log::add("There is a faint stutter in time.");
+                }
+
+                return;
+        }
+
+        // There are targets available
+
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_blast_at_seen_actors(seen_targets, colors::magenta());
+        }
+
+        const int duration = duration_range().roll();
+
+        for (actor::Actor* const target : seen_targets) {
+                // Spell resistance?
+                if (target->m_properties.has(prop::Id::r_spell)) {
+                        on_resist(*target);
+
+                        // Spell reflection?
+                        if (target->m_properties.has(prop::Id::spell_reflect)) {
+                                if (actor::can_player_see_actor(*target)) {
+                                        msg_log::add(s_spell_reflect_msg);
+                                }
+
+                                // Run effect with the target as caster, and the
+                                // caster as seen target instead.
+                                run_effect(target, skill, {caster}, player_aware);
+                        }
+
+                        continue;
+                }
+
+                apply_temporal_echo_effect(*target, skill, duration);
+        }
+}
+
+void SpellTemporalEcho::apply_temporal_echo_effect(
+        actor::Actor& target,
+        const SpellSkill skill,
+        const int duration) const
+{
+        prop::Prop* const temporal_echo = prop::make(prop::Id::temporal_echo);
+
+        temporal_echo->set_duration(duration);
+
+        const int pct_dmg = pct_damage_dealt(skill);
+
+        static_cast<prop::TemporalEcho*>(temporal_echo)->set_percent_damage_dealt(pct_dmg);
+
+        target.m_properties.apply(temporal_echo);
+}
+
+std::vector<std::string> SpellTemporalEcho::descr_specific(
+        const SpellSkill skill) const
+{
+        std::vector<std::string> descr = {
+                "For all visible enemies, time is manipulated so that damage taken during a "
+                "brief period will recur when the effect ends."};
+
+        descr.push_back(
+                "The effect lasts for " +
+                duration_range().str() +
+                " turns (their turns). " +
+                std::to_string(pct_damage_dealt(skill)) +
+                "% of the damage taken during the effect is dealt again.");
+
+        return descr;
+}
+
+bool SpellTemporalEcho::allow_mon_cast_now(
+        const actor::Actor& mon,
+        const std::vector<actor::Actor*>& seen_targets) const
+{
+        (void)mon;
+
+        return !seen_targets.empty();
+}
+
+// -----------------------------------------------------------------------------
 // Slow
 // -----------------------------------------------------------------------------
+std::string SpellSlow::name() const
+{
+        return "Slow";
+}
+
+SpellId SpellSlow::id() const
+{
+        return SpellId::slow;
+}
+
+SpellDomain SpellSlow::domain() const
+{
+        return SpellDomain::time;
+}
+
+SpellShock SpellSlow::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellSlow::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellSlow::duration_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {5, 10};
-
-        case SpellSkill::expert:
-                return {7, 12};
-
-        case SpellSkill::master:
-                return {9, 14};
-
-        case SpellSkill::transcendent:
-                return {30, 50};
+        case SpellSkill::basic:        return {5, 10};
+        case SpellSkill::expert:       return {7, 12};
+        case SpellSkill::master:       return {9, 14};
+        case SpellSkill::transcendent: return {30, 50};
         }
 
         ASSERT(false);
@@ -4224,30 +6381,31 @@ int SpellSlow::base_max_cost(
 void SpellSlow::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         const int duration = duration_range(skill).roll();
 
         if (seen_targets.empty()) {
-                msg_log::add("The bugs on the ground suddenly move very slowly.");
+                if (actor::is_player(caster)) {
+                        msg_log::add("The bugs on the ground suddenly move very slowly.");
+                }
 
                 return;
         }
 
         // There are targets available
 
-        std::vector<actor::Actor*> targets;
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::basic)
+                ? std::vector {rnd::element(seen_targets)}
+                : seen_targets;
 
-        if (skill == SpellSkill::basic) {
-                targets = {rnd::element(seen_targets)};
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_blast_at_seen_actors(targets, colors::magenta());
         }
-        else {
-                targets = seen_targets;
-        }
 
-        draw_blast_at_seen_actors(targets, colors::magenta());
-
-        for (auto* const target : targets) {
+        for (actor::Actor* const target : targets) {
                 // Spell resistance?
                 if (target->m_properties.has(prop::Id::r_spell)) {
                         on_resist(*target);
@@ -4260,7 +6418,7 @@ void SpellSlow::run_effect(
 
                                 // Run effect with the target as caster, and the
                                 // caster as seen target instead.
-                                run_effect(target, skill, {caster});
+                                run_effect(target, skill, {caster}, player_aware);
                         }
 
                         continue;
@@ -4271,11 +6429,6 @@ void SpellSlow::run_effect(
                 prop->set_duration(duration);
 
                 target->m_properties.apply(prop);
-
-                if (!actor::is_player(target)) {
-                        target->become_aware_player(
-                                actor::AwareSource::spell_victim);
-                }
         }
 }
 
@@ -4286,22 +6439,16 @@ std::vector<std::string> SpellSlow::descr_specific(
 
         std::vector<std::string> descr;
 
+        descr.emplace_back("Causes the spell's victims to move more slowly.");
+
+        descr.emplace_back(s_not_alerting_mon_descr);
+
         descr.emplace_back(
-                "Causes the spell's victims to move more slowly.");
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
 
-        if (skill == SpellSkill::basic) {
-                descr.emplace_back(
-                        "Affects one random visible hostile creature.");
-        }
-        else {
-                descr.emplace_back(
-                        "Affects all visible hostile creatures.");
-        }
-
-        descr.push_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -4323,25 +6470,60 @@ bool SpellSlow::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Terrify
 // -----------------------------------------------------------------------------
+std::string SpellTerrify::name() const
+{
+        return "Terrify";
+}
+
+SpellId SpellTerrify::id() const
+{
+        return SpellId::terrify;
+}
+
+SpellDomain SpellTerrify::domain() const
+{
+        return SpellDomain::illusion;
+}
+
+SpellShock SpellTerrify::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellTerrify::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellTerrify::duration_range(SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {6, 12};
-
-        case SpellSkill::expert:
-                return {12, 24};
-
-        case SpellSkill::master:
-                return {18, 36};
-
-        case SpellSkill::transcendent:
-                return {24, 48};
+        case SpellSkill::basic:        return {6, 12};
+        case SpellSkill::expert:       return {12, 24};
+        case SpellSkill::master:       return {18, 36};
+        case SpellSkill::transcendent: return {24, 48};
         }
 
         ASSERT(false);
 
         return {1, 1};
+}
+
+int SpellTerrify::faint_pct_chance(const SpellSkill skill) const
+{
+        if (skill == SpellSkill::transcendent) {
+                return 100;
+        }
+        else {
+                return 30 + ((int)skill * 20);
+        }
+}
+
+Range SpellTerrify::faint_duration_range() const
+{
+        return {2, 4};
 }
 
 int SpellTerrify::base_max_cost(
@@ -4362,28 +6544,29 @@ int SpellTerrify::mon_cooldown() const
 void SpellTerrify::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         if (seen_targets.empty()) {
-                msg_log::add("The bugs on the ground suddenly scatter away.");
+                if (actor::is_player(caster)) {
+                        msg_log::add("The bugs on the ground suddenly scatter away.");
+                }
 
                 return;
         }
 
         // There are targets available
 
-        std::vector<actor::Actor*> targets;
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::basic)
+                ? std::vector {rnd::element(seen_targets)}
+                : seen_targets;
 
-        if (skill == SpellSkill::basic) {
-                targets = {rnd::element(seen_targets)};
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_blast_at_seen_actors(targets, colors::magenta());
         }
-        else {
-                targets = seen_targets;
-        }
 
-        draw_blast_at_seen_actors(targets, colors::magenta());
-
-        for (auto* const target : targets) {
+        for (actor::Actor* const target : targets) {
                 // Spell resistance?
                 if (target->m_properties.has(prop::Id::r_spell)) {
                         on_resist(*target);
@@ -4396,23 +6579,43 @@ void SpellTerrify::run_effect(
 
                                 // Run effect with the target as caster, and the
                                 // caster as seen target instead.
-                                run_effect(target, skill, {caster});
+                                run_effect(target, skill, {caster}, player_aware);
                         }
 
                         continue;
                 }
 
-                auto* const prop = prop::make(prop::Id::terrified);
+                terrify_target(*target, skill);
 
-                prop->set_duration(duration_range(skill).roll());
-
-                target->m_properties.apply(prop);
-
-                if (!actor::is_player(target)) {
-                        target->become_aware_player(
-                                actor::AwareSource::spell_victim);
+                // NOTE: Since this fainting is supposed to be a side effect of the creature
+                // becoming terrified by a spell, it would look weird if they "reisted" the sleep
+                // due to sleep resistance. Therefore only try to apply the property if they are
+                // known to not have such resistance. Any other sources of resisting sleep would
+                // probably be fine, but not explicitly sleep resistance.
+                if (target->m_properties.has(prop::Id::terrified) &&
+                    !target->m_properties.has(prop::Id::r_sleep) &&
+                    rnd::percent(faint_pct_chance(skill))) {
+                        faint_target(*target);
                 }
         }
+}
+
+void SpellTerrify::terrify_target(actor::Actor& target, const SpellSkill skill) const
+{
+        prop::Prop* const terrified = prop::make(prop::Id::terrified);
+
+        terrified->set_duration(duration_range(skill).roll());
+
+        target.m_properties.apply(terrified);
+}
+
+void SpellTerrify::faint_target(actor::Actor& target) const
+{
+        prop::Prop* const fainted = prop::make(prop::Id::fainted);
+
+        fainted->set_duration(faint_duration_range().roll());
+
+        target.m_properties.apply(fainted);
 }
 
 std::vector<std::string> SpellTerrify::descr_specific(
@@ -4422,23 +6625,31 @@ std::vector<std::string> SpellTerrify::descr_specific(
 
         std::vector<std::string> descr;
 
-        descr.emplace_back(
-                "Manifests an overpowering feeling of dread in the spell's "
-                "victims.");
+        descr.emplace_back("Inflicts a nightmare illusion that overwhelms its victims with dread.");
 
-        if (skill == SpellSkill::basic) {
-                descr.emplace_back(
-                        "Affects one random visible hostile creature.");
+        descr.emplace_back(
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
+
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
+
+        if (skill == SpellSkill::transcendent) {
+                descr.emplace_back("Affected creatures also faint.");
         }
         else {
-                descr.emplace_back(
-                        "Affects all visible hostile creatures.");
-        }
+                const std::string creature_str =
+                        (skill == SpellSkill::basic)
+                        ? "creature"
+                        : "creatures";
 
-        descr.push_back(
-                "The spell lasts " +
-                duration_range(skill).str() +
-                " turns.");
+                descr.emplace_back(
+                        "Has a " +
+                        std::to_string(faint_pct_chance(skill)) +
+                        "% chance to also make affected " +
+                        creature_str +
+                        " faint.");
+        }
 
         return descr;
 }
@@ -4453,12 +6664,195 @@ bool SpellTerrify::allow_mon_cast_now(
 }
 
 // -----------------------------------------------------------------------------
+// Threat Projection
+// -----------------------------------------------------------------------------
+std::string SpellThreatProjection::name() const
+{
+        return "Threat Projection";
+}
+
+SpellId SpellThreatProjection::id() const
+{
+        return SpellId::threat_projection;
+}
+
+SpellDomain SpellThreatProjection::domain() const
+{
+        return SpellDomain::illusion;
+}
+
+SpellShock SpellThreatProjection::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellThreatProjection::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
+Range SpellThreatProjection::duration_range(SpellSkill skill) const
+{
+        switch (skill) {
+        case SpellSkill::basic:        return {3, 6};
+        case SpellSkill::expert:       return {6, 12};
+        // NOTE: Same as the Horn of Malice:
+        case SpellSkill::master:       return {8, 24};
+        case SpellSkill::transcendent: return {16, 48};
+        }
+
+        ASSERT(false);
+
+        return {1, 1};
+}
+
+int SpellThreatProjection::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 7;
+}
+
+void SpellThreatProjection::run_effect(
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
+{
+        if (seen_targets.empty()) {
+                if (actor::is_player(caster)) {
+                        msg_log::add("The bugs on the ground all start to attack each other.");
+                }
+
+                return;
+        }
+
+        // There are targets available
+
+        const std::vector<actor::Actor*> targets =
+                (skill == SpellSkill::basic)
+                ? std::vector {rnd::element(seen_targets)}
+                : seen_targets;
+
+        if (player_aware == PlayerAwareOfCast::yes) {
+                draw_blast_at_seen_actors(targets, colors::magenta());
+        }
+
+        for (actor::Actor* const target : targets) {
+                // Spell resistance?
+                if (target->m_properties.has(prop::Id::r_spell)) {
+                        on_resist(*target);
+
+                        // Spell reflection?
+                        if (target->m_properties.has(prop::Id::spell_reflect)) {
+                                if (actor::can_player_see_actor(*target)) {
+                                        msg_log::add(s_spell_reflect_msg);
+                                }
+
+                                // Run effect with the target as caster, and the
+                                // caster as seen target instead.
+                                run_effect(target, skill, {caster}, player_aware);
+                        }
+
+                        continue;
+                }
+
+                conflict_target(*target, skill);
+        }
+}
+
+void SpellThreatProjection::conflict_target(actor::Actor& target, const SpellSkill skill) const
+{
+        prop::Prop* const conflicted = prop::make(prop::Id::conflict);
+
+        conflicted->set_duration(duration_range(skill).roll());
+
+        target.m_properties.apply(conflicted);
+}
+
+std::vector<std::string> SpellThreatProjection::descr_specific(
+        const SpellSkill skill) const
+{
+        (void)skill;
+
+        std::vector<std::string> descr;
+
+        descr.emplace_back(
+                "Distorts the perception of the spell's victims, causing "
+                "all other creatures to be misidentified as enemies.");
+
+        descr.emplace_back(
+                skill == SpellSkill::basic
+                        ? "Affects one random visible hostile creature."
+                        : "Affects all visible hostile creatures.");
+
+        descr.push_back("The spell lasts " + duration_range(skill).str() + " turns.");
+
+        return descr;
+}
+
+// -----------------------------------------------------------------------------
 // Disease
 // -----------------------------------------------------------------------------
+int SpellDisease::mon_cooldown() const
+{
+        return 10;
+}
+
+std::string SpellDisease::name() const
+{
+        return "Disease";
+}
+
+SpellId SpellDisease::id() const
+{
+        return SpellId::disease;
+}
+
+SpellDomain SpellDisease::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellDisease::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+std::vector<std::string> SpellDisease::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellDisease::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 7;
+}
+
+bool SpellDisease::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 void SpellDisease::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
 
@@ -4479,7 +6873,7 @@ void SpellDisease::run_effect(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
+                        run_effect(target, skill, {caster}, player_aware);
                 }
 
                 return;
@@ -4497,13 +6891,7 @@ void SpellDisease::run_effect(
                         "!");
         }
 
-        target->m_properties.apply(
-                prop::make(
-                        prop::Id::diseased));
-
-        if (!actor::is_player(target)) {
-                target->become_aware_player(actor::AwareSource::spell_victim);
-        }
+        target->m_properties.apply(prop::make(prop::Id::diseased));
 }
 
 bool SpellDisease::allow_mon_cast_now(
@@ -4518,6 +6906,50 @@ bool SpellDisease::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Blind
 // -----------------------------------------------------------------------------
+std::string SpellBlind::name() const
+{
+        return "Blind";
+}
+
+SpellId SpellBlind::id() const
+{
+        return SpellId::blind;
+}
+
+SpellDomain SpellBlind::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellBlind::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+std::vector<std::string> SpellBlind::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellBlind::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 7;
+}
+
+bool SpellBlind::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellBlind::mon_cooldown() const
 {
         return 20;
@@ -4526,7 +6958,8 @@ int SpellBlind::mon_cooldown() const
 void SpellBlind::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         const std::vector<actor::Actor*> seen_targets_not_blind_resistant =
                 find_actors_not_blind_resistant(seen_targets);
@@ -4537,6 +6970,8 @@ void SpellBlind::run_effect(
                         seen_targets_not_blind_resistant);
 
         if (!target) {
+                // TODO: Consider this if spell reflection is updated to work differently.
+
                 // NOTE: This is a legitimate case (e.g. player with spell reflection redirects the
                 // spell to a monster with blind resistance).
 
@@ -4554,7 +6989,7 @@ void SpellBlind::run_effect(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
+                        run_effect(target, skill, {caster}, player_aware);
                 }
 
                 return;
@@ -4574,10 +7009,6 @@ void SpellBlind::run_effect(
         prop->set_duration(3 + (int)skill);
 
         target->m_properties.apply(prop);
-
-        if (!actor::is_player(target)) {
-                target->become_aware_player(actor::AwareSource::spell_victim);
-        }
 }
 
 bool SpellBlind::allow_mon_cast_now(
@@ -4610,51 +7041,70 @@ std::vector<actor::Actor*> SpellBlind::find_actors_not_blind_resistant(
 // -----------------------------------------------------------------------------
 // Summon spells
 // -----------------------------------------------------------------------------
-std::vector<std::string> SummonWaterCreature::filter_allowed_ids(
-        const std::vector<std::string>& summon_bucket) const
+int SpellSummon::mon_cooldown() const
 {
-        // Return all creatures with the "water creature" property.
-        std::vector<std::string> result;
-
-        std::copy_if(
-                std::cbegin(summon_bucket),
-                std::cend(summon_bucket),
-                std::back_inserter(result),
-                [](const std::string& id) {
-                        const actor::ActorData& data = actor::g_data.at(id);
-
-                        return data.natural_props[(size_t)prop::Id::water_creature];
-                });
-
-        return result;
+        return 8;
 }
 
-std::vector<std::string> SummonTentacles::filter_allowed_ids(
-        const std::vector<std::string>& summon_bucket) const
+std::string SpellSummon::name() const
 {
-        (void)summon_bucket;
-
-        return {"MON_TENTACLE_CLUSTER"};
+        return "";
 }
 
-std::string SummonTentacles::appear_msg_override() const
+SpellId SpellSummon::id() const
 {
-        return "Monstrous tentacles rise up from the ground!";
+        return m_impl->id();
+}
+
+SpellDomain SpellSummon::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellSummon::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+std::vector<std::string> SpellSummon::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellSummon::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 6;
+}
+
+bool SpellSummon::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
 }
 
 void SpellSummon::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         Range mon_lvl_range = get_allowed_mon_lvl_range(skill);
 
         TRACE
                 << "Allowed monster level range: "
                 << "'" << mon_lvl_range.str() << "'"
-                << std::endl;
+                << "\n";
 
         std::vector<std::string> summon_bucket = make_summon_bucket(mon_lvl_range);
 
@@ -4662,20 +7112,20 @@ void SpellSummon::run_effect(
                 TRACE
                         << "No eligible monsters found, trying again with monsters allowed "
                            "from depth 0."
-                        << std::endl;
+                        << "\n";
 
                 mon_lvl_range.min = 0;
 
                 TRACE
                         << "Allowed monster dungeon level range: "
                         << "'" << mon_lvl_range.str() << "'"
-                        << std::endl;
+                        << "\n";
 
                 summon_bucket = make_summon_bucket(mon_lvl_range);
         }
 
         if (summon_bucket.empty()) {
-                TRACE << "No elligible monsters found for spawning" << std::endl;
+                TRACE << "No elligible monsters found for spawning" << "\n";
 
                 ASSERT(false);
 
@@ -4743,14 +7193,14 @@ std::vector<std::string> SpellSummon::make_summon_bucket(const Range& lvl_range)
         TRACE
                 << "Number of monsters allowed before specific filtering: "
                 << "'" << summon_bucket.size() << "'"
-                << std::endl;
+                << "\n";
 
         summon_bucket = m_impl->filter_allowed_ids(summon_bucket);
 
         TRACE
                 << "Number of monsters allowed after specific filtering: "
                 << "'" << summon_bucket.size() << "'"
-                << std::endl;
+                << "\n";
 
         return summon_bucket;
 }
@@ -4770,11 +7220,9 @@ void SpellSummon::summon(const std::string& id, actor::Actor* caster) const
                 std::begin(summoned.monsters),
                 std::end(summoned.monsters),
                 [](auto* const mon) {
-                        mon->m_properties.apply(
-                                prop::make(prop::Id::summoned));
+                        mon->m_properties.apply(prop::make(prop::Id::summoned));
 
-                        auto* prop_waiting =
-                                prop::make(prop::Id::waiting);
+                        prop::Prop* prop_waiting = prop::make(prop::Id::waiting);
 
                         prop_waiting->set_duration(2);
 
@@ -4821,9 +7269,110 @@ bool SpellSummon::allow_mon_cast_now(
         return false;
 }
 
+SpellId SummonRandom::id() const
+{
+        return SpellId::summon_random;
+}
+
+int SummonImpl::mon_cooldown() const
+{
+        return 8;
+}
+
+std::string SummonImpl::appear_msg_override() const
+{
+        return "";
+}
+
+std::vector<std::string> SummonRandom::filter_allowed_ids(
+        const std::vector<std::string>& summon_bucket) const
+{
+        // No specific filtering.
+        return summon_bucket;
+}
+
+SpellId SummonWaterCreature::id() const
+{
+        return SpellId::summon_water_creature;
+}
+
+std::vector<std::string> SummonWaterCreature::filter_allowed_ids(
+        const std::vector<std::string>& summon_bucket) const
+{
+        // Return all creatures with the "water creature" property.
+        std::vector<std::string> result;
+
+        std::copy_if(
+                std::cbegin(summon_bucket),
+                std::cend(summon_bucket),
+                std::back_inserter(result),
+                [](const std::string& id) {
+                        const actor::ActorData& data = actor::g_data.at(id);
+
+                        return data.natural_props[(size_t)prop::Id::water_creature];
+                });
+
+        return result;
+}
+
+SpellId SummonTentacles::id() const
+{
+        return SpellId::summon_tentacles;
+}
+
+int SummonTentacles::mon_cooldown() const
+{
+        return 3;
+}
+
+std::vector<std::string> SummonTentacles::filter_allowed_ids(
+        const std::vector<std::string>& summon_bucket) const
+{
+        (void)summon_bucket;
+
+        return {"MON_TENTACLE_CLUSTER"};
+}
+
+std::string SummonTentacles::appear_msg_override() const
+{
+        return "Monstrous tentacles rise up from the ground!";
+}
+
 // -----------------------------------------------------------------------------
 // Heal
 // -----------------------------------------------------------------------------
+int SpellHeal::mon_cooldown() const
+{
+        return 6;
+}
+
+std::string SpellHeal::name() const
+{
+        return "Healing";
+}
+
+SpellId SpellHeal::id() const
+{
+        return SpellId::heal;
+}
+
+SpellDomain SpellHeal::domain() const
+{
+        return SpellDomain::warding;
+}
+
+SpellShock SpellHeal::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+bool SpellHeal::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellHeal::nr_hp_restored(SpellSkill skill) const
 {
         return 8 + (int)skill * 4;
@@ -4847,13 +7396,17 @@ int SpellHeal::base_max_cost(
 void SpellHeal::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
+
+        // TODO: What does it look like when casting from manuscript and already at full HP and
+        // there is nothing to cure?
 
         if ((int)skill >= (int)SpellSkill::expert) {
                 caster->m_properties.end_prop(prop::Id::weakened);
-                caster->m_properties.end_prop(prop::Id::hp_sap);
                 caster->m_properties.end_prop(prop::Id::poisoned);
         }
 
@@ -4904,13 +7457,12 @@ std::vector<std::string> SpellHeal::descr_specific(
                 " hit points.");
 
         if (skill == SpellSkill::expert) {
-                descr.emplace_back(
-                        "Cures weakening, life sapping, and poisoning.");
+                descr.emplace_back("Cures weakening and poisoning.");
         }
         else if (skill >= SpellSkill::master) {
                 descr.emplace_back(
-                        "Cures weakening, life sapping, poisoning, "
-                        "infections, disease, blindness, and deafness.");
+                        "Cures weakening, poisoning, infections, disease, blindness "
+                        "and deafness.");
         }
 
         if (skill == SpellSkill::transcendent) {
@@ -4928,12 +7480,63 @@ std::vector<std::string> SpellHeal::descr_specific(
 // -----------------------------------------------------------------------------
 // Mi-Go hypnosis
 // -----------------------------------------------------------------------------
+int SpellMiGoHypno::mon_cooldown() const
+{
+        return 5;
+}
+
+std::string SpellMiGoHypno::name() const
+{
+        return "MiGo Hypnosis";
+}
+
+SpellId SpellMiGoHypno::id() const
+{
+        return SpellId::mi_go_hypno;
+}
+
+SpellDomain SpellMiGoHypno::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellMiGoHypno::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+std::vector<std::string> SpellMiGoHypno::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellMiGoHypno::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 7;
+}
+
+bool SpellMiGoHypno::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 void SpellMiGoHypno::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)skill;
+        (void)player_aware;
 
         actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
 
@@ -4954,7 +7557,7 @@ void SpellMiGoHypno::run_effect(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
+                        run_effect(target, skill, {caster}, player_aware);
                 }
 
                 return;
@@ -4972,10 +7575,6 @@ void SpellMiGoHypno::run_effect(
                         msg_log::add("I feel dizzy.");
                 }
         }
-
-        if (!actor::is_player(target)) {
-                target->become_aware_player(actor::AwareSource::spell_victim);
-        }
 }
 
 bool SpellMiGoHypno::allow_mon_cast_now(
@@ -4990,11 +7589,63 @@ bool SpellMiGoHypno::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Immolation
 // -----------------------------------------------------------------------------
+int SpellBurn::mon_cooldown() const
+{
+        return 9;
+}
+
+std::string SpellBurn::name() const
+{
+        return "Immolation";
+}
+
+SpellId SpellBurn::id() const
+{
+        return SpellId::burn;
+}
+
+SpellDomain SpellBurn::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellBurn::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+std::vector<std::string> SpellBurn::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellBurn::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 7;
+}
+
+bool SpellBurn::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 void SpellBurn::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
+        (void)player_aware;
+
         actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
 
         if (!target) {
@@ -5014,7 +7665,7 @@ void SpellBurn::run_effect(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
+                        run_effect(target, skill, {caster}, player_aware);
                 }
 
                 return;
@@ -5052,10 +7703,60 @@ bool SpellBurn::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Deafening
 // -----------------------------------------------------------------------------
+int SpellDeafen::mon_cooldown() const
+{
+        return 5;
+}
+
+std::string SpellDeafen::name() const
+{
+        return "Deafen";
+}
+
+SpellId SpellDeafen::id() const
+{
+        return SpellId::deafen;
+}
+
+SpellDomain SpellDeafen::domain() const
+{
+        return SpellDomain::END;
+}
+
+SpellShock SpellDeafen::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+std::vector<std::string> SpellDeafen::descr_specific(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return {};
+}
+
+int SpellDeafen::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 4;
+}
+
+bool SpellDeafen::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 void SpellDeafen::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         actor::Actor* target = map::random_closest_actor(caster->m_pos, seen_targets);
 
@@ -5076,21 +7777,17 @@ void SpellDeafen::run_effect(
                         }
 
                         // Run effect with the target as caster, and the caster as seen target.
-                        run_effect(target, skill, {caster});
+                        run_effect(target, skill, {caster}, player_aware);
                 }
 
                 return;
         }
 
-        auto* prop = prop::make(prop::Id::deaf);
+        prop::Prop* prop = prop::make(prop::Id::deaf);
 
         prop->set_duration(75 + (int)skill * 75);
 
         target->m_properties.apply(prop);
-
-        if (!actor::is_player(target)) {
-                target->become_aware_player(actor::AwareSource::spell_victim);
-        }
 }
 
 bool SpellDeafen::allow_mon_cast_now(
@@ -5105,6 +7802,48 @@ bool SpellDeafen::allow_mon_cast_now(
 // -----------------------------------------------------------------------------
 // Transmutation
 // -----------------------------------------------------------------------------
+std::string SpellTransmut::name() const
+{
+        return "Transmutation";
+}
+
+SpellId SpellTransmut::id() const
+{
+        return SpellId::transmut;
+}
+
+SpellDomain SpellTransmut::domain() const
+{
+        return SpellDomain::mind;
+}
+
+bool SpellTransmut::is_tenebrous() const
+{
+        return true;
+}
+
+SpellShock SpellTransmut::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellTransmut::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 4;
+}
+
+bool SpellTransmut::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 int SpellTransmut::skill_bon(const SpellSkill skill) const
 {
         return 10 * (int)skill;
@@ -5132,10 +7871,12 @@ int SpellTransmut::chance_weapon(
 void SpellTransmut::run_effect(
         actor::Actor* const caster,
         const SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)caster;
         (void)seen_targets;
+        (void)player_aware;
 
         const auto& p = map::g_player->m_pos;
 
@@ -5345,6 +8086,43 @@ std::vector<std::string> SpellTransmut::descr_specific(
 // -----------------------------------------------------------------------------
 // Blood Tempering
 // -----------------------------------------------------------------------------
+std::string SpellBloodTempering::name() const
+{
+        return "Blood Tempering";
+}
+
+SpellId SpellBloodTempering::id() const
+{
+        return SpellId::blood_tempering;
+}
+
+SpellDomain SpellBloodTempering::domain() const
+{
+        return SpellDomain::blood;
+}
+
+bool SpellBloodTempering::is_tenebrous() const
+{
+        return true;
+}
+
+SpellCostType SpellBloodTempering::cost_type() const
+{
+        return SpellCostType::hit_points;
+}
+
+SpellShock SpellBloodTempering::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+bool SpellBloodTempering::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellBloodTempering::duration_range(SpellSkill skill) const
 {
         Range duration_range;
@@ -5366,11 +8144,13 @@ int SpellBloodTempering::base_max_cost(
 }
 
 void SpellBloodTempering::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         int nr_turns = duration_range(skill).roll();
 
@@ -5392,10 +8172,7 @@ std::vector<std::string> SpellBloodTempering::descr_specific(
                 "however other forms of damage such as fire is still "
                 "harmful).");
 
-        descr.emplace_back(
-                "The spell lasts for " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.emplace_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -5403,6 +8180,48 @@ std::vector<std::string> SpellBloodTempering::descr_specific(
 // -----------------------------------------------------------------------------
 // Thorns
 // -----------------------------------------------------------------------------
+std::string SpellThorns::name() const
+{
+        return "Thorns";
+}
+
+SpellId SpellThorns::id() const
+{
+        return SpellId::thorns;
+}
+
+SpellDomain SpellThorns::domain() const
+{
+        return SpellDomain::blood;
+}
+
+SpellCostType SpellThorns::cost_type() const
+{
+        return SpellCostType::hit_points;
+}
+
+SpellShock SpellThorns::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellThorns::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 4;
+}
+
+bool SpellThorns::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 Range SpellThorns::duration_range(const SpellSkill skill) const
 {
         Range duration_range;
@@ -5416,17 +8235,10 @@ Range SpellThorns::duration_range(const SpellSkill skill) const
 Range SpellThorns::dmg_range(const SpellSkill skill) const
 {
         switch (skill) {
-        case SpellSkill::basic:
-                return {2, 4};  // Avg 3.0
-
-        case SpellSkill::expert:
-                return {3, 6};  // Avg 4.5
-
-        case SpellSkill::master:
-                return {4, 8};  // Avg 6.0
-
-        case SpellSkill::transcendent:
-                return {5, 10};  // Avg 7.5
+        case SpellSkill::basic:        return {2, 4};   // Avg 3.0
+        case SpellSkill::expert:       return {3, 6};   // Avg 4.5
+        case SpellSkill::master:       return {4, 8};   // Avg 6.0
+        case SpellSkill::transcendent: return {5, 10};  // Avg 7.5
         }
 
         ASSERT(false);
@@ -5435,11 +8247,13 @@ Range SpellThorns::dmg_range(const SpellSkill skill) const
 }
 
 void SpellThorns::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         auto* const prop = static_cast<prop::Thorns*>(prop::make(prop::Id::thorns));
 
@@ -5450,8 +8264,7 @@ void SpellThorns::run_effect(
         caster->m_properties.apply(prop);
 }
 
-std::vector<std::string> SpellThorns::descr_specific(
-        SpellSkill skill) const
+std::vector<std::string> SpellThorns::descr_specific(SpellSkill skill) const
 {
         std::vector<std::string> descr;
 
@@ -5463,10 +8276,7 @@ std::vector<std::string> SpellThorns::descr_specific(
                 dmg_range(skill).str() +
                 " damage to the attacker.");
 
-        descr.emplace_back(
-                "The spell lasts for " +
-                duration_range(skill).str() +
-                " turns.");
+        descr.emplace_back("The spell lasts " + duration_range(skill).str() + " turns.");
 
         return descr;
 }
@@ -5474,9 +8284,29 @@ std::vector<std::string> SpellThorns::descr_specific(
 // -----------------------------------------------------------------------------
 // Crimson Passage
 // -----------------------------------------------------------------------------
+std::string SpellCrimsonPassage::name() const
+{
+        return "Crimson Passage";
+}
+
+SpellId SpellCrimsonPassage::id() const
+{
+        return SpellId::crimson_passage;
+}
+
+SpellDomain SpellCrimsonPassage::domain() const
+{
+        return SpellDomain::blood;
+}
+
+SpellCostType SpellCrimsonPassage::cost_type() const
+{
+        return SpellCostType::hit_points;
+}
+
 bool SpellCrimsonPassage::is_noisy(SpellSkill skill) const
 {
-        return (skill == SpellSkill::basic) ? true : false;
+        return (skill == SpellSkill::basic);
 }
 
 SpellShock SpellCrimsonPassage::shock_type() const
@@ -5514,11 +8344,13 @@ int SpellCrimsonPassage::nr_steps_allowed(const SpellSkill skill) const
 }
 
 void SpellCrimsonPassage::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         if (caster->m_properties.has(prop::Id::crimson_passage)) {
                 // Effect already active, cancel it instead.
@@ -5569,17 +8401,61 @@ std::vector<std::string> SpellCrimsonPassage::descr_specific(
 // -----------------------------------------------------------------------------
 // Sacrifice Life
 // -----------------------------------------------------------------------------
+std::string SpellSacrificeLife::name() const
+{
+        return "Sacrifice Life";
+}
+
+SpellId SpellSacrificeLife::id() const
+{
+        return SpellId::sacrifice_life;
+}
+
+SpellDomain SpellSacrificeLife::domain() const
+{
+        return SpellDomain::blood;
+}
+
+bool SpellSacrificeLife::is_tenebrous() const
+{
+        return true;
+}
+
+SpellShock SpellSacrificeLife::shock_type() const
+{
+        return SpellShock::disturbing;
+}
+
+int SpellSacrificeLife::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 0;
+}
+
+bool SpellSacrificeLife::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return true;
+}
+
 int SpellSacrificeLife::nr_sp_per_hp(const SpellSkill skill) const
 {
         return 1 + (int)skill;
 }
 
 void SpellSacrificeLife::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
+        (void)player_aware;
 
         const int hp = caster->m_hp;
 
@@ -5632,6 +8508,43 @@ std::vector<std::string> SpellSacrificeLife::descr_specific(
 // -----------------------------------------------------------------------------
 // Shed Impurity
 // -----------------------------------------------------------------------------
+std::string SpellShedImpurity::name() const
+{
+        return "Shed Impurity";
+}
+
+SpellId SpellShedImpurity::id() const
+{
+        return SpellId::shed_impurity;
+}
+
+SpellDomain SpellShedImpurity::domain() const
+{
+        return SpellDomain::blood;
+}
+
+SpellShock SpellShedImpurity::shock_type() const
+{
+        return SpellShock::mild;
+}
+
+int SpellShedImpurity::base_max_cost(
+        const SpellSkill skill,
+        const actor::Actor* const caster) const
+{
+        (void)skill;
+        (void)caster;
+
+        return 0;
+}
+
+bool SpellShedImpurity::is_noisy(const SpellSkill skill) const
+{
+        (void)skill;
+
+        return false;
+}
+
 int SpellShedImpurity::get_min_hp_removed_for_bonus_effects() const
 {
         return 9;
@@ -5639,7 +8552,7 @@ int SpellShedImpurity::get_min_hp_removed_for_bonus_effects() const
 
 int SpellShedImpurity::get_moribund_hp_limit() const
 {
-        return player_bon::has_trait(Trait::memento_mori) ? 8 : 6;
+        return player_bon::has_trait(TraitId::memento_mori) ? 8 : 6;
 }
 
 int SpellShedImpurity::calc_nr_hp_removed(const actor::Actor* const caster) const
@@ -5648,9 +8561,10 @@ int SpellShedImpurity::calc_nr_hp_removed(const actor::Actor* const caster) cons
 }
 
 void SpellShedImpurity::run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets) const
+        actor::Actor* const caster,
+        const SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const
 {
         (void)seen_targets;
 
@@ -5681,7 +8595,7 @@ void SpellShedImpurity::run_effect(
                 if (skill == SpellSkill::transcendent) {
                         std::unique_ptr<Spell> bless_spell(spells::make(SpellId::bless));
 
-                        bless_spell->run_effect(caster, SpellSkill::basic, {});
+                        bless_spell->run_effect(caster, SpellSkill::basic, {}, player_aware);
                 }
         }
 }

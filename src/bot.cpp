@@ -117,8 +117,7 @@ static void find_stair_path()
                                 blocked.at(x, y) = false;
                         } break;
 
-                        default:
-                        {
+                        default: {
                         } break;
                         }
                 }
@@ -249,7 +248,7 @@ static void bot_act()
 
         // If we are finished with the current run, go back to dlvl 1
         if (map::g_dlvl >= g_dlvl_last) {
-                TRACE << "Starting new run on first dungeon level" << std::endl;
+                TRACE << "Starting new run on first dungeon level" << "\n";
                 map_travel::init();
 
                 map::g_dlvl = 1;
@@ -367,8 +366,8 @@ static void bot_act()
                 map::g_player->m_properties.apply(prop);
         }
 
-        // End a random property (helps clearing out properties that cause
-        // spammy or interrupting effects like mind sapping).
+        // End a random property (helps clearing out properties that cause spammy or interrupting
+        // effects).
         if (rnd::one_in(100)) {
                 const auto id = (prop::Id)rnd::range(0, (int)prop::Id::END - 1);
 
@@ -389,8 +388,7 @@ static void bot_act()
                 return;
         }
 
-        // Run an explosion around the player (code exercise, and to avoid
-        // getting stuck).
+        // Run an explosion around the player (code exercise, and to avoid getting stuck).
         if (rnd::one_in(50)) {
                 explosion::run(map::g_player->m_pos, ExplType::expl);
 

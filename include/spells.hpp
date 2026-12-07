@@ -18,10 +18,20 @@
 class Spell;
 struct P;
 
+namespace prop
+{
+enum class Id;
+};  // namespace prop
+
 namespace actor
 {
 class Actor;
 }  // namespace actor
+
+namespace audio
+{
+enum class SfxId;
+};  // namespace audio
 
 namespace terrain
 {
@@ -36,70 +46,119 @@ class Item;
 
 enum class SpellId
 {
-        // Available for player and monsters
-        aura_of_decay,
-        darkbolt,
-        aza_gaze,
-        enfeeble,
-        heal,
-        pestilence,
-        slow,
-        haste,
-        spell_shield,
-        teleport,
-        terrify,
-        premonition,
+        //
+        // --- AVAILABLE FOR THE PLAYER (and possibly monsters)
+        //
 
-        // Player only
-        spectral_weapons,
-        bless,
+        // Domain: Channeling
+        aza_gaze,
+        cataclysm,
+        darkbolt,
+        gnawing_torrent,
+
+        // Domain: Corruption
+        aura_of_decay,
+        curse,
+        enfeeble,
+        pestilence,
+        poison,
+
+        // Domain: Illusion
+        invis,
+        // NOTE: The Mirror Images spell is NOT supported for monsters, because the player could
+        // just view the monster descriptions and see which ones are unusually hard to hit (the
+        // mirror images have extremely high dodge), which would just be annoying and ruins the
+        // whole aspect of making the images look like the caster.
+        //
+        // (A similar thing happens with hallucination, but in that case it's a different situation
+        // and more OK.)
+        //
+        mirror_images,
+        terrify,
+        threat_projection,
+
+        // Domain: Mind
+        control_object,
         erudition,
         identify,
-        light,
-        cataclysm,
-        control_object,
-        invis,
+        premonition,
         see_invis,
+        spectral_weapons,
         transmut,
-        thorns,
-        sacrifice_life,
+
+        // Domain: Time
+        expulsion,
+        haste,
+        slow,
+        teleport,
+        temporal_echo,
+
+        // Domain: Warding
+        bless,
+        cancellation,
+        heal,
+        inscribe_boundary_sigil,
+        light,
+        spell_shield,
+
+        // Domain: Blood
         blood_tempering,
         crimson_passage,
+        sacrifice_life,
+        thorns,
 
-        // Exorcist background
+        //
+        // --- EXORCIST BACKGROUND ONLY ---
+        //
+
+        // (No domain)
         cleansing_fire,
-        sanctuary,
         purge,
+        sanctuary,
 
-        // Ghoul background
+        //
+        // --- GHOUL BACKGROUND ONLY ---
+        //
+
+        // (No domain)
         frenzy,
 
-        // Flagellant background
+        //
+        // --- FLAGELLANT BACKGROUND ONLY ---
+        //
+
+        // Domain: Blood
         shed_impurity,
 
-        // Monsters only
-        curse,
-        force_bolt,
+        //
+        // --- MONSTERS ONLY ---
+        //
+
+        // (Domain doesn't matter)
+        blind,
         burn,
         deafen,
         disease,
-        blind,
+        force_bolt,
+        heal_others,
         knockback,
         mi_go_hypno,
         summon_random,
-        summon_water_creature,
         summon_tentacles,
-        heal_others,
+        summon_water_creature,
 
         END
 };
 
 enum class SpellDomain
 {
-        clairvoyance,
-        enchantment,
-        invocation,
-        transmutation,
+        channeling,
+        corruption,
+        illusion,
+        mind,
+        time,
+        warding,
+
         blood,
 
         END
@@ -126,6 +185,13 @@ enum class SpellShock
         mild,
         disturbing,
         severe
+};
+
+// Player saw or heard the spell being cast.
+enum class PlayerAwareOfCast
+{
+        no,
+        yes,
 };
 
 // Does the spell cost spirit or hit points to cast?
@@ -170,6 +236,12 @@ public:
                 SpellSrc spell_src,
                 const std::vector<actor::Actor*>& seen_targets) const;
 
+        virtual void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const = 0;
+
         virtual bool allow_mon_cast_now(
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const
@@ -184,8 +256,6 @@ public:
         {
                 return 3;
         }
-
-        virtual bool player_can_learn() const = 0;
 
         virtual std::string name() const = 0;
 
@@ -205,17 +275,13 @@ public:
                 return true;
         }
 
-        std::vector<std::string> descr(
-                SpellSkill skill,
-                SpellSrc spell_src) const;
+        std::vector<std::string> descr(SpellSkill skill, SpellSrc spell_src) const;
 
         std::string domain_descr() const;
 
         virtual std::vector<std::string> descr_specific(SpellSkill skill) const = 0;
 
-        Range cost_range(
-                SpellSkill skill,
-                const actor::Actor* caster = nullptr) const;
+        Range cost_range(SpellSkill skill, const actor::Actor* caster = nullptr) const;
 
         virtual SpellCostType cost_type() const
         {
@@ -226,15 +292,8 @@ public:
 
         virtual SpellShock shock_type() const = 0;
 
-        virtual void run_effect(
-                actor::Actor* caster,
-                SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const = 0;
-
 protected:
-        virtual int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const = 0;
+        virtual int base_max_cost(SpellSkill skill, const actor::Actor* caster) const = 0;
 
         virtual bool is_noisy(SpellSkill skill) const = 0;
 
@@ -254,53 +313,65 @@ public:
 
         int mon_cooldown() const override;
 
-        std::string name() const override
-        {
-                return "Curse";
-        }
+        std::string name() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::curse;
-        }
+        SpellId id() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
+        SpellDomain domain() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
-
-        std::vector<std::string> descr_specific(SpellSkill skill) const override
-        {
-                (void)skill;
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        Range duration_range(SpellSkill skill) const;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        int pct_chance_doom(SpellSkill skill) const;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellPoison : public Spell
+{
+public:
+        SpellPoison() = default;
+
+        bool allow_mon_cast_now(
+                const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-protected:
-        int base_max_cost(
+        int mon_cooldown() const override;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
                 SpellSkill skill,
-                const actor::Actor* caster) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
+private:
+        Range duration_range(SpellSkill skill) const;
 
-                return true;
-        }
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellEnfeeble : public Spell
@@ -314,51 +385,70 @@ public:
 
         int mon_cooldown() const override;
 
-        std::string name() const override
-        {
-                return "Enfeeble";
-        }
+        std::string name() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::enfeeble;
-        }
+        SpellId id() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
+        SpellDomain domain() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-protected:
+private:
         Range duration_range(SpellSkill skill) const;
 
-        int base_max_cost(
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellTemporalEcho : public Spell
+{
+public:
+        SpellTemporalEcho() = default;
+
+        bool allow_mon_cast_now(
+                const actor::Actor& mon,
+                const std::vector<actor::Actor*>& seen_targets) const override;
+
+        int mon_cooldown() const override;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
                 SpellSkill skill,
-                const actor::Actor* caster) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
+private:
+        Range duration_range() const;
 
-                return true;
-        }
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+
+        int pct_damage_dealt(SpellSkill skill) const;
+
+        void apply_temporal_echo_effect(
+                actor::Actor& target,
+                SpellSkill skill,
+                int duration) const;
 };
 
 class SpellSlow : public Spell
@@ -372,51 +462,28 @@ public:
 
         int mon_cooldown() const override;
 
-        std::string name() const override
-        {
-                return "Slow";
-        }
+        std::string name() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::slow;
-        }
+        SpellId id() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
+        SpellDomain domain() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-protected:
+private:
         Range duration_range(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellTerrify : public Spell
@@ -430,51 +497,65 @@ public:
 
         int mon_cooldown() const override;
 
-        std::string name() const override
-        {
-                return "Terrify";
-        }
+        std::string name() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::terrify;
-        }
+        SpellId id() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
+        SpellDomain domain() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-protected:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+private:
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range duration_range(SpellSkill skill) const;
+
+        int faint_pct_chance(SpellSkill skill) const;
+        Range faint_duration_range() const;
+
+        void terrify_target(actor::Actor& target, SpellSkill skill) const;
+        void faint_target(actor::Actor& target) const;
+};
+
+class SpellThreatProjection : public Spell
+{
+public:
+        SpellThreatProjection() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+
+        Range duration_range(SpellSkill skill) const;
+
+        void conflict_target(actor::Actor& target, SpellSkill skill) const;
 };
 
 class SpellAuraOfDecay : public Spell
@@ -488,49 +569,26 @@ public:
 
         int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Aura of Decay";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::aura_of_decay;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::invocation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range dmg_range(SpellSkill skill) const;
 
@@ -542,9 +600,9 @@ class BoltImpl
 public:
         virtual ~BoltImpl() = default;
 
-        virtual Range damage(
-                SpellSkill skill,
-                const actor::Actor& caster) const = 0;
+        virtual SpellShock shock_type() const;
+
+        virtual Range damage(SpellSkill skill) const = 0;
 
         virtual void on_hit(
                 actor::Actor& actor_hit,
@@ -553,9 +611,9 @@ public:
 
         virtual std::string hit_msg_ending() const = 0;
 
-        virtual int mon_cooldown() const = 0;
+        virtual audio::SfxId impact_sfx() const;
 
-        virtual bool player_can_learn() const = 0;
+        virtual int mon_cooldown() const = 0;
 
         virtual std::string name() const = 0;
 
@@ -563,9 +621,14 @@ public:
 
         virtual std::vector<std::string> descr_specific(SpellSkill skill) const = 0;
 
-        virtual int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const = 0;
+        virtual int base_max_cost(SpellSkill skill, const actor::Actor* caster) const = 0;
+
+        virtual int nr_projectiles(SpellSkill skill) const
+        {
+                (void)skill;
+
+                return 1;
+        }
 };
 
 class ForceBolt : public BoltImpl
@@ -573,56 +636,24 @@ class ForceBolt : public BoltImpl
 public:
         ForceBolt() = default;
 
-        Range damage(
-                SpellSkill skill,
-                const actor::Actor& caster) const override;
+        Range damage(SpellSkill skill) const override;
 
         void on_hit(
                 actor::Actor& actor_hit,
                 actor::Actor& caster,
-                const SpellSkill skill) const override
-        {
-                (void)actor_hit;
-                (void)caster;
-                (void)skill;
-        }
+                SpellSkill skill) const override;
 
-        std::string hit_msg_ending() const override
-        {
-                return "struck by a bolt!";
-        }
+        std::string hit_msg_ending() const override;
 
-        int mon_cooldown() const override
-        {
-                return 3;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Force Bolt";
-        }
-
-        SpellId id() const override
-        {
-                return SpellId::force_bolt;
-        }
+        SpellId id() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
-
-                return 2;
-        }
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 };
 
 class Darkbolt : public BoltImpl
@@ -630,51 +661,55 @@ class Darkbolt : public BoltImpl
 public:
         Darkbolt() = default;
 
-        Range damage(
-                SpellSkill skill,
-                const actor::Actor& caster) const override;
+        Range damage(SpellSkill skill) const override;
 
         void on_hit(
                 actor::Actor& actor_hit,
                 actor::Actor& caster,
                 SpellSkill skill) const override;
 
-        std::string hit_msg_ending() const override
-        {
-                return "struck by a blast!";
-        }
+        std::string hit_msg_ending() const override;
 
-        int mon_cooldown() const override
-        {
-                return 5;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Darkbolt";
-        }
-
-        SpellId id() const override
-        {
-                return SpellId::darkbolt;
-        }
+        SpellId id() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+};
 
-                return 4;
-        }
+class GnawingTorrent : public BoltImpl
+{
+public:
+        GnawingTorrent() = default;
+
+        SpellShock shock_type() const override;
+
+        Range damage(SpellSkill skill) const override;
+
+        void on_hit(
+                actor::Actor& actor_hit,
+                actor::Actor& caster,
+                SpellSkill skill) const override;
+
+        std::string hit_msg_ending() const override;
+
+        audio::SfxId impact_sfx() const override;
+
+        int mon_cooldown() const override;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        int nr_projectiles(SpellSkill skill) const override;
 };
 
 class SpellBolt : public Spell
@@ -687,66 +722,39 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return m_impl->mon_cooldown();
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return m_impl->player_can_learn();
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return m_impl->name();
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return m_impl->id();
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::invocation;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                return m_impl->descr_specific(skill);
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return m_impl->base_max_cost(skill, caster);
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         void draw_projectile_travel(
                 const actor::Actor& caster,
-                const actor::Actor& target) const;
+                const actor::Actor& target,
+                SpellSkill skill) const;
+
+        void run_bolt_on_target(
+                actor::Actor& caster,
+                actor::Actor& target,
+                SpellSkill skill,
+                PlayerAwareOfCast player_aware) const;
 
         std::unique_ptr<BoltImpl> m_impl;
 };
@@ -760,60 +768,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 6;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Azathoth's Gaze";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::aza_gaze;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::invocation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 8;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range dmg_range(SpellSkill skill) const;
 
@@ -824,7 +800,8 @@ private:
         void run_effect_on_target(
                 actor::Actor* caster,
                 actor::Actor& target,
-                SpellSkill skill) const;
+                SpellSkill skill,
+                PlayerAwareOfCast player_aware) const;
 
         void do_damage_on_target(
                 actor::Actor& target,
@@ -845,37 +822,21 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Cataclysm";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::cataclysm;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::invocation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int destruction_radi(SpellSkill skill) const;
@@ -884,16 +845,9 @@ private:
 
         int nr_destruction_sweeps(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellPestilence : public Spell
@@ -905,60 +859,67 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 21;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Pestilence";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::pestilence;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int nr_rats_summoned(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range duration_range(SpellSkill skill) const;
 
         void on_rat_summoned(actor::Actor* mon, SpellSkill skill) const;
+};
+
+class SpellMirrorImages : public Spell
+{
+public:
+        SpellMirrorImages() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        int nr_mirror_images_summoned(SpellSkill skill) const;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+
+        Range duration_range(SpellSkill skill) const;
+
+        void on_mirror_image_summoned(actor::Actor* mon, SpellSkill skill) const;
 };
 
 class SpellSpectralWeapons : public Spell
@@ -966,49 +927,26 @@ class SpellSpectralWeapons : public Spell
 public:
         SpellSpectralWeapons() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Spectral Weapons";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::spectral_weapons;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range duration_range(SpellSkill skill) const;
 
@@ -1025,42 +963,24 @@ class SpellControlObject : public Spell
 public:
         SpellControlObject() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Control Object";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::control_object;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
         int max_dist(SpellSkill skill) const;
 
@@ -1072,60 +992,26 @@ class SpellCleansingFire : public Spell
 public:
         SpellCleansingFire() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Cleansing Fire";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::cleansing_fire;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
-
-        bool can_be_improved_with_skill() const override
-        {
-                return true;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 7;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range burn_duration_range() const;
 };
@@ -1135,60 +1021,26 @@ class SpellSanctuary : public Spell
 public:
         SpellSanctuary() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Sanctuary";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::sanctuary;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
-
-        bool can_be_improved_with_skill() const override
-        {
-                return true;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 5;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range duration(SpellSkill skill) const;
 };
@@ -1198,60 +1050,28 @@ class SpellPurge : public Spell
 public:
         SpellPurge() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Purge";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::purge;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        bool can_be_improved_with_skill() const override;
 
-        bool can_be_improved_with_skill() const override
-        {
-                return false;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 4;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range dmg_range() const;
 
@@ -1263,60 +1083,28 @@ class SpellFrenzy : public Spell
 public:
         SpellFrenzy() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Incite Frenzy";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::frenzy;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        bool can_be_improved_with_skill() const override;
 
-        bool can_be_improved_with_skill() const override
-        {
-                return false;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 0;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellBless : public Spell
@@ -1324,54 +1112,119 @@ class SpellBless : public Spell
 public:
         SpellBless() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Bless";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::bless;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                // NOTE: This could perhaps be considered an enchantment spell,
-                // but the way the spell description is phrased, it sounds a lot
-                // more like transmutation.
-                return SpellDomain::transmutation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
         Range duration_range(SpellSkill skill) const;
 
 private:
-        int base_max_cost(
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+enum class CancelledPropIncludeInDescr
+{
+        no,
+        yes,
+};
+
+enum class CancelledPropAllowCancelPermanent
+{
+        no,
+        yes,
+};
+
+struct CancelledPropData
+{
+        prop::Id id;
+
+        // Include it in the lits of cancelled effects?
+        CancelledPropIncludeInDescr include_in_descr {
+                CancelledPropIncludeInDescr::yes};
+
+        CancelledPropAllowCancelPermanent allow_cancel_permanent_effect {
+                CancelledPropAllowCancelPermanent::no};
+};
+
+class SpellCancellation : public Spell
+{
+public:
+        SpellCancellation() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
                 SpellSkill skill,
-                const actor::Actor* caster) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
+private:
+        int max_dist(SpellSkill skill) const;
 
-                return false;
-        }
+        std::vector<CancelledPropData> negative_effect_types_cancelled() const;
+        std::vector<CancelledPropData> positive_effect_types_cancelled() const;
+
+        void run_effect_on_actor(actor::Actor& actor, actor::Actor& caster) const;
+        void cancel_negative_effects(actor::Actor& actor) const;
+        void cancel_positive_effects(actor::Actor& actor) const;
+        Range damage_for_vulnerable_creatures() const;
+        void do_damage_vulnerable_creature(actor::Actor& actor, actor::Actor& caster) const;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellInscribeBoundarySigil : public Spell
+{
+public:
+        SpellInscribeBoundarySigil() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        int pct_chance_fade(SpellSkill skill) const;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellTransmut : public Spell
@@ -1379,42 +1232,23 @@ class SpellTransmut : public Spell
 public:
         SpellTransmut() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Transmutation";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::transmut;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
+        bool is_tenebrous() const override;
 
-        bool is_tenebrous() const override
-        {
-                return true;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int skill_bon(SpellSkill skill) const;
@@ -1425,59 +1259,31 @@ private:
 
         int chance_weapon(SpellSkill skill, int plus) const;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 4;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellLight : public Spell
 {
 public:
         SpellLight() = default;
-        bool player_can_learn() const override
-        {
-                return true;
-        }
 
-        std::string name() const override
-        {
-                return "Light";
-        }
+        std::string name() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::light;
-        }
+        SpellId id() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
+        SpellDomain domain() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         Range light_duration_range(SpellSkill skill) const;
@@ -1486,22 +1292,9 @@ private:
 
         Range burning_duration_range() const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 5;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellKnockBack : public Spell
@@ -1513,65 +1306,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 5;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Knockback";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::knockback;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 8;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellTeleport : public Spell
@@ -1583,62 +1339,65 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 20;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Teleport";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::teleport;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int invis_duration(SpellSkill skill) const;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 8;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
+        int max_dist(SpellSkill skill) const;
+};
 
-                return true;
-        }
+class SpellExpulsion : public Spell
+{
+public:
+        SpellExpulsion() = default;
+
+        bool allow_mon_cast_now(
+                const actor::Actor& mon,
+                const std::vector<actor::Actor*>& seen_targets) const override;
+
+        int mon_cooldown() const override;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
 
         int max_dist(SpellSkill skill) const;
 };
@@ -1648,49 +1407,28 @@ class SpellInvis : public Spell
 public:
         SpellInvis() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Invisibility";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::invis;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
+        bool is_tenebrous() const override;
 
-        bool is_tenebrous() const override
-        {
-                return true;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         Range duration_range(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
         bool is_noisy(SpellSkill skill) const override;
 };
@@ -1704,56 +1442,30 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 30;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "See Invisible";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::see_invis;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::clairvoyance;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         Range duration_range(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellSpellShield : public Spell
@@ -1765,54 +1477,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 3;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Spell Shield";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::spell_shield;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellHaste : public Spell
@@ -1826,51 +1512,28 @@ public:
 
         int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Haste";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::haste;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::transmutation;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         Range duration_range(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellPremonition : public Spell
@@ -1878,37 +1541,21 @@ class SpellPremonition : public Spell
 public:
         SpellPremonition() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Premonition";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::premonition;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::clairvoyance;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
         bool allow_mon_cast_now(
                 const actor::Actor& mon,
@@ -1917,16 +1564,9 @@ public:
 private:
         Range duration_range(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellErudition : public Spell
@@ -1934,49 +1574,26 @@ class SpellErudition : public Spell
 public:
         SpellErudition() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Erudition";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::erudition;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::clairvoyance;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range get_duration_range(SpellSkill skill) const;
 };
@@ -1986,211 +1603,13 @@ class SpellIdentify : public Spell
 public:
         SpellIdentify() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Identify";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::identify;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::clairvoyance;
-        }
-
-        bool is_tenebrous() const override
-        {
-                return true;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        std::vector<std::string> descr_specific(SpellSkill skill) const override;
-
-        void run_effect(
-                actor::Actor* caster,
-                SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
-
-private:
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
-};
-
-class SpellBloodTempering : public Spell
-{
-public:
-        SpellBloodTempering() = default;
-
-        bool player_can_learn() const override
-        {
-                return true;
-        }
-
-        std::string name() const override
-        {
-                return "Blood Tempering";
-        }
-
-        SpellId id() const override
-        {
-                return SpellId::blood_tempering;
-        }
-
-        SpellDomain domain() const override
-        {
-                return SpellDomain::blood;
-        }
-
-        bool is_tenebrous() const override
-        {
-                return true;
-        }
-
-        SpellCostType cost_type() const override
-        {
-                return SpellCostType::hit_points;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        std::vector<std::string> descr_specific(SpellSkill skill) const override;
-
-        void run_effect(
-                actor::Actor* caster,
-                SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
-
-private:
-        Range duration_range(SpellSkill skill) const;
-
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
-};
-
-class SpellThorns : public Spell
-{
-public:
-        SpellThorns() = default;
-
-        bool player_can_learn() const override
-        {
-                return true;
-        }
-
-        std::string name() const override
-        {
-                return "Thorns";
-        }
-
-        SpellId id() const override
-        {
-                return SpellId::thorns;
-        }
-
-        SpellDomain domain() const override
-        {
-                return SpellDomain::blood;
-        }
-
-        SpellCostType cost_type() const override
-        {
-                return SpellCostType::hit_points;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        std::vector<std::string> descr_specific(SpellSkill skill) const override;
-
-        void run_effect(
-                actor::Actor* caster,
-                SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
-
-private:
-        Range duration_range(SpellSkill skill) const;
-        Range dmg_range(SpellSkill skill) const;
-
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
-
-                return 4;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
-};
-
-class SpellCrimsonPassage : public Spell
-{
-public:
-        SpellCrimsonPassage() = default;
-
-        bool player_can_learn() const override
-        {
-                return true;
-        }
-
-        std::string name() const override
-        {
-                return "Crimson Passage";
-        }
-
-        SpellId id() const override
-        {
-                return SpellId::crimson_passage;
-        }
-
-        SpellDomain domain() const override
-        {
-                return SpellDomain::blood;
-        }
-
-        SpellCostType cost_type() const override
-        {
-                return SpellCostType::hit_points;
-        }
+        bool is_tenebrous() const override;
 
         SpellShock shock_type() const override;
 
@@ -2199,14 +1618,107 @@ public:
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellBloodTempering : public Spell
+{
+public:
+        SpellBloodTempering() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        bool is_tenebrous() const override;
+
+        SpellCostType cost_type() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        Range duration_range(SpellSkill skill) const;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellThorns : public Spell
+{
+public:
+        SpellThorns() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellCostType cost_type() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
+
+private:
+        Range duration_range(SpellSkill skill) const;
+        Range dmg_range(SpellSkill skill) const;
+
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+        bool is_noisy(SpellSkill skill) const override;
+};
+
+class SpellCrimsonPassage : public Spell
+{
+public:
+        SpellCrimsonPassage() = default;
+
+        std::string name() const override;
+
+        SpellId id() const override;
+
+        SpellDomain domain() const override;
+
+        SpellCostType cost_type() const override;
+
+        SpellShock shock_type() const override;
+
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+        void run_effect(
+                actor::Actor* caster,
+                SpellSkill skill,
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int nr_steps_allowed(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
         bool is_noisy(SpellSkill skill) const override;
 };
@@ -2216,62 +1728,30 @@ class SpellSacrificeLife : public Spell
 public:
         SpellSacrificeLife() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Sacrifice Life";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::sacrifice_life;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::blood;
-        }
+        bool is_tenebrous() const override;
 
-        bool is_tenebrous() const override
-        {
-                return true;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::severe;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int nr_sp_per_hp(SpellSkill skill) const;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 0;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellShedImpurity : public Spell
@@ -2279,37 +1759,21 @@ class SpellShedImpurity : public Spell
 public:
         SpellShedImpurity() = default;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Shed Impurity";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::shed_impurity;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::blood;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int get_min_hp_removed_for_bonus_effects() const;
@@ -2318,22 +1782,9 @@ private:
 
         int calc_nr_hp_removed(const actor::Actor* caster) const;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 0;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return false;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellDisease : public Spell
@@ -2345,65 +1796,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 10;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Disease";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::disease;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 7;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellBlind : public Spell
@@ -2417,63 +1831,29 @@ public:
 
         int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Blind";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::blind;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         std::vector<actor::Actor*> find_actors_not_blind_resistant(
                 const std::vector<actor::Actor*>& actors) const;
 
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 7;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SummonImpl
@@ -2488,15 +1868,9 @@ public:
         virtual std::vector<std::string> filter_allowed_ids(
                 const std::vector<std::string>& summon_bucket) const = 0;
 
-        virtual int mon_cooldown() const
-        {
-                return 8;
-        }
+        virtual int mon_cooldown() const;
 
-        virtual std::string appear_msg_override() const
-        {
-                return "";
-        }
+        virtual std::string appear_msg_override() const;
 };
 
 class SummonRandom : public SummonImpl
@@ -2504,17 +1878,10 @@ class SummonRandom : public SummonImpl
 public:
         SummonRandom() = default;
 
-        SpellId id() const override
-        {
-                return SpellId::summon_random;
-        }
+        SpellId id() const override;
 
         std::vector<std::string> filter_allowed_ids(
-                const std::vector<std::string>& summon_bucket) const override
-        {
-                // No specific filtering.
-                return summon_bucket;
-        }
+                const std::vector<std::string>& summon_bucket) const override;
 };
 
 class SummonWaterCreature : public SummonImpl
@@ -2522,10 +1889,7 @@ class SummonWaterCreature : public SummonImpl
 public:
         SummonWaterCreature() = default;
 
-        SpellId id() const override
-        {
-                return SpellId::summon_water_creature;
-        }
+        SpellId id() const override;
 
         std::vector<std::string> filter_allowed_ids(
                 const std::vector<std::string>& summon_bucket) const override;
@@ -2536,18 +1900,12 @@ class SummonTentacles : public SummonImpl
 public:
         SummonTentacles() = default;
 
-        SpellId id() const override
-        {
-                return SpellId::summon_tentacles;
-        }
+        SpellId id() const override;
 
         std::vector<std::string> filter_allowed_ids(
                 const std::vector<std::string>& summon_bucket) const override;
 
-        int mon_cooldown() const override
-        {
-                return 3;
-        }
+        int mon_cooldown() const override;
 
         std::string appear_msg_override() const override;
 };
@@ -2562,65 +1920,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 8;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return m_impl->id();
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 6;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         // NOTE: There is no way for the summon implementation classes to control the allowed
         // dungeon level range of the monsters. For spells that should summon a specific monster,
@@ -2643,56 +1964,30 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 6;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return true;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Healing";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::heal;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
-
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
         std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
         int nr_hp_restored(SpellSkill skill) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 
         Range regen_duration() const;
 };
@@ -2706,65 +2001,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 5;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "MiGo Hypnosis";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::mi_go_hypno;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 7;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellBurn : public Spell
@@ -2776,65 +2034,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 9;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Immolation";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::burn;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::disturbing;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 7;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellDeafen : public Spell
@@ -2846,65 +2067,28 @@ public:
                 const actor::Actor& mon,
                 const std::vector<actor::Actor*>& seen_targets) const override;
 
-        int mon_cooldown() const override
-        {
-                return 5;
-        }
+        int mon_cooldown() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
+        std::string name() const override;
 
-        std::string name() const override
-        {
-                return "Deafen";
-        }
+        SpellId id() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::deafen;
-        }
+        SpellDomain domain() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::END;
-        }
+        SpellShock shock_type() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
-
-        std::vector<std::string> descr_specific(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
 private:
-        int base_max_cost(
-                const SpellSkill skill,
-                const actor::Actor* const caster) const override
-        {
-                (void)skill;
-                (void)caster;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-                return 4;
-        }
-
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 class SpellHealOthers : public Spell
@@ -2918,58 +2102,30 @@ public:
 
         int mon_cooldown() const override;
 
-        std::string name() const override
-        {
-                return "Heal Others";
-        }
+        std::string name() const override;
 
-        SpellId id() const override
-        {
-                return SpellId::heal_others;
-        }
+        SpellId id() const override;
 
-        SpellDomain domain() const override
-        {
-                return SpellDomain::enchantment;
-        }
+        SpellDomain domain() const override;
 
-        SpellShock shock_type() const override
-        {
-                return SpellShock::mild;
-        }
+        SpellShock shock_type() const override;
 
-        bool player_can_learn() const override
-        {
-                return false;
-        }
-
-        std::vector<std::string> descr_specific(SpellSkill skill) const override
-        {
-                (void)skill;
-                return {};
-        }
+        std::vector<std::string> descr_specific(SpellSkill skill) const override;
 
         void run_effect(
                 actor::Actor* caster,
                 SpellSkill skill,
-                const std::vector<actor::Actor*>& seen_targets) const override;
+                const std::vector<actor::Actor*>& seen_targets,
+                PlayerAwareOfCast player_aware) const override;
 
-protected:
-        std::vector<actor::Actor*> find_possible_actors_to_heal(
-                const actor::Actor* caster) const;
+private:
+        std::vector<actor::Actor*> find_possible_actors_to_heal(const actor::Actor* caster) const;
 
         actor::Actor* find_random_actor_to_heal(const actor::Actor* caster) const;
 
-        int base_max_cost(
-                SpellSkill skill,
-                const actor::Actor* caster) const override;
+        int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
-        bool is_noisy(const SpellSkill skill) const override
-        {
-                (void)skill;
-
-                return true;
-        }
+        bool is_noisy(SpellSkill skill) const override;
 };
 
 #endif  // SPELLS_HPP
