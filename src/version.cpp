@@ -18,13 +18,11 @@ namespace version_info
 // this string.
 const std::string g_version_str = "v24.0.0";
 
-// The displayed version: the core version plus our own Android port build
-// increment (Brogue-style major.minor.patch.build). The release workflow
-// stamps the increment from the git tag; keep it and
-// versionName/versionCode in android/app/build.gradle.kts in sync for
-// local builds. The "-alpha" phase suffix is manual - dropping it when
-// the port leaves alpha is a deliberate decision, not a tag format.
-const std::string g_build_version_str = g_version_str + ".10-alpha";
+// The displayed version: the core version plus the Android port build
+// increment (major.minor.patch.build). Must match versionName/versionCode
+// in android/app/build.gradle.kts - the release workflow verifies both
+// against the tag.
+const std::string g_build_version_str = g_version_str + ".1";
 const std::string g_copyright_str = "(c) 2011-2026 Martin Tornqvist";
 const std::string g_license_str = "Infra Arcana is free software, see LICENSE.txt.";
 

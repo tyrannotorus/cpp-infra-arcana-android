@@ -1,0 +1,4 @@
+- Updated to Infra Arcana 24.0.0: reworked spell domains, many new spells, Occultist domain traits are back, new Outer Being monsters, and many balance changes and fixes
+- Spells you can fully afford are shown in green
+- The port is out of alpha
+- Games saved in earlier versions are not compatible - please start a new game
