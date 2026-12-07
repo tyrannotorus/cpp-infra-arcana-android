@@ -556,8 +556,7 @@ void BrowseSpell::draw_spell_descr()
 
     const SpellSkill skill = player_spells::spell_skill(spell->id());
 
-    // The rows hold only names - cost and shock lead the text instead,
-    // and the skill level is already part of the description
+    // Rows hold only names, so cost and shock lead the description
     const Range cost = spell->cost_range(skill, map::g_player);
 
     const std::string resource =

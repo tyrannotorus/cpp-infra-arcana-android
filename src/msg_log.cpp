@@ -719,8 +719,7 @@ void set_more_prompt_hint_shown(const bool is_shown)
 {
     s_is_waiting_more_pompt = is_shown;
 
-    // The message must not fade out from under the hint asking to have it
-    // read
+    // The message must not fade under the hint
     s_msg_fade_state = MsgFadeState::done;
 }
 

@@ -509,7 +509,7 @@ static bool read_config_file()
     s_warn_on_ranged_wpn_melee = config["warn_on_ranged_wpn_melee"] == "1";
     s_is_medical_bag_auto_choice = config["is_medical_bag_auto_choice"] == "1";
     s_is_ranged_wpn_auto_reload = config["is_ranged_wpn_auto_reload"] == "1";
-    // Absent in config files from before the unified delay option
+    // Absent from older config files
     if (config.has("base_delay")) {
         s_base_delay = to_int(config["base_delay"]);
     }

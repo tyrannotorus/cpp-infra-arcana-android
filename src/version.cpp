@@ -13,15 +13,10 @@
 
 namespace version_info
 {
-// The upstream Infra Arcana core version. NOTE: Also used for the user data
-// directory (io::sdl_pref_dir) - never append the Android build number to
-// this string.
+// Upstream core version, without the port build increment
 const std::string g_version_str = "v24.0.0";
 
-// The displayed version: the core version plus the Android port build
-// increment (major.minor.patch.build). Must match versionName/versionCode
-// in android/app/build.gradle.kts - the release workflow verifies both
-// against the tag.
+// Must match versionName/versionCode in android/app/build.gradle.kts
 const std::string g_build_version_str = g_version_str + ".1";
 const std::string g_copyright_str = "(c) 2011-2026 Martin Tornqvist";
 const std::string g_license_str = "Infra Arcana is free software, see LICENSE.txt.";

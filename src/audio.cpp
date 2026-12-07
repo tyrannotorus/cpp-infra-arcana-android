@@ -231,10 +231,8 @@ void init_mixer()
     const Uint16 audio_format = MIX_DEFAULT_FORMAT;
     const int audio_channels = MIX_DEFAULT_CHANNELS;
 
-    // Chunk size in sample frames. Big enough that the mixer is not
-    // starved (an underrun is heard as crackling), small enough that a
-    // sound effect still lands with the turn that caused it - about 12
-    // ms at the frequency above.
+    // Sample frames: large enough to avoid underrun crackle, small enough
+    // that sounds land with their turn (~12 ms)
     const int audio_buffers = 512;
 
     const int result =
