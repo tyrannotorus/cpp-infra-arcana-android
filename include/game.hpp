@@ -24,14 +24,14 @@ class Actor;
 
 struct HistoryEvent
 {
-        HistoryEvent() = default;
+    HistoryEvent() = default;
 
-        HistoryEvent(std::string history_msg, const int turn_nr) :
-                msg(std::move(history_msg)),
-                turn(turn_nr) {}
+    HistoryEvent(std::string history_msg, const int turn_nr) :
+        msg(std::move(history_msg)),
+        turn(turn_nr) {}
 
-        std::string msg {};
-        int turn {0};
+    std::string msg {};
+    int turn {0};
 };
 
 namespace game
@@ -74,33 +74,33 @@ const std::vector<HistoryEvent>& history();
 class GameState : public State
 {
 public:
-        GameState(GameEntryMode entry_mode) :
+    GameState(GameEntryMode entry_mode) :
 
-                m_entry_mode(entry_mode)
-        {}
+        m_entry_mode(entry_mode)
+    {}
 
-        void on_start() override;
+    void on_start() override;
 
-        void cycle_graphics(io::GraphicsCycle cycle) override;
+    void cycle_graphics(io::GraphicsCycle cycle) override;
 
-        void draw() override;
+    void draw() override;
 
-        bool has_map_display_draw() const override;
+    bool has_map_display_draw() const override;
 
-        void draw_map_display() override;
+    void draw_map_display() override;
 
-        void update() override;
+    void update() override;
 
-        void on_map_panned() override;
+    void on_map_panned() override;
 
-        void on_resume() override;
+    void on_resume() override;
 
-        StateId id() const override;
+    StateId id() const override;
 
 private:
-        void query_quit();
+    void query_quit();
 
-        const GameEntryMode m_entry_mode;
+    const GameEntryMode m_entry_mode;
 };
 
 // -----------------------------------------------------------------------------
@@ -118,23 +118,23 @@ private:
 class WinGameState : public TextPageState
 {
 public:
-        WinGameState() = default;
+    WinGameState() = default;
 
-        StateId id() const override;
+    StateId id() const override;
 
-        bool has_close_button() const override;
+    bool has_close_button() const override;
 
 protected:
-        std::string page_title() const override;
+    std::string page_title() const override;
 
-        std::string page_text() const override;
+    std::string page_text() const override;
 
-        void on_confirmed() override;
+    void on_confirmed() override;
 
-        void on_cancelled() override;
+    void on_cancelled() override;
 
 private:
-        size_t m_section_idx {0};
+    size_t m_section_idx {0};
 };
 
 #endif  // GAME_HPP

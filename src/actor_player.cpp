@@ -61,201 +61,200 @@
 // Private
 // -----------------------------------------------------------------------------
 static const std::vector<std::string> m_item_feeling_messages = {
-        "I feel like I should examine this place thoroughly.",
-        "I feel like there is something of great interest here.",
-        "I sense an object of great power here."};
+    "I feel like I should examine this place thoroughly.",
+    "I feel like there is something of great interest here.",
+    "I sense an object of great power here."};
 
 static double shock_taken_for_mon_shock_lvl(const MonShockLvl shock_lvl)
 {
-        switch (shock_lvl) {
-        case MonShockLvl::unsettling:
-                return 0.04;
-                break;
+    switch (shock_lvl) {
+    case MonShockLvl::unsettling:
+        return 0.04;
+        break;
 
-        case MonShockLvl::frightening:
-                return 0.25;
-                break;
+    case MonShockLvl::frightening:
+        return 0.25;
+        break;
 
-        case MonShockLvl::terrifying:
-                return 0.5;
-                break;
+    case MonShockLvl::terrifying:
+        return 0.5;
+        break;
 
-        case MonShockLvl::mind_shattering:
-                return 1.5;
-                break;
+    case MonShockLvl::mind_shattering:
+        return 1.5;
+        break;
 
-        case MonShockLvl::none:
-        case MonShockLvl::END:
-                return 0.0;
-                break;
-        }
-
-        ASSERT(false);
-
+    case MonShockLvl::none:
+    case MonShockLvl::END:
         return 0.0;
+        break;
+    }
+
+    ASSERT(false);
+
+    return 0.0;
 }
 
 static std::string make_continue_remove_armor_query_msg()
 {
-        const auto& player = *map::g_player;
+    const auto& player = *map::g_player;
 
-        auto* const item = player.m_inv.item_in_slot(SlotId::body);
+    auto* const item = player.m_inv.item_in_slot(SlotId::body);
 
-        ASSERT(item);
+    ASSERT(item);
 
-        const auto turns_left_str =
-                std::to_string(
-                        actor::player_state::g_remove_armor_countdown);
+    const auto turns_left_str =
+        std::to_string(
+            actor::player_state::g_remove_armor_countdown);
 
-        const auto armor_name =
-                item->name(
-                        ItemNameType::a,
-                        ItemNameInfo::yes);
+    const auto armor_name =
+        item->name(
+            ItemNameType::a,
+            ItemNameInfo::yes);
 
-        return (
-                "Continue taking off " +
-                armor_name +
-                " (" +
-                turns_left_str +
-                " turns left)? " +
-                common_text::g_yes_or_no_hint);
+    return (
+        "Continue taking off " +
+        armor_name +
+        " (" +
+        turns_left_str +
+        " turns left)? " +
+        common_text::g_yes_or_no_hint);
 }
 
 static std::string make_continue_equip_armor_query_msg()
 {
-        const auto turns_left_str =
-                std::to_string(
-                        actor::player_state::g_equip_armor_countdown);
+    const auto turns_left_str =
+        std::to_string(
+            actor::player_state::g_equip_armor_countdown);
 
-        const auto armor_name =
-                actor::player_state::g_item_equipping->name(
-                        ItemNameType::a,
-                        ItemNameInfo::yes);
+    const auto armor_name =
+        actor::player_state::g_item_equipping->name(
+            ItemNameType::a,
+            ItemNameInfo::yes);
 
-        return (
-                "Continue putting on " +
-                armor_name +
-                " (" +
-                turns_left_str +
-                " turns left)? " +
-                common_text::g_yes_or_no_hint);
+    return (
+        "Continue putting on " +
+        armor_name +
+        " (" +
+        turns_left_str +
+        " turns left)? " +
+        common_text::g_yes_or_no_hint);
 }
 
 static BinaryAnswer query_continue_equip_armor()
 {
-        ASSERT((actor::player_state::g_remove_armor_countdown > 0) ||
-               (actor::player_state::g_equip_armor_countdown > 0));
+    ASSERT((actor::player_state::g_remove_armor_countdown > 0) || (actor::player_state::g_equip_armor_countdown > 0));
 
-        std::string msg;
+    std::string msg;
 
-        if (actor::player_state::g_remove_armor_countdown > 0) {
-                msg = make_continue_remove_armor_query_msg();
-        }
-        else {
-                msg = make_continue_equip_armor_query_msg();
-        }
+    if (actor::player_state::g_remove_armor_countdown > 0) {
+        msg = make_continue_remove_armor_query_msg();
+    }
+    else {
+        msg = make_continue_equip_armor_query_msg();
+    }
 
-        msg_log::add(
-                msg,
-                colors::light_white(),
-                MsgInterruptPlayer::no,
-                MorePromptOnMsg::no,
-                CopyToMsgHistory::no);
+    msg_log::add(
+        msg,
+        colors::light_white(),
+        MsgInterruptPlayer::no,
+        MorePromptOnMsg::no,
+        CopyToMsgHistory::no);
 
-        const auto answer =
-                query::yes_or_no(
-                        std::nullopt,
-                        AllowSpaceCancel::no);
+    const auto answer =
+        query::yes_or_no(
+            std::nullopt,
+            AllowSpaceCancel::no);
 
-        return answer;
+    return answer;
 }
 
 static void interrupt_equip_armor(ForceInterruptActions is_forced)
 {
-        bool should_continue_handling_armor = true;
+    bool should_continue_handling_armor = true;
 
-        auto& player = *map::g_player;
+    auto& player = *map::g_player;
 
-        if (player.m_properties.has(prop::Id::burning)) {
-                is_forced = ForceInterruptActions::yes;
-        }
+    if (player.m_properties.has(prop::Id::burning)) {
+        is_forced = ForceInterruptActions::yes;
+    }
 
-        if (is_forced == ForceInterruptActions::no) {
-                const auto answer = query_continue_equip_armor();
+    if (is_forced == ForceInterruptActions::no) {
+        const auto answer = query_continue_equip_armor();
 
-                should_continue_handling_armor = (answer == BinaryAnswer::yes);
+        should_continue_handling_armor = (answer == BinaryAnswer::yes);
 
-                msg_log::clear();
-        }
-        else {
-                // TODO: Print message here (see MedicalBag)
+        msg_log::clear();
+    }
+    else {
+        // TODO: Print message here (see MedicalBag)
 
-                should_continue_handling_armor = false;
-        }
+        should_continue_handling_armor = false;
+    }
 
-        if (!should_continue_handling_armor) {
-                actor::player_state::g_remove_armor_countdown = 0;
-                actor::player_state::g_equip_armor_countdown = 0;
-                actor::player_state::g_item_equipping = nullptr;
-                actor::player_state::g_is_dropping_armor_from_body = false;
-        }
+    if (!should_continue_handling_armor) {
+        actor::player_state::g_remove_armor_countdown = 0;
+        actor::player_state::g_equip_armor_countdown = 0;
+        actor::player_state::g_item_equipping = nullptr;
+        actor::player_state::g_is_dropping_armor_from_body = false;
+    }
 }
 
 static void interrupt_equip_other_item(const ForceInterruptActions is_forced)
 {
-        bool should_continue = true;
+    bool should_continue = true;
 
-        if (is_forced == ForceInterruptActions::no) {
-                // Query interruption.
+    if (is_forced == ForceInterruptActions::no) {
+        // Query interruption.
 
-                const auto wpn_name =
-                        actor::player_state::g_item_equipping->name(
-                                ItemNameType::a,
-                                ItemNameInfo::yes);
+        const auto wpn_name =
+            actor::player_state::g_item_equipping->name(
+                ItemNameType::a,
+                ItemNameInfo::yes);
 
-                const std::string msg =
-                        "Continue equipping " +
-                        wpn_name +
-                        "? " +
-                        common_text::g_yes_or_no_hint;
+        const std::string msg =
+            "Continue equipping " +
+            wpn_name +
+            "? " +
+            common_text::g_yes_or_no_hint;
 
-                msg_log::add(
-                        msg,
-                        colors::light_white(),
-                        MsgInterruptPlayer::no,
-                        MorePromptOnMsg::no,
-                        CopyToMsgHistory::no);
+        msg_log::add(
+            msg,
+            colors::light_white(),
+            MsgInterruptPlayer::no,
+            MorePromptOnMsg::no,
+            CopyToMsgHistory::no);
 
-                should_continue =
-                        (query::yes_or_no(
-                                 std::nullopt,
-                                 AllowSpaceCancel::no) ==
-                         BinaryAnswer::yes);
+        should_continue =
+            (query::yes_or_no(
+                 std::nullopt,
+                 AllowSpaceCancel::no) ==
+             BinaryAnswer::yes);
 
-                msg_log::clear();
-        }
-        else {
-                // Forced interruption.
+        msg_log::clear();
+    }
+    else {
+        // Forced interruption.
 
-                // TODO: Print message here (see MedicalBag)
+        // TODO: Print message here (see MedicalBag)
 
-                should_continue = false;
-        }
+        should_continue = false;
+    }
 
-        if (!should_continue) {
-                actor::player_state::g_item_equipping = nullptr;
-        }
+    if (!should_continue) {
+        actor::player_state::g_item_equipping = nullptr;
+    }
 }
 
 static void interrupt_equip(const ForceInterruptActions is_forced)
 {
-        if ((actor::player_state::g_remove_armor_countdown > 0) ||
-            (actor::player_state::g_equip_armor_countdown > 0)) {
-                interrupt_equip_armor(is_forced);
-        }
-        else if (actor::player_state::g_item_equipping) {
-                interrupt_equip_other_item(is_forced);
-        }
+    if ((actor::player_state::g_remove_armor_countdown > 0) ||
+        (actor::player_state::g_equip_armor_countdown > 0)) {
+        interrupt_equip_armor(is_forced);
+    }
+    else if (actor::player_state::g_item_equipping) {
+        interrupt_equip_other_item(is_forced);
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -265,72 +264,72 @@ namespace actor
 {
 void make_player_aware_mon(Actor& actor)
 {
-        if (is_player(&actor)) {
-                ASSERT(false);
+    if (is_player(&actor)) {
+        ASSERT(false);
 
-                return;
-        }
+        return;
+    }
 
-        // NOTE: This will also "discover" the monster (give XP), if seen.
-        actor.make_player_aware_of_me();
+    // NOTE: This will also "discover" the monster (give XP), if seen.
+    actor.make_player_aware_of_me();
 }
 
 void make_player_aware_seen_monsters()
 {
-        const auto player_seen_actors = actor::seen_actors(*map::g_player);
+    const auto player_seen_actors = actor::seen_actors(*map::g_player);
 
-        for (auto* actor : player_seen_actors) {
-                make_player_aware_mon(*actor);
-        }
+    for (auto* actor : player_seen_actors) {
+        make_player_aware_mon(*actor);
+    }
 }
 
 void print_player_aware_invis_mon_msg(const Actor& mon)
 {
-        std::string mon_ref;
+    std::string mon_ref;
 
-        if (mon.m_data->is_ghost) {
-                mon_ref = "some foul entity";
-        }
-        else if (mon.m_data->is_humanoid) {
-                mon_ref = "someone";
-        }
-        else {
-                mon_ref = "a creature";
-        }
+    if (mon.m_data->is_ghost) {
+        mon_ref = "some foul entity";
+    }
+    else if (mon.m_data->is_humanoid) {
+        mon_ref = "someone";
+    }
+    else {
+        mon_ref = "a creature";
+    }
 
-        msg_log::add(
-                "There is " + mon_ref + " here!",
-                colors::msg_note(),
-                MsgInterruptPlayer::no,
-                MorePromptOnMsg::yes);
+    msg_log::add(
+        "There is " + mon_ref + " here!",
+        colors::msg_note(),
+        MsgInterruptPlayer::no,
+        MorePromptOnMsg::yes);
 }
 
 int player_exorcist_max_fervor()
 {
-        return 8 + game::clvl() * 2;
+    return 8 + game::clvl() * 2;
 }
 
 bool restore_exorcist_fervor(int fervor_restored, Verbose verbose)
 {
-        const int limit =
-                std::max(
-                        player_state::g_exorcist_fervor,
-                        player_exorcist_max_fervor());
+    const int limit =
+        std::max(
+            player_state::g_exorcist_fervor,
+            player_exorcist_max_fervor());
 
-        const int fervor_before = player_state::g_exorcist_fervor;
+    const int fervor_before = player_state::g_exorcist_fervor;
 
-        player_state::g_exorcist_fervor =
-                std::min(
-                        player_state::g_exorcist_fervor + fervor_restored,
-                        limit);
+    player_state::g_exorcist_fervor =
+        std::min(
+            player_state::g_exorcist_fervor + fervor_restored,
+            limit);
 
-        const bool is_fervor_gained = player_state::g_exorcist_fervor > fervor_before;
+    const bool is_fervor_gained = player_state::g_exorcist_fervor > fervor_before;
 
-        if ((verbose == Verbose::yes) && is_fervor_gained) {
-                msg_log::add("I feel more fervent!", colors::msg_good());
-        }
+    if ((verbose == Verbose::yes) && is_fervor_gained) {
+        msg_log::add("I feel more fervent!", colors::msg_good());
+    }
 
-        return is_fervor_gained;
+    return is_fervor_gained;
 }
 
 // -----------------------------------------------------------------------------
@@ -338,642 +337,642 @@ bool restore_exorcist_fervor(int fervor_restored, Verbose verbose)
 // -----------------------------------------------------------------------------
 void Actor::save() const
 {
-        m_properties.save();
+    m_properties.save();
 
-        saving::put_int(player_state::g_insanity);
-        saving::put_int((int)player_state::g_shock);
-        saving::put_int(m_hp);
-        saving::put_int(m_base_max_hp);
-        saving::put_int(m_sp);
-        saving::put_int(m_base_max_sp);
-        saving::put_int(m_pos.x);
-        saving::put_int(m_pos.y);
-        saving::put_int(player_state::g_nr_turns_until_r_spell);
-        saving::put_int(player_state::g_nr_turns_until_meditative_focused);
-        saving::put_bool(player_state::g_did_warn_encumbered);
-        saving::put_int(player_state::g_exorcist_fervor);
+    saving::put_int(player_state::g_insanity);
+    saving::put_int((int)player_state::g_shock);
+    saving::put_int(m_hp);
+    saving::put_int(m_base_max_hp);
+    saving::put_int(m_sp);
+    saving::put_int(m_base_max_sp);
+    saving::put_int(m_pos.x);
+    saving::put_int(m_pos.y);
+    saving::put_int(player_state::g_nr_turns_until_r_spell);
+    saving::put_int(player_state::g_nr_turns_until_meditative_focused);
+    saving::put_bool(player_state::g_did_warn_encumbered);
+    saving::put_int(player_state::g_exorcist_fervor);
 
-        ASSERT(player_state::g_unarmed_wpn.get());
+    ASSERT(player_state::g_unarmed_wpn.get());
 
-        saving::put_int((int)player_state::g_unarmed_wpn->id());
+    saving::put_int((int)player_state::g_unarmed_wpn->id());
 
-        for (int i = 0; i < (int)AbilityId::END; ++i) {
-                const int v = m_data->ability_values.raw_val((AbilityId)i);
+    for (int i = 0; i < (int)AbilityId::END; ++i) {
+        const int v = m_data->ability_values.raw_val((AbilityId)i);
 
-                saving::put_int(v);
-        }
+        saving::put_int(v);
+    }
 
-        saving::put_int((int)player_state::g_player_total_shock_taken);
+    saving::put_int((int)player_state::g_player_total_shock_taken);
 
-        for (size_t src_idx = 0; src_idx < (size_t)ShockSrc::END; ++src_idx) {
-                saving::put_int((int)player_state::g_player_total_shock_from_src[src_idx]);
-        }
+    for (size_t src_idx = 0; src_idx < (size_t)ShockSrc::END; ++src_idx) {
+        saving::put_int((int)player_state::g_player_total_shock_from_src[src_idx]);
+    }
 }
 
 void Actor::load()
 {
-        m_properties.load();
+    m_properties.load();
 
-        player_state::g_insanity = saving::get_int();
-        player_state::g_shock = double(saving::get_int());
-        m_hp = saving::get_int();
-        m_base_max_hp = saving::get_int();
-        m_sp = saving::get_int();
-        m_base_max_sp = saving::get_int();
-        m_pos.x = saving::get_int();
-        m_pos.y = saving::get_int();
-        player_state::g_nr_turns_until_r_spell = saving::get_int();
-        player_state::g_nr_turns_until_meditative_focused = saving::get_int();
-        player_state::g_did_warn_encumbered = saving::get_bool();
-        player_state::g_exorcist_fervor = saving::get_int();
+    player_state::g_insanity = saving::get_int();
+    player_state::g_shock = double(saving::get_int());
+    m_hp = saving::get_int();
+    m_base_max_hp = saving::get_int();
+    m_sp = saving::get_int();
+    m_base_max_sp = saving::get_int();
+    m_pos.x = saving::get_int();
+    m_pos.y = saving::get_int();
+    player_state::g_nr_turns_until_r_spell = saving::get_int();
+    player_state::g_nr_turns_until_meditative_focused = saving::get_int();
+    player_state::g_did_warn_encumbered = saving::get_bool();
+    player_state::g_exorcist_fervor = saving::get_int();
 
-        const auto unarmed_wpn_id = (item::Id)saving::get_int();
+    const auto unarmed_wpn_id = (item::Id)saving::get_int();
 
-        ASSERT(unarmed_wpn_id < item::Id::END);
+    ASSERT(unarmed_wpn_id < item::Id::END);
 
-        auto* const unarmed_item = item::make(unarmed_wpn_id);
+    auto* const unarmed_item = item::make(unarmed_wpn_id);
 
-        ASSERT(unarmed_item);
+    ASSERT(unarmed_item);
 
-        player_state::g_unarmed_wpn.reset(static_cast<item::Wpn*>(unarmed_item));
+    player_state::g_unarmed_wpn.reset(static_cast<item::Wpn*>(unarmed_item));
 
-        for (int i = 0; i < (int)AbilityId::END; ++i) {
-                const int v = saving::get_int();
+    for (int i = 0; i < (int)AbilityId::END; ++i) {
+        const int v = saving::get_int();
 
-                m_data->ability_values.set_val((AbilityId)i, v);
-        }
+        m_data->ability_values.set_val((AbilityId)i, v);
+    }
 
-        player_state::g_player_total_shock_taken = saving::get_int();
+    player_state::g_player_total_shock_taken = saving::get_int();
 
-        for (int src_idx = 0; src_idx < (int)ShockSrc::END; ++src_idx) {
-                player_state::g_player_total_shock_from_src[src_idx] = saving::get_int();
-        }
+    for (int src_idx = 0; src_idx < (int)ShockSrc::END; ++src_idx) {
+        player_state::g_player_total_shock_from_src[src_idx] = saving::get_int();
+    }
 }
 
 int Actor::enc_percent() const
 {
-        const int total_w = m_inv.total_item_weight();
-        const int max_w = carry_weight_lmt();
+    const int total_w = m_inv.total_item_weight();
+    const int max_w = carry_weight_lmt();
 
-        return (int)(((double)total_w / (double)max_w) * 100.0);
+    return (int)(((double)total_w / (double)max_w) * 100.0);
 }
 
 int Actor::carry_weight_lmt() const
 {
-        int carry_weight_mod = 0;
+    int carry_weight_mod = 0;
 
-        if (player_bon::has_trait(TraitId::strong_backed)) {
-                carry_weight_mod += 50;
-        }
+    if (player_bon::has_trait(TraitId::strong_backed)) {
+        carry_weight_mod += 50;
+    }
 
-        if (m_properties.has(prop::Id::weakened)) {
-                carry_weight_mod -= g_weakened_carry_weight_penalty;
-        }
+    if (m_properties.has(prop::Id::weakened)) {
+        carry_weight_mod -= g_weakened_carry_weight_penalty;
+    }
 
-        return (g_player_carry_weight_base * (carry_weight_mod + 100)) / 100;
+    return (g_player_carry_weight_base * (carry_weight_mod + 100)) / 100;
 }
 
 int Actor::shock_resistance(const ShockSrc shock_src) const
 {
-        int res = 0;
+    int res = 0;
 
-        if (player_bon::has_trait(TraitId::cool_headed)) {
-                res += 20;
+    if (player_bon::has_trait(TraitId::cool_headed)) {
+        res += 20;
+    }
+
+    if (player_bon::has_trait(TraitId::courageous)) {
+        res += 20;
+    }
+
+    if (player_bon::has_trait(TraitId::fearless)) {
+        res += 10;
+    }
+
+    switch (shock_src) {
+    case ShockSrc::use_strange_item:
+    case ShockSrc::cast_intr_spell_channeling:
+    case ShockSrc::cast_intr_spell_corruption:
+    case ShockSrc::cast_intr_spell_illusion:
+    case ShockSrc::cast_intr_spell_mind:
+    case ShockSrc::cast_intr_spell_time:
+    case ShockSrc::cast_intr_spell_warding:
+    case ShockSrc::cast_intr_spell_general:
+        if (player_bon::is_bg(Bg::occultist)) {
+            res += 50;
         }
+        break;
 
-        if (player_bon::has_trait(TraitId::courageous)) {
-                res += 20;
+    case ShockSrc::cast_intr_spell_blood:
+        if (player_bon::is_bg(Bg::occultist)) {
+            res += 50;
         }
-
-        if (player_bon::has_trait(TraitId::fearless)) {
-                res += 10;
+        else if (player_bon::is_bg(Bg::flagellant)) {
+            res += 25;
         }
+        break;
 
-        switch (shock_src) {
-        case ShockSrc::use_strange_item:
-        case ShockSrc::cast_intr_spell_channeling:
-        case ShockSrc::cast_intr_spell_corruption:
-        case ShockSrc::cast_intr_spell_illusion:
-        case ShockSrc::cast_intr_spell_mind:
-        case ShockSrc::cast_intr_spell_time:
-        case ShockSrc::cast_intr_spell_warding:
-        case ShockSrc::cast_intr_spell_general:
-                if (player_bon::is_bg(Bg::occultist)) {
-                        res += 50;
-                }
-                break;
-
-        case ShockSrc::cast_intr_spell_blood:
-                if (player_bon::is_bg(Bg::occultist)) {
-                        res += 50;
-                }
-                else if (player_bon::is_bg(Bg::flagellant)) {
-                        res += 25;
-                }
-                break;
-
-        case ShockSrc::see_mon:
-                if (player_bon::bg() == Bg::ghoul) {
-                        res += 50;
-                }
-                break;
-
-        case ShockSrc::take_damage:
-                if (player_bon::is_bg(Bg::flagellant)) {
-                        res = 100;
-                }
-                break;
-
-        case ShockSrc::time:
-        case ShockSrc::misc:
-        case ShockSrc::END:
-                break;
+    case ShockSrc::see_mon:
+        if (player_bon::bg() == Bg::ghoul) {
+            res += 50;
         }
+        break;
 
-        return std::clamp(res, 0, 100);
+    case ShockSrc::take_damage:
+        if (player_bon::is_bg(Bg::flagellant)) {
+            res = 100;
+        }
+        break;
+
+    case ShockSrc::time:
+    case ShockSrc::misc:
+    case ShockSrc::END:
+        break;
+    }
+
+    return std::clamp(res, 0, 100);
 }
 
 double Actor::shock_taken_after_mods(
-        const double base_shock,
-        const ShockSrc shock_src) const
+    const double base_shock,
+    const ShockSrc shock_src) const
 {
-        const auto shock_res_db = (double)shock_resistance(shock_src);
+    const auto shock_res_db = (double)shock_resistance(shock_src);
 
-        return (base_shock * (100.0 - shock_res_db)) / 100.0;
+    return (base_shock * (100.0 - shock_res_db)) / 100.0;
 }
 
 void Actor::incr_shock(double shock, ShockSrc shock_src)
 {
-        if (m_properties.has(prop::Id::r_shock)) {
-                // Player is shock resistant.
-                return;
-        }
+    if (m_properties.has(prop::Id::r_shock)) {
+        // Player is shock resistant.
+        return;
+    }
 
-        shock = shock_taken_after_mods(shock, shock_src);
+    shock = shock_taken_after_mods(shock, shock_src);
 
-        player_state::g_player_total_shock_taken += shock;
-        player_state::g_player_total_shock_from_src[(size_t)shock_src] += shock;
+    player_state::g_player_total_shock_taken += shock;
+    player_state::g_player_total_shock_from_src[(size_t)shock_src] += shock;
 
-        player_state::g_shock += shock;
+    player_state::g_shock += shock;
 
-        player_state::g_shock = std::max(0.0, player_state::g_shock);
+    player_state::g_shock = std::max(0.0, player_state::g_shock);
 }
 
 void Actor::restore_shock(
-        const int amount_restored,
-        const bool is_temp_shock_restored)
+    const int amount_restored,
+    const bool is_temp_shock_restored)
 {
-        player_state::g_shock = std::max(0.0, player_state::g_shock - amount_restored);
+    player_state::g_shock = std::max(0.0, player_state::g_shock - amount_restored);
 
-        if (is_temp_shock_restored) {
-                player_state::g_shock_tmp = 0.0;
-        }
+    if (is_temp_shock_restored) {
+        player_state::g_shock_tmp = 0.0;
+    }
 }
 
 void Actor::incr_insanity()
 {
-        TRACE << "Increasing insanity" << "\n";
+    TRACE << "Increasing insanity" << "\n";
 
-        if (!config::is_bot_playing()) {
-                const int ins_incr = rnd::range(10, 15);
+    if (!config::is_bot_playing()) {
+        const int ins_incr = rnd::range(10, 15);
 
-                player_state::g_insanity += ins_incr;
-        }
+        player_state::g_insanity += ins_incr;
+    }
 
-        if (insanity() >= 100) {
-                const std::string msg =
-                        "My mind can no longer withstand what it has grasped. "
-                        "I am hopelessly lost.";
+    if (insanity() >= 100) {
+        const std::string msg =
+            "My mind can no longer withstand what it has grasped. "
+            "I am hopelessly lost.";
 
-                popup::Popup(popup::AddToMsgHistory::yes)
-                        .set_msg(msg)
-                        .set_title("Insane!")
-                        .run();
+        popup::Popup(popup::AddToMsgHistory::yes)
+            .set_msg(msg)
+            .set_title("Insane!")
+            .run();
 
-                kill(
-                        *this,
-                        IsDestroyed::yes,
-                        AllowGore::no,
-                        AllowDropItems::no);
+        kill(
+            *this,
+            IsDestroyed::yes,
+            AllowGore::no,
+            AllowDropItems::no);
 
-                return;
-        }
+        return;
+    }
 
-        // This point reached means insanity is below 100%
-        insanity::run_sympt();
+    // This point reached means insanity is below 100%
+    insanity::run_sympt();
 
-        restore_shock(999, true);
+    restore_shock(999, true);
 }
 
 void Actor::item_feeling()
 {
-        if ((player_bon::bg() != Bg::rogue) ||
-            !rnd::percent(80)) {
-                return;
+    if ((player_bon::bg() != Bg::rogue) ||
+        !rnd::percent(80)) {
+        return;
+    }
+
+    bool print_feeling = false;
+
+    auto is_nice = [](const item::Item& item) {
+        return item.data().value == item::Value::supreme_treasure;
+    };
+
+    const size_t nr_positions = map::nr_positions();
+    for (size_t i = 0; i < nr_positions; ++i) {
+        // Nice item on the floor, which is not seen by the player?
+        const auto* const floor_item = map::g_items.at(i);
+        const bool is_seen = map::g_seen.at(i);
+
+        if (floor_item && is_nice(*floor_item) && !is_seen) {
+            print_feeling = true;
+
+            break;
         }
 
-        bool print_feeling = false;
+        // Nice item in container?
+        const auto* const terrain = map::g_terrain.at(i);
+        const auto& items = terrain->m_item_container.items();
 
-        auto is_nice = [](const item::Item& item) {
-                return item.data().value == item::Value::supreme_treasure;
-        };
+        for (const auto* const item : items) {
+            if (is_nice(*item)) {
+                print_feeling = true;
 
-        const size_t nr_positions = map::nr_positions();
-        for (size_t i = 0; i < nr_positions; ++i) {
-                // Nice item on the floor, which is not seen by the player?
-                const auto* const floor_item = map::g_items.at(i);
-                const bool is_seen = map::g_seen.at(i);
-
-                if (floor_item && is_nice(*floor_item) && !is_seen) {
-                        print_feeling = true;
-
-                        break;
-                }
-
-                // Nice item in container?
-                const auto* const terrain = map::g_terrain.at(i);
-                const auto& items = terrain->m_item_container.items();
-
-                for (const auto* const item : items) {
-                        if (is_nice(*item)) {
-                                print_feeling = true;
-
-                                break;
-                        }
-                }
+                break;
+            }
         }
+    }
 
-        if (print_feeling) {
-                const std::string msg = rnd::element(m_item_feeling_messages);
+    if (print_feeling) {
+        const std::string msg = rnd::element(m_item_feeling_messages);
 
-                msg_log::add(
-                        msg,
-                        colors::light_cyan(),
-                        MsgInterruptPlayer::no,
-                        MorePromptOnMsg::yes);
+        msg_log::add(
+            msg,
+            colors::light_cyan(),
+            MsgInterruptPlayer::no,
+            MorePromptOnMsg::yes);
 
-                return;
-        }
+        return;
+    }
 }
 
 void Actor::on_new_dlvl_reached()
 {
-        mon_feeling();
+    mon_feeling();
 
-        item_feeling();
+    item_feeling();
 
-        for (auto& slot : m_inv.m_slots) {
-                if (slot.item) {
-                        slot.item->on_player_reached_new_dlvl();
-                }
+    for (auto& slot : m_inv.m_slots) {
+        if (slot.item) {
+            slot.item->on_player_reached_new_dlvl();
         }
+    }
 
-        for (auto* const item : m_inv.m_backpack) {
-                item->on_player_reached_new_dlvl();
-        }
+    for (auto* const item : m_inv.m_backpack) {
+        item->on_player_reached_new_dlvl();
+    }
 
-        m_properties.on_new_dlvl();
+    m_properties.on_new_dlvl();
 }
 
 void Actor::mon_feeling() const
 {
-        if (player_bon::bg() != Bg::rogue) {
-                return;
+    if (player_bon::bg() != Bg::rogue) {
+        return;
+    }
+
+    bool print_unique_mon_feeling = false;
+
+    for (Actor* actor : game_time::g_actors) {
+        if (actor::is_player(actor) ||
+            map::g_player->is_leader_of(actor) ||
+            !actor::is_alive(*actor)) {
+            // Not a hostile living monster
+            continue;
         }
 
-        bool print_unique_mon_feeling = false;
+        // Print monster feeling for monsters spawned during the level?
+        // (We do the actual printing once, after the loop, so that we
+        // don't print something like "A chill runs down my spine (x2)")
+        if (actor->m_data->is_unique &&
+            actor->m_mon_aware_state.is_player_feeling_msg_allowed) {
+            print_unique_mon_feeling = true;
 
-        for (Actor* actor : game_time::g_actors) {
-                if (actor::is_player(actor) ||
-                    map::g_player->is_leader_of(actor) ||
-                    !actor::is_alive(*actor)) {
-                        // Not a hostile living monster
-                        continue;
-                }
+            actor->m_mon_aware_state
+                .is_player_feeling_msg_allowed = false;
+        }
+    }
 
-                // Print monster feeling for monsters spawned during the level?
-                // (We do the actual printing once, after the loop, so that we
-                // don't print something like "A chill runs down my spine (x2)")
-                if (actor->m_data->is_unique &&
-                    actor->m_mon_aware_state.is_player_feeling_msg_allowed) {
-                        print_unique_mon_feeling = true;
+    if (print_unique_mon_feeling && rnd::percent(80)) {
+        std::vector<std::string> msg_bucket {
+            "A chill runs down my spine.",
+            "I sense a great danger.",
+        };
 
-                        actor->m_mon_aware_state
-                                .is_player_feeling_msg_allowed = false;
-                }
+        // This message only makes sense if the player is fearful
+        if (!player_bon::has_trait(TraitId::fearless) &&
+            !m_properties.has(prop::Id::frenzied)) {
+            msg_bucket.emplace_back("I feel anxious.");
         }
 
-        if (print_unique_mon_feeling && rnd::percent(80)) {
-                std::vector<std::string> msg_bucket {
-                        "A chill runs down my spine.",
-                        "I sense a great danger.",
-                };
+        const auto msg = rnd::element(msg_bucket);
 
-                // This message only makes sense if the player is fearful
-                if (!player_bon::has_trait(TraitId::fearless) &&
-                    !m_properties.has(prop::Id::frenzied)) {
-                        msg_bucket.emplace_back("I feel anxious.");
-                }
-
-                const auto msg = rnd::element(msg_bucket);
-
-                msg_log::add(
-                        msg,
-                        colors::msg_note(),
-                        MsgInterruptPlayer::no,
-                        MorePromptOnMsg::yes);
-        }
+        msg_log::add(
+            msg,
+            colors::msg_note(),
+            MsgInterruptPlayer::no,
+            MorePromptOnMsg::yes);
+    }
 }
 
 void Actor::set_auto_move(const Dir dir)
 {
-        ASSERT(dir != Dir::END);
+    ASSERT(dir != Dir::END);
 
-        player_state::g_auto_move_dir = dir;
-        player_state::g_has_taken_auto_move_step = false;
+    player_state::g_auto_move_dir = dir;
+    player_state::g_has_taken_auto_move_step = false;
 }
 
 bool Actor::is_busy() const
 {
-        return (
-                is_busy_queryable_action() ||
-                (player_state::g_wait_turns_left > 0) ||
-                (player_state::g_auto_move_dir != Dir::END));
+    return (
+        is_busy_queryable_action() ||
+        (player_state::g_wait_turns_left > 0) ||
+        (player_state::g_auto_move_dir != Dir::END));
 }
 
 bool Actor::is_busy_queryable_action() const
 {
-        return (
-                player_state::g_active_medical_bag ||
-                (player_state::g_remove_armor_countdown > 0) ||
-                (player_state::g_equip_armor_countdown > 0) ||
-                player_state::g_item_equipping);
+    return (
+        player_state::g_active_medical_bag ||
+        (player_state::g_remove_armor_countdown > 0) ||
+        (player_state::g_equip_armor_countdown > 0) ||
+        player_state::g_item_equipping);
 }
 
 void Actor::add_shock_from_seen_monsters()
 {
-        if (!m_properties.allow_see()) {
-                return;
+    if (!m_properties.allow_see()) {
+        return;
+    }
+
+    double val = 0.0;
+
+    for (Actor* actor : game_time::g_actors) {
+        if (actor::is_player(actor) ||
+            !actor::is_alive(*actor) ||
+            (is_leader_of(actor))) {
+            continue;
         }
 
-        double val = 0.0;
-
-        for (Actor* actor : game_time::g_actors) {
-                if (actor::is_player(actor) ||
-                    !actor::is_alive(*actor) ||
-                    (is_leader_of(actor))) {
-                        continue;
-                }
-
-                if (!actor::is_player_aware_of_me(*actor)) {
-                        continue;
-                }
-
-                auto shock_lvl = MonShockLvl::none;
-
-                if (can_player_see_actor(*actor)) {
-                        shock_lvl = actor->m_data->mon_shock_lvl;
-                }
-                else if (map::g_seen.at(actor->m_pos)) {
-                        // Player is aware of the monster, and the map position
-                        // is seen - this is an invisible monster, how spooky!
-                        shock_lvl = MonShockLvl::terrifying;
-                }
-
-                val += shock_taken_for_mon_shock_lvl(shock_lvl);
+        if (!actor::is_player_aware_of_me(*actor)) {
+            continue;
         }
 
-        // Dampen the progression (it doesn't seem right that e.g. 8 monsters
-        // are twice as scary as 4 monsters).
-        val = std::sqrt(val);
+        auto shock_lvl = MonShockLvl::none;
 
-        // Cap the value
-        const double cap = 5.0;
+        if (can_player_see_actor(*actor)) {
+            shock_lvl = actor->m_data->mon_shock_lvl;
+        }
+        else if (map::g_seen.at(actor->m_pos)) {
+            // Player is aware of the monster, and the map position
+            // is seen - this is an invisible monster, how spooky!
+            shock_lvl = MonShockLvl::terrifying;
+        }
 
-        val = std::min(cap, val);
+        val += shock_taken_for_mon_shock_lvl(shock_lvl);
+    }
 
-        incr_shock(val, ShockSrc::see_mon);
+    // Dampen the progression (it doesn't seem right that e.g. 8 monsters
+    // are twice as scary as 4 monsters).
+    val = std::sqrt(val);
+
+    // Cap the value
+    const double cap = 5.0;
+
+    val = std::min(cap, val);
+
+    incr_shock(val, ShockSrc::see_mon);
 }
 
 double Actor::increased_tmp_chock_on_blind() const
 {
-        auto* const blind = m_properties.prop(prop::Id::blind);
+    auto* const blind = m_properties.prop(prop::Id::blind);
 
-        const int blind_shock = std::min(blind->nr_turns_active(), 30);
+    const int blind_shock = std::min(blind->nr_turns_active(), 30);
 
-        return shock_taken_after_mods((double)blind_shock, ShockSrc::misc);
+    return shock_taken_after_mods((double)blind_shock, ShockSrc::misc);
 }
 
 double Actor::increased_tmp_shock_from_dark() const
 {
-        if (!map::g_dark.at(m_pos) || map::g_light.at(m_pos)) {
-                return 0.0;
-        }
+    if (!map::g_dark.at(m_pos) || map::g_light.at(m_pos)) {
+        return 0.0;
+    }
 
-        double shock =
-                insanity::has_sympt(InsSymptId::phobia_dark)
-                ? 30.0
-                : 20.0;
+    double shock =
+        insanity::has_sympt(InsSymptId::phobia_dark)
+        ? 30.0
+        : 20.0;
 
-        // Ghoul characters take half shock from darkness.
-        if (player_bon::is_bg(Bg::ghoul)) {
-                shock /= 2.0;
-        }
+    // Ghoul characters take half shock from darkness.
+    if (player_bon::is_bg(Bg::ghoul)) {
+        shock /= 2.0;
+    }
 
-        return shock_taken_after_mods(shock, ShockSrc::misc);
+    return shock_taken_after_mods(shock, ShockSrc::misc);
 }
 
 double Actor::reduced_tmp_shock_from_light() const
 {
-        if (!map::g_light.at(m_pos)) {
-                return 0.0;
-        }
+    if (!map::g_light.at(m_pos)) {
+        return 0.0;
+    }
 
-        double reduced_shock = 20.0;
+    double reduced_shock = 20.0;
 
-        // Ghoul characters have halved shock reduction from light.
-        if (player_bon::is_bg(Bg::ghoul)) {
-                reduced_shock /= 2.0;
-        }
+    // Ghoul characters have halved shock reduction from light.
+    if (player_bon::is_bg(Bg::ghoul)) {
+        reduced_shock /= 2.0;
+    }
 
-        return reduced_shock;
+    return reduced_shock;
 }
 
 double Actor::reduced_tmp_shock_from_mist() const
 {
-        const std::vector<terrain::Terrain*> mobs = game_time::mobs_at(map::g_player->m_pos);
+    const std::vector<terrain::Terrain*> mobs = game_time::mobs_at(map::g_player->m_pos);
 
-        const bool is_standing_in_mist =
-                std::any_of(
-                        std::cbegin(mobs),
-                        std::cend(mobs),
-                        [](const terrain::Terrain* const t) {
-                                return t->id() == terrain::Id::mist;
-                        });
+    const bool is_standing_in_mist =
+        std::any_of(
+            std::cbegin(mobs),
+            std::cend(mobs),
+            [](const terrain::Terrain* const t) {
+                return t->id() == terrain::Id::mist;
+            });
 
-        if (is_standing_in_mist) {
-                return 10.0;
-        }
-        else {
-                return 0.0;
-        }
+    if (is_standing_in_mist) {
+        return 10.0;
+    }
+    else {
+        return 0.0;
+    }
 }
 
 double Actor::increased_tmp_shock_from_adjacent_terrain() const
 {
-        double shock = 0.0;
+    double shock = 0.0;
 
-        for (const P& d : dir_utils::g_dir_list_w_center) {
-                const P p = m_pos + d;
+    for (const P& d : dir_utils::g_dir_list_w_center) {
+        const P p = m_pos + d;
 
-                const terrain::Terrain* const t = map::g_terrain.at(p);
+        const terrain::Terrain* const t = map::g_terrain.at(p);
 
-                const int terrain_shock = t->shock_when_adj();
+        const int terrain_shock = t->shock_when_adj();
 
-                shock += shock_taken_after_mods((double)terrain_shock, ShockSrc::misc);
+        shock += shock_taken_after_mods((double)terrain_shock, ShockSrc::misc);
 
-                // HACK: It is convenient to show the hint here since we are
-                // searching surrounding terrain anyway. But it makes this
-                // function less pure.
-                if (t->has_gore()) {
-                        hints::display(hints::Id::temporary_and_permanent_shock);
-                }
+        // HACK: It is convenient to show the hint here since we are
+        // searching surrounding terrain anyway. But it makes this
+        // function less pure.
+        if (t->has_gore()) {
+            hints::display(hints::Id::temporary_and_permanent_shock);
         }
+    }
 
-        return shock;
+    return shock;
 }
 
 void Actor::update_tmp_shock()
 {
-        double increased_tmp_shock = 0.0;
-        double reduced_tmp_shock = 0.0;
+    double increased_tmp_shock = 0.0;
+    double reduced_tmp_shock = 0.0;
 
-        if (insanity::has_sympt(InsSymptId::sadism)) {
-                increased_tmp_shock += (double)g_shock_from_obsession;
-        }
+    if (insanity::has_sympt(InsSymptId::sadism)) {
+        increased_tmp_shock += (double)g_shock_from_obsession;
+    }
 
-        if (m_properties.has(prop::Id::blind)) {
-                // NOTE: Here we assume that blindness is the ONLY property that
-                // prevents the player from seeing, that should cause shock
-                // (fainting also prevents seeing, but should not cause shock).
+    if (m_properties.has(prop::Id::blind)) {
+        // NOTE: Here we assume that blindness is the ONLY property that
+        // prevents the player from seeing, that should cause shock
+        // (fainting also prevents seeing, but should not cause shock).
 
-                increased_tmp_shock += increased_tmp_chock_on_blind();
-        }
-        else if (m_properties.allow_see()) {
-                // Visual things that might affect shock.
+        increased_tmp_shock += increased_tmp_chock_on_blind();
+    }
+    else if (m_properties.allow_see()) {
+        // Visual things that might affect shock.
 
-                increased_tmp_shock += increased_tmp_shock_from_dark();
+        increased_tmp_shock += increased_tmp_shock_from_dark();
 
-                reduced_tmp_shock += reduced_tmp_shock_from_light();
+        reduced_tmp_shock += reduced_tmp_shock_from_light();
 
-                increased_tmp_shock += increased_tmp_shock_from_adjacent_terrain();
-        }
+        increased_tmp_shock += increased_tmp_shock_from_adjacent_terrain();
+    }
 
-        reduced_tmp_shock += reduced_tmp_shock_from_mist();
+    reduced_tmp_shock += reduced_tmp_shock_from_mist();
 
-        if (m_properties.has(prop::Id::r_shock)) {
-                // Player is shock resistant, only allow reducing shock.
-                increased_tmp_shock = 0.0;
-        }
+    if (m_properties.has(prop::Id::r_shock)) {
+        // Player is shock resistant, only allow reducing shock.
+        increased_tmp_shock = 0.0;
+    }
 
-        player_state::g_shock_tmp = increased_tmp_shock - reduced_tmp_shock;
+    player_state::g_shock_tmp = increased_tmp_shock - reduced_tmp_shock;
 }
 
 int Actor::shock_tot() const
 {
-        double shock_tot_db =
-                player_state::g_shock +
-                player_state::g_shock_tmp;
+    double shock_tot_db =
+        player_state::g_shock +
+        player_state::g_shock_tmp;
 
-        shock_tot_db = std::max(0.0, shock_tot_db);
+    shock_tot_db = std::max(0.0, shock_tot_db);
 
-        shock_tot_db = std::floor(shock_tot_db);
+    shock_tot_db = std::floor(shock_tot_db);
 
-        int result = (int)shock_tot_db;
+    int result = (int)shock_tot_db;
 
-        result += m_properties.player_extra_min_shock();
+    result += m_properties.player_extra_min_shock();
 
-        return result;
+    return result;
 }
 
 int Actor::insanity() const
 {
-        int result = player_state::g_insanity;
+    int result = player_state::g_insanity;
 
-        result = std::min(100, result);
+    result = std::min(100, result);
 
-        return result;
+    return result;
 }
 
 void Actor::on_log_msg_printed()
 {
-        // NOTE: There cannot be any calls to msg_log::add() in this function,
-        // as that would cause infinite recursion!
+    // NOTE: There cannot be any calls to msg_log::add() in this function,
+    // as that would cause infinite recursion!
 
-        // All messages abort waiting
-        player_state::g_wait_turns_left = -1;
+    // All messages abort waiting
+    player_state::g_wait_turns_left = -1;
 
-        // All messages abort quick move
-        player_state::g_auto_move_dir = Dir::END;
+    // All messages abort quick move
+    player_state::g_auto_move_dir = Dir::END;
 }
 
 void Actor::interrupt_actions(const ForceInterruptActions is_forced)
 {
-        if (player_state::g_active_medical_bag) {
-                player_state::g_active_medical_bag->interrupted(is_forced);
-        }
+    if (player_state::g_active_medical_bag) {
+        player_state::g_active_medical_bag->interrupted(is_forced);
+    }
 
-        interrupt_equip(is_forced);
+    interrupt_equip(is_forced);
 
-        player_state::g_wait_turns_left = -1;
+    player_state::g_wait_turns_left = -1;
 
-        player_state::g_auto_move_dir = Dir::END;
+    player_state::g_auto_move_dir = Dir::END;
 
-        // Something happened during the turn that a swap or a reload from
-        // the aim marker cost - do not put the player back behind the
-        // sights, give them a normal turn to react with
-        player_state::g_is_aim_marker_pending = false;
+    // Something happened during the turn that a swap or a reload from
+    // the aim marker cost - do not put the player back behind the
+    // sights, give them a normal turn to react with
+    player_state::g_is_aim_marker_pending = false;
 }
 
 item::Wpn* Actor::make_kick_wpn(const Actor& mon_kicked) const
 {
-        const ActorData& d = *mon_kicked.m_data;
+    const ActorData& d = *mon_kicked.m_data;
 
-        if ((d.actor_size == Size::floor) &&
-            mon_kicked.m_properties.has(prop::Id::small_crawling)) {
-                return static_cast<item::Wpn*>(item::make(item::Id::player_stomp));
-        }
-        else {
-                return static_cast<item::Wpn*>(item::make(item::Id::player_kick));
-        }
+    if ((d.actor_size == Size::floor) &&
+        mon_kicked.m_properties.has(prop::Id::small_crawling)) {
+        return static_cast<item::Wpn*>(item::make(item::Id::player_stomp));
+    }
+    else {
+        return static_cast<item::Wpn*>(item::make(item::Id::player_kick));
+    }
 }
 
 void Actor::kick_mon(Actor& defender)
 {
-        std::unique_ptr<item::Wpn> kick_wpn(make_kick_wpn(defender));
+    std::unique_ptr<item::Wpn> kick_wpn(make_kick_wpn(defender));
 
-        attack::melee(this, m_pos, defender.m_pos, *kick_wpn);
+    attack::melee(this, m_pos, defender.m_pos, *kick_wpn);
 }
 
 item::Wpn& Actor::unarmed_wpn() const
 {
-        ASSERT(player_state::g_unarmed_wpn.get());
+    ASSERT(player_state::g_unarmed_wpn.get());
 
-        return *player_state::g_unarmed_wpn;
+    return *player_state::g_unarmed_wpn;
 }
 
 void Actor::set_unarmed_wpn(item::Wpn* wpn) const
 {
-        player_state::g_unarmed_wpn.reset(wpn);
+    player_state::g_unarmed_wpn.reset(wpn);
 }
 
 void Actor::update_mon_awareness() const
 {
-        const std::vector<Actor*> my_seen_actors = seen_actors(*this);
+    const std::vector<Actor*> my_seen_actors = seen_actors(*this);
 
-        for (Actor* const actor : my_seen_actors) {
-                actor->make_player_aware_of_me();
-        }
+    for (Actor* const actor : my_seen_actors) {
+        actor->make_player_aware_of_me();
+    }
 }
 
 }  // namespace actor

@@ -14,8 +14,8 @@ namespace viewport
 {
 enum class ForceCentering
 {
-        no,
-        yes
+    no,
+    yes
 };
 
 R get_map_view_area();
@@ -26,8 +26,8 @@ R get_map_view_area();
 // The camera GLIDES there: the view is drawn where the camera currently is,
 // not where it is going (see io::offset_map_follow). Use cut_to for a jump.
 void show(
-        const P& map_pos,
-        ForceCentering force_centering = ForceCentering::no);
+    const P& map_pos,
+    ForceCentering force_centering = ForceCentering::no);
 
 // Centers on the position at once, no glide - a new level, a teleport,
 // placing the aim reticle.

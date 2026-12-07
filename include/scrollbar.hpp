@@ -44,11 +44,11 @@ void draw(const R& track_px, int scroll_px, int max_scroll_px);
 // under it then reads as faded out rather than as cut off. The fades blend
 // to bg_color.
 void draw_content_fades(
-        const R& content_px,
-        int scroll_px,
-        int max_scroll_px,
-        int extra_bottom_fade_px = 0,
-        const Color& bg_color = colors::black());
+    const R& content_px,
+    int scroll_px,
+    int max_scroll_px,
+    int extra_bottom_fade_px = 0,
+    const Color& bg_color = colors::black());
 
 // The grip taken on the thumb when a drag begins, held for the whole
 // gesture so that the thumb never jumps out from under the finger. A grab
@@ -58,22 +58,22 @@ void draw_content_fades(
 class Drag
 {
 public:
-        void begin(
-                const R& track_px,
-                int touch_px_y,
-                int scroll_px,
-                int max_scroll_px);
+    void begin(
+        const R& track_px,
+        int touch_px_y,
+        int scroll_px,
+        int max_scroll_px);
 
-        // The scroll position for a finger at the given y, or the unchanged
-        // scroll position if the content cannot be scrolled
-        int scroll_px_at(
-                const R& track_px,
-                int touch_px_y,
-                int scroll_px,
-                int max_scroll_px) const;
+    // The scroll position for a finger at the given y, or the unchanged
+    // scroll position if the content cannot be scrolled
+    int scroll_px_at(
+        const R& track_px,
+        int touch_px_y,
+        int scroll_px,
+        int max_scroll_px) const;
 
 private:
-        int m_grab_offset_px {0};
+    int m_grab_offset_px {0};
 };
 
 }  // namespace scrollbar

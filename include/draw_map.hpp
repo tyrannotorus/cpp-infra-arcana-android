@@ -19,8 +19,8 @@ void run();
 // the cell's content (monster, item, terrain) stays visible under it
 // (unlike map draw objects, which replace the whole cell)
 void draw_reticle(
-        const P& view_pos,
-        const Color& color = colors::light_green());
+    const P& view_pos,
+    const Color& color = colors::light_green());
 
 }  // namespace draw_map
 

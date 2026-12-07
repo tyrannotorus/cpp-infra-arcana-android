@@ -16,8 +16,8 @@
 
 struct ManualPage
 {
-        std::string title {};
-        std::vector<std::string> lines {};
+    std::string title {};
+    std::vector<std::string> lines {};
 };
 
 // The manual - a standard two column description page: the chapter list on
@@ -26,25 +26,25 @@ struct ManualPage
 class BrowseManual : public MenuDescrPageState
 {
 public:
-        BrowseManual() = default;
+    BrowseManual() = default;
 
-        void on_start() override;
+    void on_start() override;
 
-        StateId id() const override;
+    StateId id() const override;
 
 protected:
-        std::string page_title() const override;
+    std::string page_title() const override;
 
-        std::string page_hint() const override;
+    std::string page_hint() const override;
 
-        std::vector<MenuPageEntry> page_entries() const override;
+    std::vector<MenuPageEntry> page_entries() const override;
 
-        void on_entry_selected(int idx) override;
+    void on_entry_selected(int idx) override;
 
-        void draw_page_content() override;
+    void draw_page_content() override;
 
 private:
-        std::vector<ManualPage> m_pages {};
+    std::vector<ManualPage> m_pages {};
 };
 
 #endif  // MANUAL_HPP

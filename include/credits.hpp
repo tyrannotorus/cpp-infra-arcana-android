@@ -13,19 +13,19 @@
 class CreditsState : public InfoScreenState
 {
 public:
-        void draw() override;
+    void draw() override;
 
-        StateId id() const override
-        {
-                return StateId::credits;
-        }
+    StateId id() const override
+    {
+        return StateId::credits;
+    }
 
 protected:
-        std::string title() const override;
+    std::string title() const override;
 
-        InfoScreenType type() const override;
+    InfoScreenType type() const override;
 
-        int get_lines_total() const override;
+    int get_lines_total() const override;
 };
 
 #endif  // CREDITS_HPP

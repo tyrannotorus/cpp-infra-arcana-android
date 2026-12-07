@@ -32,16 +32,16 @@ inline constexpr char g_filled_rect_char = 1;
 
 enum class GraphicsCycle
 {
-        fast,
-        slow,
+    fast,
+    slow,
 
-        END
+    END
 };
 
 enum class DrawBg
 {
-        no,
-        yes
+    no,
+    yes
 };
 
 // A touch interaction that changes what a gesture is going to do, rather
@@ -50,50 +50,50 @@ enum class DrawBg
 // haptic_feedback).
 enum class HapticFeedback
 {
-        // Something was picked up or engaged (a long press landing)
-        press,
+    // Something was picked up or engaged (a long press landing)
+    press,
 
-        // Something clicked into place (the pad snapping to its slot)
-        tick
+    // Something clicked into place (the pad snapping to its slot)
+    tick
 };
 
 struct TileDrawObj
 {
-        void draw() const;
+    void draw() const;
 
-        gfx::TileId tile {gfx::TileId::END};
+    gfx::TileId tile {gfx::TileId::END};
 
-        Panel panel {Panel::screen};
-        P pos {-1, -1};
+    Panel panel {Panel::screen};
+    P pos {-1, -1};
 
-        Color color {colors::black()};
-        Color bg_color = {colors::black()};
-        DrawBg draw_bg {DrawBg::yes};
+    Color color {colors::black()};
+    Color bg_color = {colors::black()};
+    DrawBg draw_bg {DrawBg::yes};
 };
 
 struct CharacterDrawObj
 {
-        void draw() const;
+    void draw() const;
 
-        char character {0};
+    char character {0};
 
-        Panel panel {Panel::screen};
-        P pos {-1, -1};
+    Panel panel {Panel::screen};
+    P pos {-1, -1};
 
-        Color color {colors::black()};
-        Color bg_color = {colors::black()};
-        DrawBg draw_bg {DrawBg::yes};
+    Color color {colors::black()};
+    Color bg_color = {colors::black()};
+    DrawBg draw_bg {DrawBg::yes};
 };
 
 struct MapDrawObj
 {
-        void draw() const;
+    void draw() const;
 
-        gfx::TileId tile {gfx::TileId::END};
-        char character {0};
-        P pos {-1, -1};
-        Color color {colors::black()};
-        Color color_bg {colors::black()};
+    gfx::TileId tile {gfx::TileId::END};
+    char character {0};
+    P pos {-1, -1};
+    Color color {colors::black()};
+    Color color_bg {colors::black()};
 };
 
 // A frame's worth of map cells, resolved to at most one object per cell
@@ -114,25 +114,25 @@ struct MapDrawObj
 class MapDrawBuffer
 {
 public:
-        // Sets the view cell area that will be drawn, and clears it
-        void reset(const R& view_area);
+    // Sets the view cell area that will be drawn, and clears it
+    void reset(const R& view_area);
 
-        // Stores an object at its view position. Objects that would not draw
-        // anything are ignored, leaving whatever an earlier layer put there.
-        void put(const MapDrawObj& obj);
+    // Stores an object at its view position. Objects that would not draw
+    // anything are ignored, leaving whatever an earlier layer put there.
+    void put(const MapDrawObj& obj);
 
-        void draw() const;
+    void draw() const;
 
 private:
-        R m_view_area {{0, 0}, {-1, -1}};
-        std::vector<MapDrawObj> m_cells {};
+    R m_view_area {{0, 0}, {-1, -1}};
+    std::vector<MapDrawObj> m_cells {};
 };
 
 struct InputData
 {
-        int key {-1};
-        bool is_shift_held {false};
-        bool is_ctrl_held {false};
+    int key {-1};
+    bool is_shift_held {false};
+    bool is_ctrl_held {false};
 };
 
 void init_sdl();
@@ -201,63 +201,63 @@ void draw_tile(const TileDrawObj& obj);
 void draw_character(const CharacterDrawObj& obj);
 
 void draw_text(
-        Text text,
-        Panel panel,
-        P pos,
-        Color color,
-        DrawBg draw_bg = DrawBg::yes,
-        const Color& bg_color = colors::black());
+    Text text,
+    Panel panel,
+    P pos,
+    Color color,
+    DrawBg draw_bg = DrawBg::yes,
+    const Color& bg_color = colors::black());
 
 void draw_text_center(
-        const std::string& str,
-        Panel panel,
-        P pos,
-        const Color& color,
-        DrawBg draw_bg = DrawBg::yes,
-        const Color& bg_color = colors::black(),
-        bool is_pixel_pos_adj_allowed = true);
+    const std::string& str,
+    Panel panel,
+    P pos,
+    const Color& color,
+    DrawBg draw_bg = DrawBg::yes,
+    const Color& bg_color = colors::black(),
+    bool is_pixel_pos_adj_allowed = true);
 
 void draw_text_right(
-        const std::string& str,
-        Panel panel,
-        P pos,
-        const Color& color,
-        DrawBg draw_bg = DrawBg::yes,
-        const Color& bg_color = colors::black());
+    const std::string& str,
+    Panel panel,
+    P pos,
+    const Color& color,
+    DrawBg draw_bg = DrawBg::yes,
+    const Color& bg_color = colors::black());
 
 void cover_cell(Panel panel, const P& offset);
 
 void cover_panel(
-        Panel panel,
-        const Color& color = colors::black());
+    Panel panel,
+    const Color& color = colors::black());
 
 void cover_area(
-        Panel panel,
-        const R& area,
-        const Color& color = colors::black());
+    Panel panel,
+    const R& area,
+    const Color& color = colors::black());
 
 void cover_area(
-        Panel panel,
-        const P& offset,
-        const P& dims,
-        const Color& color = colors::black());
+    Panel panel,
+    const P& offset,
+    const P& dims,
+    const Color& color = colors::black());
 
 void draw_rectangle(
-        R px_rect,
-        const Color& color);
+    R px_rect,
+    const Color& color);
 
 void draw_rectangle_filled(
-        R px_rect,
-        const Color& color,
-        uint8_t alpha = SDL_ALPHA_OPAQUE);
+    R px_rect,
+    const Color& color,
+    uint8_t alpha = SDL_ALPHA_OPAQUE);
 
 // Fills many rectangles of the SAME color in a single draw call. Filling
 // them one by one queues one draw call each, which is what made the map's
 // cell backgrounds so expensive.
 void draw_rectangles_filled(
-        const std::vector<R>& px_rects,
-        const Color& color,
-        uint8_t alpha = SDL_ALPHA_OPAQUE);
+    const std::vector<R>& px_rects,
+    const Color& color,
+    uint8_t alpha = SDL_ALPHA_OPAQUE);
 
 void draw_logo(Color color);
 

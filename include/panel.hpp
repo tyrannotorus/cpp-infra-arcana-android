@@ -12,21 +12,21 @@ struct P;
 
 enum class Panel
 {
-        screen,
-        map,
-        map_gui_stats,
-        map_gui_stats_border,
-        log,
-        menu_descr_list,
-        menu_descr_text,
-        options,
-        options_values,
-        options_descr,
-        inventory_menu,
-        inventory_descr,
-        info_screen_content,
-        action_bar,
-        END
+    screen,
+    map,
+    map_gui_stats,
+    map_gui_stats_border,
+    log,
+    menu_descr_list,
+    menu_descr_text,
+    options,
+    options_values,
+    options_descr,
+    inventory_menu,
+    inventory_descr,
+    info_screen_content,
+    action_bar,
+    END
 };
 
 namespace panels

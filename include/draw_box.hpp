@@ -21,9 +21,9 @@ struct R;
 // [ x ] close control is drawn embedded in the top border, at the corner
 // on the side stats panel's side. Tapping it sends escape (see io_input).
 void draw_box(
-        R border,
-        const Color& color = colors::dark_gray(),
-        Panel panel = Panel::screen);
+    R border,
+    const Color& color = colors::dark_gray(),
+    Panel panel = Panel::screen);
 
 // Whether a state's screen shows the standard [ x ] close control
 bool screen_has_close_button(StateId id);

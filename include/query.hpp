@@ -20,30 +20,30 @@ struct InputData;
 
 enum class BinaryAnswer
 {
-        no,
-        yes,
-        special
+    no,
+    yes,
+    special
 };
 
 enum class AllowCenter
 {
-        no,
-        yes
+    no,
+    yes
 };
 
 enum class AllowSpaceCancel
 {
-        no,
-        yes
+    no,
+    yes
 };
 
 namespace query
 {
 struct QueryNumberConfig
 {
-        Range allowed_range {};
-        int default_value {0};
-        bool cancel_returns_default {false};
+    Range allowed_range {};
+    int default_value {0};
+    bool cancel_returns_default {false};
 };
 
 void init();
@@ -55,13 +55,13 @@ void cleanup();
 // up a loaded ranged weapon (see context_pins::add)
 struct SpecialChoice
 {
-        char key {0};
-        std::string label {};
+    char key {0};
+    std::string label {};
 };
 
 BinaryAnswer yes_or_no(
-        std::optional<SpecialChoice> special_choice = std::nullopt,
-        AllowSpaceCancel allow_space_cancel = AllowSpaceCancel::yes);
+    std::optional<SpecialChoice> special_choice = std::nullopt,
+    AllowSpaceCancel allow_space_cancel = AllowSpaceCancel::yes);
 
 Dir dir(AllowCenter allow_center);
 
@@ -72,9 +72,9 @@ void wait_for_confirm();
 io::InputData letter(bool accept_enter);
 
 int number(
-        const QueryNumberConfig& config,
-        const std::string& title,
-        const std::string& msg = "");
+    const QueryNumberConfig& config,
+    const std::string& title,
+    const std::string& msg = "");
 
 }  // namespace query
 

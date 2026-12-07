@@ -24,44 +24,43 @@ struct P;
 class ActionsConfigState : public State
 {
 public:
-        ActionsConfigState() = default;
+    ActionsConfigState() = default;
 
-        void draw() override;
+    void draw() override;
 
-        void update() override;
+    void update() override;
 
-        void on_popped() override;
+    void on_popped() override;
 
-        StateId id() const override;
+    StateId id() const override;
 
+    bool try_tap(const P& logical_px) override;
 
-        bool try_tap(const P& logical_px) override;
+    bool try_begin_touch_drag(const P& logical_px) override;
 
-        bool try_begin_touch_drag(const P& logical_px) override;
+    void on_touch_drag_move(const P& logical_px) override;
 
-        void on_touch_drag_move(const P& logical_px) override;
-
-        void on_touch_drag_end() override;
+    void on_touch_drag_end() override;
 
 private:
-        int row_px_h() const;
+    int row_px_h() const;
 
-        int max_scroll_px() const;
+    int max_scroll_px() const;
 
-        // Content row index at a logical pixel position (negative if none)
-        int row_at(const P& logical_px) const;
+    // Content row index at a logical pixel position (negative if none)
+    int row_at(const P& logical_px) const;
 
-        int m_scroll_px {0};
+    int m_scroll_px {0};
 
-        scrollbar::Drag m_scrollbar_drag {};
-        bool m_is_scrollbar_drag_active {false};
+    scrollbar::Drag m_scrollbar_drag {};
+    bool m_is_scrollbar_drag_active {false};
 
-        // Index (within the action order) of the row being dragged,
-        // negative when no drag is active
-        int m_dragged_idx {-1};
+    // Index (within the action order) of the row being dragged,
+    // negative when no drag is active
+    int m_dragged_idx {-1};
 
-        // Current finger y (logical pixels) while dragging
-        int m_drag_px_y {0};
+    // Current finger y (logical pixels) while dragging
+    int m_drag_px_y {0};
 };
 
 #endif  // ACTIONS_CONFIG_HPP

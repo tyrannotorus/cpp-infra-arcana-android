@@ -64,125 +64,125 @@ void request_start_pos(const P& pos);
 class MarkerState : public State
 {
 public:
-        MarkerState(const P& origin) :
-                m_origin(origin)
-        {}
+    MarkerState(const P& origin) :
+        m_origin(origin)
+    {}
 
-        virtual ~MarkerState() = default;
+    virtual ~MarkerState() = default;
 
-        void on_start() final;
+    void on_start() final;
 
-        void on_popped() final;
+    void on_popped() final;
 
-        void on_map_panned() override;
+    void on_map_panned() override;
 
-        void draw() final;
+    void draw() final;
 
-        // A marker draws its aim line, reticle and blast overlay on the map
-        // display and nowhere else, so a tile animation refresh can redraw
-        // it along with the map underneath (see states::draw_map_display)
-        bool has_map_display_draw() const final
-        {
-                return true;
-        }
+    // A marker draws its aim line, reticle and blast overlay on the map
+    // display and nowhere else, so a tile animation refresh can redraw
+    // it along with the map underneath (see states::draw_map_display)
+    bool has_map_display_draw() const final
+    {
+        return true;
+    }
 
-        void draw_map_display() final
-        {
-                draw();
-        }
+    void draw_map_display() final
+    {
+        draw();
+    }
 
-        bool draw_overlayed() const final
-        {
-                return true;
-        }
+    bool draw_overlayed() const final
+    {
+        return true;
+    }
 
-        void on_window_resized() override;
+    void on_window_resized() override;
 
-        void update() final;
+    void update() final;
 
-        StateId id() const final;
+    StateId id() const final;
 
 protected:
-        virtual void on_start_hook() {}
+    virtual void on_start_hook() {}
 
-        virtual void on_popped_hook() {}
+    virtual void on_popped_hook() {}
 
-        // Whether a movement swipe cancels the marker interaction and
-        // performs the movement (markers used during normal play). Not
-        // allowed e.g. when surveying the map from the trait pick menu
-        // (moving mid character creation), or for a forced teleport.
-        virtual bool allow_swipe_cancel() const
-        {
-                return true;
-        }
+    // Whether a movement swipe cancels the marker interaction and
+    // performs the movement (markers used during normal play). Not
+    // allowed e.g. when surveying the map from the trait pick menu
+    // (moving mid character creation), or for a forced teleport.
+    virtual bool allow_swipe_cancel() const
+    {
+        return true;
+    }
 
-        void draw_marker(
-                const std::vector<P>& line,
-                int warn_until_including_king_dist,
-                int warn_from_king_dist,
-                int out_of_range_from_king_dist,
-                int blocked_from_idx);
+    void draw_marker(
+        const std::vector<P>& line,
+        int warn_until_including_king_dist,
+        int warn_from_king_dist,
+        int out_of_range_from_king_dist,
+        int blocked_from_idx);
 
-        // The reticle and path colors. Looking and aiming are green, with
-        // the stretches outside the effective range in orange; throwing
-        // has a warm ramp of its own, so that a throw in progress is never
-        // mistaken for the look pin. Out of range (and blocked) is red for
-        // all of them.
-        virtual const Color& marker_color_normal() const;
+    // The reticle and path colors. Looking and aiming are green, with
+    // the stretches outside the effective range in orange; throwing
+    // has a warm ramp of its own, so that a throw in progress is never
+    // mistaken for the look pin. Out of range (and blocked) is red for
+    // all of them.
+    virtual const Color& marker_color_normal() const;
 
-        virtual const Color& marker_color_warning() const;
+    virtual const Color& marker_color_warning() const;
 
-        // Fire etc
-        virtual void handle_input(const io::InputData& input) = 0;
+    // Fire etc
+    virtual void handle_input(const io::InputData& input) = 0;
 
-        // Print messages
-        virtual void on_moved() = 0;
+    // Print messages
+    virtual void on_moved() = 0;
 
-        // Used for overlays, etc - it should be pretty rare that this is needed
-        virtual void on_draw() {}
+    // Used for overlays, etc - it should be pretty rare that this is needed
+    virtual void on_draw() {}
 
-        virtual bool use_player_tgt() const
-        {
-                return false;
-        }
+    virtual bool use_player_tgt() const
+    {
+        return false;
+    }
 
-        virtual bool is_pos_blocked(const P& pos) const;
+    virtual bool is_pos_blocked(const P& pos) const;
 
-        virtual bool show_blocked() const
-        {
-                return false;
-        }
+    virtual bool show_blocked() const
+    {
+        return false;
+    }
 
-        virtual Range effective_king_dist_range() const
-        {
-                return {-1, -1};
-        }
+    virtual Range effective_king_dist_range() const
+    {
+        return {-1, -1};
+    }
 
-        virtual int max_king_dist() const
-        {
-                return -1;
-        }
+    virtual int max_king_dist() const
+    {
+        return -1;
+    }
 
-        const P m_origin;
+    const P m_origin;
 
-        P m_pos {0, 0};
+    P m_pos {0, 0};
 
-        // Can be set by child classes to temporarily enable/disable drawing
-        bool m_allow_draw {true};
+    // Can be set by child classes to temporarily enable/disable drawing
+    bool m_allow_draw {true};
 
 private:
-        // Whether a start position was requested for this marker (see
-        // marker::request_start_pos) - it then starts there. The request
-        // is consumed either way.
-        bool try_go_to_requested_pos();
+    // Whether a start position was requested for this marker (see
+    // marker::request_start_pos) - it then starts there. The request
+    // is consumed either way.
+    bool try_go_to_requested_pos();
 
-        // Whether the marker was opened while looking around (drag-to-look)
-        // - it then starts on the cell being looked at
-        bool try_go_to_look_pin();
+    // Whether the marker was opened while looking around (drag-to-look)
+    // - it then starts on the cell being looked at
+    bool try_go_to_look_pin();
 
-        bool try_go_to_tgt();
+    bool try_go_to_tgt();
 
-        void try_go_to_closest_enemy();
+    void try_go_to_closest_enemy();
 };
 
 // -----------------------------------------------------------------------------
@@ -197,30 +197,30 @@ private:
 class Viewing : public MarkerState
 {
 public:
-        Viewing(const P& origin) :
-                MarkerState(origin) {}
+    Viewing(const P& origin) :
+        MarkerState(origin) {}
 
 protected:
-        bool allow_swipe_cancel() const override
-        {
-                // Only used from the trait pick info menu - the player
-                // must not move mid character creation
-                return false;
-        }
+    bool allow_swipe_cancel() const override
+    {
+        // Only used from the trait pick info menu - the player
+        // must not move mid character creation
+        return false;
+    }
 
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
-        bool use_player_tgt() const override
-        {
-                return true;
-        }
+    bool use_player_tgt() const override
+    {
+        return true;
+    }
 
-        bool show_blocked() const override
-        {
-                return false;
-        }
+    bool show_blocked() const override
+    {
+        return false;
+    }
 };
 
 // -----------------------------------------------------------------------------
@@ -229,34 +229,34 @@ protected:
 class Aiming : public MarkerState
 {
 public:
-        Aiming(const P& origin, item::Wpn& wpn) :
-                MarkerState(origin),
-                m_wpn(wpn) {}
+    Aiming(const P& origin, item::Wpn& wpn) :
+        MarkerState(origin),
+        m_wpn(wpn) {}
 
 protected:
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
-        bool use_player_tgt() const override
-        {
-                return true;
-        }
+    bool use_player_tgt() const override
+    {
+        return true;
+    }
 
-        bool show_blocked() const override
-        {
-                return true;
-        }
+    bool show_blocked() const override
+    {
+        return true;
+    }
 
-        // Red: the line of fire never reads as the green look pin or the
-        // orange throw
-        const Color& marker_color_normal() const override;
+    // Red: the line of fire never reads as the green look pin or the
+    // orange throw
+    const Color& marker_color_normal() const override;
 
-        Range effective_king_dist_range() const override;
+    Range effective_king_dist_range() const override;
 
-        int max_king_dist() const override;
+    int max_king_dist() const override;
 
-        item::Wpn& m_wpn;
+    item::Wpn& m_wpn;
 };
 
 // -----------------------------------------------------------------------------
@@ -265,33 +265,33 @@ protected:
 class AimingMeleeWpn : public MarkerState
 {
 public:
-        AimingMeleeWpn(const P& origin, item::Wpn& wpn) :
-                MarkerState(origin),
-                m_wpn(wpn) {}
+    AimingMeleeWpn(const P& origin, item::Wpn& wpn) :
+        MarkerState(origin),
+        m_wpn(wpn) {}
 
 protected:
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
-        bool use_player_tgt() const override
-        {
-                return true;
-        }
+    bool use_player_tgt() const override
+    {
+        return true;
+    }
 
-        bool is_pos_blocked(const P& pos) const override;
+    bool is_pos_blocked(const P& pos) const override;
 
-        bool show_blocked() const override
-        {
-                return true;
-        }
+    bool show_blocked() const override
+    {
+        return true;
+    }
 
-        // Red, like any other attack (see Aiming)
-        const Color& marker_color_normal() const override;
+    // Red, like any other attack (see Aiming)
+    const Color& marker_color_normal() const override;
 
-        int max_king_dist() const override;
+    int max_king_dist() const override;
 
-        item::Wpn& m_wpn;
+    item::Wpn& m_wpn;
 };
 
 // -----------------------------------------------------------------------------
@@ -300,38 +300,38 @@ protected:
 class Throwing : public MarkerState
 {
 public:
-        Throwing(const P& origin, item::Item& inv_item) :
-                MarkerState(origin),
-                m_inv_item(&inv_item) {}
+    Throwing(const P& origin, item::Item& inv_item) :
+        MarkerState(origin),
+        m_inv_item(&inv_item) {}
 
 protected:
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
-        bool use_player_tgt() const override
-        {
-                // A throw does NOT auto-target: opened while looking around
-                // it takes over the cell being looked at, and otherwise it
-                // starts on the player, to be dragged onto a target (the
-                // [ throw ] button appears once it is off the player).
-                return false;
-        }
+    bool use_player_tgt() const override
+    {
+        // A throw does NOT auto-target: opened while looking around
+        // it takes over the cell being looked at, and otherwise it
+        // starts on the player, to be dragged onto a target (the
+        // [ throw ] button appears once it is off the player).
+        return false;
+    }
 
-        bool show_blocked() const override
-        {
-                return true;
-        }
+    bool show_blocked() const override
+    {
+        return true;
+    }
 
-        // Orange: a throw being aimed must never read as the green look pin
-        // or the red attack (see also ThrowingExplosive)
-        const Color& marker_color_normal() const override;
+    // Orange: a throw being aimed must never read as the green look pin
+    // or the red attack (see also ThrowingExplosive)
+    const Color& marker_color_normal() const override;
 
-        Range effective_king_dist_range() const override;
+    Range effective_king_dist_range() const override;
 
-        int max_king_dist() const override;
+    int max_king_dist() const override;
 
-        item::Item* m_inv_item;
+    item::Item* m_inv_item;
 };
 
 // -----------------------------------------------------------------------------
@@ -340,33 +340,33 @@ protected:
 class ThrowingExplosive : public MarkerState
 {
 public:
-        ThrowingExplosive(const P& origin, item::Explosive& explosive) :
-                MarkerState(origin),
-                m_explosive(explosive) {}
+    ThrowingExplosive(const P& origin, item::Explosive& explosive) :
+        MarkerState(origin),
+        m_explosive(explosive) {}
 
 protected:
-        void on_draw() override;
+    void on_draw() override;
 
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
-        bool use_player_tgt() const override
-        {
-                return false;
-        }
+    bool use_player_tgt() const override
+    {
+        return false;
+    }
 
-        bool show_blocked() const override
-        {
-                return true;
-        }
+    bool show_blocked() const override
+    {
+        return true;
+    }
 
-        // As for any other throw (see Throwing)
-        const Color& marker_color_normal() const override;
+    // As for any other throw (see Throwing)
+    const Color& marker_color_normal() const override;
 
-        int max_king_dist() const override;
+    int max_king_dist() const override;
 
-        item::Explosive& m_explosive;
+    item::Explosive& m_explosive;
 };
 
 // -----------------------------------------------------------------------------
@@ -375,27 +375,27 @@ protected:
 class CtrlTele : public MarkerState
 {
 public:
-        CtrlTele(const P& origin, Array2<bool> blocked, int max_dist = -1);
+    CtrlTele(const P& origin, Array2<bool> blocked, int max_dist = -1);
 
 protected:
-        bool allow_swipe_cancel() const override
-        {
-                // The teleport is not optional
-                return false;
-        }
+    bool allow_swipe_cancel() const override
+    {
+        // The teleport is not optional
+        return false;
+    }
 
-        void on_start_hook() override;
+    void on_start_hook() override;
 
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
 private:
-        int chance_of_success_pct() const;
+    int chance_of_success_pct() const;
 
-        P m_origin;
-        int m_max_dist;
-        Array2<bool> m_blocked;
+    P m_origin;
+    int m_max_dist;
+    Array2<bool> m_blocked;
 };
 
 // -----------------------------------------------------------------------------
@@ -404,116 +404,116 @@ private:
 class CtrlObjAction
 {
 public:
-        virtual ~CtrlObjAction() = default;
+    virtual ~CtrlObjAction() = default;
 
-        virtual bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const = 0;
+    virtual bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const = 0;
 
-        virtual DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const = 0;
+    virtual DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const = 0;
 
-        virtual std::string menu_label(
-                const terrain::Terrain& terrain) const = 0;
+    virtual std::string menu_label(
+        const terrain::Terrain& terrain) const = 0;
 
-        virtual char menu_key() const = 0;
+    virtual char menu_key() const = 0;
 };
 
 class CtrlObjOpen : public CtrlObjAction
 {
 public:
-        bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        std::string menu_label(const terrain::Terrain& terrain) const override;
+    std::string menu_label(const terrain::Terrain& terrain) const override;
 
-        char menu_key() const override;
+    char menu_key() const override;
 };
 
 class CtrlObjCloseDoor : public CtrlObjAction
 {
 public:
-        bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        std::string menu_label(const terrain::Terrain& terrain) const override;
+    std::string menu_label(const terrain::Terrain& terrain) const override;
 
-        char menu_key() const override;
+    char menu_key() const override;
 };
 
 class CtrlObjJamDoor : public CtrlObjAction
 {
 public:
-        bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        std::string menu_label(const terrain::Terrain& terrain) const override;
+    std::string menu_label(const terrain::Terrain& terrain) const override;
 
-        char menu_key() const override;
+    char menu_key() const override;
 };
 
 class CtrlObjDeactivateCrystal : public CtrlObjAction
 {
 public:
-        bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        std::string menu_label(const terrain::Terrain& terrain) const override;
+    std::string menu_label(const terrain::Terrain& terrain) const override;
 
-        char menu_key() const override;
+    char menu_key() const override;
 };
 
 class CtrlObjStrike : public CtrlObjAction
 {
 public:
-        bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        std::string menu_label(const terrain::Terrain& terrain) const override;
+    std::string menu_label(const terrain::Terrain& terrain) const override;
 
-        char menu_key() const override;
+    char menu_key() const override;
 };
 
 class CtrlObjDestrWall : public CtrlObjAction
 {
 public:
-        bool can_control(
-                const terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    bool can_control(
+        const terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        DidAction run(
-                terrain::Terrain& terrain,
-                SpellSkill skill) const override;
+    DidAction run(
+        terrain::Terrain& terrain,
+        SpellSkill skill) const override;
 
-        std::string menu_label(const terrain::Terrain& terrain) const override;
+    std::string menu_label(const terrain::Terrain& terrain) const override;
 
-        char menu_key() const override;
+    char menu_key() const override;
 };
 
 using CtrlObjActionPtr = std::shared_ptr<CtrlObjAction>;
@@ -521,30 +521,30 @@ using CtrlObjActionPtr = std::shared_ptr<CtrlObjAction>;
 class CtrlObj : public MarkerState
 {
 public:
-        CtrlObj(const P& origin, int max_dist, SpellSkill skill);
+    CtrlObj(const P& origin, int max_dist, SpellSkill skill);
 
 protected:
-        void on_start_hook() override;
+    void on_start_hook() override;
 
-        void on_moved() override;
+    void on_moved() override;
 
-        void handle_input(const io::InputData& input) override;
+    void handle_input(const io::InputData& input) override;
 
 private:
-        int current_dist() const;
+    int current_dist() const;
 
-        bool is_allowed_at_dist() const;
+    bool is_allowed_at_dist() const;
 
-        void set_terrain();
-        void set_possible_actions();
+    void set_terrain();
+    void set_possible_actions();
 
-        CtrlObjActionPtr query_control() const;
+    CtrlObjActionPtr query_control() const;
 
-        P m_origin;
-        int m_max_dist;
-        SpellSkill m_skill;
-        std::vector<CtrlObjActionPtr> m_possible_actions {};
-        terrain::Terrain* m_terrain {nullptr};
+    P m_origin;
+    int m_max_dist;
+    SpellSkill m_skill;
+    std::vector<CtrlObjActionPtr> m_possible_actions {};
+    terrain::Terrain* m_terrain {nullptr};
 };
 
 #endif  // MARKER_HPP

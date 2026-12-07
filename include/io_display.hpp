@@ -41,37 +41,37 @@ namespace io
 // log costs a screen sized write every frame.
 enum class Display
 {
-        map,
-        log,
+    map,
+    log,
 
-        // The side stats panel's full content, under the panel's frame
-        // (`side`). Composited as a scrolled window the panel's size,
-        // moved by the side display's offset.
-        side_content,
+    // The side stats panel's full content, under the panel's frame
+    // (`side`). Composited as a scrolled window the panel's size,
+    // moved by the side display's offset.
+    side_content,
 
-        side,
-        screen,
+    side,
+    screen,
 
-        // The optional movement pad (see dpad), under the action bar it
-        // borrows its chrome from - the pad can be dragged anywhere on
-        // screen, the bar included, and must never cover it.
-        //
-        // Its texture is sized to the LARGEST the pad can be scaled to
-        // rather than to the screen, and the display's screen origin
-        // travels with the pad instead (see set_display_px_origin) - a
-        // screen sized texture would cost a screen sized clear and resolve
-        // every frame to carry a pad.
-        dpad,
+    // The optional movement pad (see dpad), under the action bar it
+    // borrows its chrome from - the pad can be dragged anywhere on
+    // screen, the bar included, and must never cover it.
+    //
+    // Its texture is sized to the LARGEST the pad can be scaled to
+    // rather than to the screen, and the display's screen origin
+    // travels with the pad instead (see set_display_px_origin) - a
+    // screen sized texture would cost a screen sized clear and resolve
+    // every frame to carry a pad.
+    dpad,
 
-        bar,
+    bar,
 
-        // Over absolutely everything, the action bar included - for
-        // fullscreen effects that must cover the interface too (the fade to
-        // black, see fade.cpp). Screen sized, and skipped entirely by the
-        // composite whenever nothing was drawn to it, which is almost always.
-        overlay,
+    // Over absolutely everything, the action bar included - for
+    // fullscreen effects that must cover the interface too (the fade to
+    // black, see fade.cpp). Screen sized, and skipped entirely by the
+    // composite whenever nothing was drawn to it, which is almost always.
+    overlay,
 
-        END
+    END
 };
 
 Display display_for_panel(Panel panel);

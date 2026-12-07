@@ -20,19 +20,19 @@
 // -----------------------------------------------------------------------------
 static const std::vector<ColoredString>& credits_lines()
 {
-        static const std::vector<ColoredString> lines = {
-                {"Infra Arcana", colors::title()},
-                // NOTE: The bitmap fonts are ASCII only (no "o umlaut")
-                {"created by Martin Tornqvist", colors::text()},
-                {"gitlab.com/martin-tornqvist/ia", colors::gray()},
-                {"", colors::black()},
-                {"Android port", colors::title()},
-                {"by Werewolf Camp", colors::text()},
-                {"werewolf.camp", colors::gray()},
-                {"github.com/tyrannotorus/cpp-infra-arcana-android", colors::gray()},
-        };
+    static const std::vector<ColoredString> lines = {
+        {"Infra Arcana", colors::title()},
+        // NOTE: The bitmap fonts are ASCII only (no "o umlaut")
+        {"created by Martin Tornqvist", colors::text()},
+        {"gitlab.com/martin-tornqvist/ia", colors::gray()},
+        {"", colors::black()},
+        {"Android port", colors::title()},
+        {"by Werewolf Camp", colors::text()},
+        {"werewolf.camp", colors::gray()},
+        {"github.com/tyrannotorus/cpp-infra-arcana-android", colors::gray()},
+    };
 
-        return lines;
+    return lines;
 }
 
 // -----------------------------------------------------------------------------
@@ -40,51 +40,51 @@ static const std::vector<ColoredString>& credits_lines()
 // -----------------------------------------------------------------------------
 std::string CreditsState::title() const
 {
-        return "Credits";
+    return "Credits";
 }
 
 InfoScreenType CreditsState::type() const
 {
-        return InfoScreenType::single_screen;
+    return InfoScreenType::single_screen;
 }
 
 int CreditsState::get_lines_total() const
 {
-        return (int)credits_lines().size();
+    return (int)credits_lines().size();
 }
 
 void CreditsState::draw()
 {
-        draw_interface();
+    draw_interface();
 
-        const auto& lines = credits_lines();
+    const auto& lines = credits_lines();
 
-        const int screen_center_x = panels::center_x(Panel::screen);
+    const int screen_center_x = panels::center_x(Panel::screen);
 
-        int y = panels::center_y(Panel::screen) - ((int)lines.size() / 2);
+    int y = panels::center_y(Panel::screen) - ((int)lines.size() / 2);
 
-        for (const auto& line : lines) {
-                if (!line.str.empty()) {
-                        io::draw_text_center(
-                                line.str,
-                                Panel::screen,
-                                {screen_center_x, y},
-                                line.color);
-                }
-
-                ++y;
+    for (const auto& line : lines) {
+        if (!line.str.empty()) {
+            io::draw_text_center(
+                line.str,
+                Panel::screen,
+                {screen_center_x, y},
+                line.color);
         }
 
-        // Copyright and license footer, embedded in the bottom border
-        // (moved here from the title screen)
-        io::draw_text_center(
-                std::string(
-                        " " +
-                        version_info::g_copyright_str +
-                        ", " +
-                        version_info::g_license_str +
-                        " "),
-                Panel::screen,
-                {screen_center_x, panels::screen_box_area().p1.y},
-                colors::gray());
+        ++y;
+    }
+
+    // Copyright and license footer, embedded in the bottom border
+    // (moved here from the title screen)
+    io::draw_text_center(
+        std::string(
+            " " +
+            version_info::g_copyright_str +
+            ", " +
+            version_info::g_license_str +
+            " "),
+        Panel::screen,
+        {screen_center_x, panels::screen_box_area().p1.y},
+        colors::gray());
 }

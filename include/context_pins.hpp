@@ -44,9 +44,9 @@ namespace context_pins
 {
 // Adds a pin for the context of the current messages
 void add(
-        const std::string& label,
-        int key,
-        const Color& color = colors::menu_highlight());
+    const std::string& label,
+    int key,
+    const Color& color = colors::menu_highlight());
 
 // Drops the pushed pins (the standing ones are derived every frame)
 void clear();

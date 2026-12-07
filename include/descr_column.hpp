@@ -30,52 +30,52 @@ struct P;
 class DescrColumn
 {
 public:
-        DescrColumn(const Panel panel) :
-                m_panel(panel) {}
+    DescrColumn(const Panel panel) :
+        m_panel(panel) {}
 
-        // Text wrap width, leaving room for the scrollbar and its grab
-        // zone
-        int text_w() const;
+    // Text wrap width, leaving room for the scrollbar and its grab
+    // zone
+    int text_w() const;
 
-        // Word wraps paragraphs to the text width, with an empty line
-        // between them - draw() does not wrap, each line is one clipped row.
-        std::vector<std::string> wrap_paragraphs(
-                const std::vector<std::string>& paragraphs) const;
+    // Word wraps paragraphs to the text width, with an empty line
+    // between them - draw() does not wrap, each line is one clipped row.
+    std::vector<std::string> wrap_paragraphs(
+        const std::vector<std::string>& paragraphs) const;
 
-        // Back to the top - call when another entry becomes marked
-        void reset_scroll();
+    // Back to the top - call when another entry becomes marked
+    void reset_scroll();
 
-        // Rows at the bottom of the column kept for something else (the
-        // inventory's item action pins). The text is not made shorter: it
-        // scrolls PAST them, and the fade covering them is deepened, so
-        // that whatever sits there always does so on faded out text.
-        void set_reserved_bottom_rows(int nr_rows);
+    // Rows at the bottom of the column kept for something else (the
+    // inventory's item action pins). The text is not made shorter: it
+    // scrolls PAST them, and the fade covering them is deepened, so
+    // that whatever sits there always does so on faded out text.
+    void set_reserved_bottom_rows(int nr_rows);
 
-        // Each line is a sequence of colored segments (an empty line is an
-        // empty vector)
-        void draw(const std::vector<std::vector<ColoredString>>& lines);
+    // Each line is a sequence of colored segments (an empty line is an
+    // empty vector)
+    void draw(const std::vector<std::vector<ColoredString>>& lines);
 
-        // Plain text in one color
-        void draw(const std::vector<std::string>& lines, const Color& color);
+    // Plain text in one color
+    void draw(const std::vector<std::string>& lines, const Color& color);
 
-        // Touch dragging - ONLY the scrollbar is a drag zone
-        bool try_begin_drag(const P& logical_px);
+    // Touch dragging - ONLY the scrollbar is a drag zone
+    bool try_begin_drag(const P& logical_px);
 
-        void on_drag_move(const P& logical_px);
+    void on_drag_move(const P& logical_px);
 
-        void on_drag_end();
+    void on_drag_end();
 
 private:
-        void set_scroll_from_drag_y(int drag_px_y);
+    void set_scroll_from_drag_y(int drag_px_y);
 
-        const Panel m_panel;
+    const Panel m_panel;
 
-        int m_scroll_px {0};
-        int m_max_scroll_px {0};
-        int m_reserved_bottom_rows {0};
-        bool m_drag_active {false};
+    int m_scroll_px {0};
+    int m_max_scroll_px {0};
+    int m_reserved_bottom_rows {0};
+    bool m_drag_active {false};
 
-        scrollbar::Drag m_drag {};
+    scrollbar::Drag m_drag {};
 };
 
 #endif  // DESCR_COLUMN_HPP
