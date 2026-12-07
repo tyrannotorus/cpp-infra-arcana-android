@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -275,9 +275,9 @@ ConsumeItem Potion::activate(actor::Actor* const actor)
             msg_log::add("I drink an unknown " + potion_name + "...");
         }
 
-        map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+        actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             return ConsumeItem::yes;
         }
     }
@@ -294,7 +294,7 @@ ConsumeItem Potion::activate(actor::Actor* const actor)
         }
     }
 
-    if (actor::is_alive(*map::g_player)) {
+    if (map::g_player->is_alive()) {
         game_time::tick();
     }
 
@@ -381,30 +381,26 @@ void Potion::on_collide(const P& pos, actor::Actor* const actor)
     const auto* const terrain = map::g_terrain.at(pos);
 
     if (actor) {
-        ASSERT(actor::is_alive(*actor));
+        ASSERT(actor->is_alive());
 
-        if (actor::is_player_aware_of_me(*actor)) {
+        if (actor->is_player_aware_of_me()) {
             const std::string actor_name =
                 actor::can_player_see_actor(*actor)
-                ? actor::name_the(*actor)
+                ? actor->name_the()
                 : "it";
 
             msg_log::add("The potion shatters on " + actor_name + ".");
 
-            actor->make_player_aware_of_me();
+            actor::make_player_aware_of_mon(*actor);
         }
 
         collide_hook(pos, actor);
     }
     else if (is_seen) {
-        const std::vector<terrain::Id> deep_terrains = {
-            terrain::Id::chasm};
+        const std::vector<terrain::Id> deep_terrains = {terrain::Id::chasm};
 
         if (!map_parsers::IsAnyOfTerrains(deep_terrains).run(pos)) {
-            msg_log::add(
-                "The potion shatters on " +
-                terrain->name(Article::the) +
-                ".");
+            msg_log::add("The potion shatters on " + terrain->name(Article::the) + ".");
         }
     }
 }
@@ -500,7 +496,7 @@ PotionAlignment Spirit::alignment() const
 void Spirit::quaff_impl(actor::Actor& actor)
 {
     // SP is always restored at least up to maximum, but can go beyond
-    const int sp_max = actor::max_sp(actor);
+    const int sp_max = actor.max_sp();
 
     const int sp_restored = std::max(10, sp_max - actor.m_sp);
 
@@ -549,6 +545,10 @@ void Blindness::collide_hook(const P& pos, actor::Actor* const actor)
     (void)pos;
 
     if (actor) {
+        if (actor::can_player_see_actor(*actor)) {
+            msg_log::add("A cloud of blinding fumes is released.");
+        }
+
         quaff_impl(*actor);
     }
 }
@@ -578,39 +578,6 @@ void Paral::quaff_impl(actor::Actor& actor)
 }
 
 void Paral::collide_hook(const P& pos, actor::Actor* const actor)
-{
-    (void)pos;
-
-    if (actor) {
-        quaff_impl(*actor);
-    }
-}
-
-std::string Disease::real_name() const
-{
-    return "Disease";
-}
-
-std::string Disease::descr_identified() const
-{
-    return "Causes disease.";
-}
-
-PotionAlignment Disease::alignment() const
-{
-    return PotionAlignment::bad;
-}
-
-void Disease::quaff_impl(actor::Actor& actor)
-{
-    actor.m_properties.apply(prop::make(prop::Id::diseased));
-
-    if (actor::can_player_see_actor(actor)) {
-        identify(Verbose::yes);
-    }
-}
-
-void Disease::collide_hook(const P& pos, actor::Actor* const actor)
 {
     (void)pos;
 
@@ -687,7 +654,7 @@ void Fortitude::quaff_impl(actor::Actor& actor)
             insanity::end_sympt(id);
         }
 
-        map::g_player->restore_shock(999, false);
+        actor::restore_player_shock(999, false);
 
         msg_log::add("I feel more at ease.");
     }
@@ -758,19 +725,13 @@ void Insight::quaff_impl(actor::Actor& actor)
 {
     (void)actor;
 
+    msg_log::add(common_text::g_player_magic_identify);
+
     identify(Verbose::yes);
 
-    // Run identify selection menu
-
-    // NOTE: We push this state BEFORE giving any XP (directly or via
-    // identifying stuff), because if the player gains a new level in the
-    // process, the trait selection should occur first
     states::push(std::make_unique<SelectIdentify>());
 
-    // Insight gives some extra XP, to avoid making the potion worthless if
-    // the player identifies all items)
-    msg_log::add("I feel insightful.");
-
+    // Also give some XP, to avoid making the potion worthless if the player identifies all items.
     game::incr_player_xp(g_xp_on_drink_insight_potion);
 
     msg_log::more_prompt();
@@ -813,29 +774,24 @@ void Curing::quaff_impl(actor::Actor& actor)
     bool is_noticable = false;
 
     for (prop::Id prop_id : props_can_heal) {
-        if (actor.m_properties.end_prop(prop_id)) {
-            is_noticable = true;
-        }
+        const bool did_end = actor.m_properties.end_prop(prop_id);
+
+        is_noticable = is_noticable || did_end;
     }
 
-    const bool did_restore_hp =
-        actor::restore_hp(
-            actor,
-            3,
-            actor::AllowRestoreAboveMax::no);
+    const bool did_restore_hp = actor::restore_hp(actor, 3, actor::AllowRestoreAboveMax::no);
 
     if (did_restore_hp) {
         is_noticable = true;
     }
 
     if (!is_noticable && actor::is_player(&actor)) {
-        msg_log::add("I feel fine.");
+        msg_log::add(common_text::g_player_magic_heal_no_effect);
 
         is_noticable = true;
     }
 
-    if (is_noticable &&
-        actor::can_player_see_actor(actor)) {
+    if (is_noticable && actor::can_player_see_actor(actor)) {
         identify(Verbose::yes);
     }
 }

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -40,6 +40,7 @@
 #include "map.hpp"
 #include "misc.hpp"
 #include "msg_log.hpp"
+#include "player_bon.hpp"
 #include "pos.hpp"
 #include "property_data.hpp"
 #include "property_handler.hpp"
@@ -98,7 +99,7 @@ struct Projectile
         if (p.actor_hit) {
             os
                 << " - ACTOR HIT: "
-                << actor::name_a(*p.actor_hit);
+                << p.actor_hit->name_a();
         }
 
         if (p.terrain_hit) {
@@ -203,8 +204,7 @@ static void print_mon_fire_ranged_msg(const RangedAttData& att_data)
 
     const std::string attacker_name_the =
         text_format::first_to_upper(
-            actor::name_the(
-                *att_data.attacker));
+            att_data.attacker->name_the());
 
     const std::string attack_verb =
         att_data.att_item->data().ranged.attack_msgs.other;
@@ -271,7 +271,7 @@ static void print_projectile_hit_mon_msg(const Projectile& projectile)
     const actor::Actor& defender = *projectile.att_data->defender;
 
     if (can_player_see_actor(defender)) {
-        other_name = text_format::first_to_upper(actor::name_the(defender));
+        other_name = text_format::first_to_upper(defender.name_the());
     }
 
     const std::string dmg_punct =
@@ -415,9 +415,7 @@ static terrain::Terrain* get_ground_blocking_projectile(
     }
 }
 
-static void apply_ranged_attack_props(
-    const Projectile& projectile,
-    item::Wpn& wpn)
+static void apply_ranged_attack_props(const Projectile& projectile, item::Wpn& wpn)
 {
     ItemAttackProp att_prop = wpn.prop_applied_on_ranged(projectile.att_data->attacker);
 
@@ -425,7 +423,8 @@ static void apply_ranged_attack_props(
         attack::try_apply_attack_property_on_actor(
             att_prop,
             *projectile.actor_hit,
-            wpn.data().ranged.dmg_type);
+            wpn.data().ranged.dmg_type,
+            projectile.att_data->attacker);
     }
 }
 
@@ -442,18 +441,35 @@ static void hit_actor_with_projectile(
     const RangedAttData& att_data = *projectile.att_data;
 
     if (actor::is_player(att_data.attacker)) {
-        att_data.defender->make_player_aware_of_me();
+        actor::make_player_aware_of_mon(*att_data.defender);
     }
 
     const bool is_resisting_special = wpn.is_resisting_weapon_special(*att_data.defender);
 
+    const DmgType dmg_type = wpn.data().ranged.dmg_type;
+
     if (!is_resisting_special && (att_data.dmg > 0)) {
-        actor::hit(
-            *att_data.defender,
-            att_data.dmg,
-            wpn.data().ranged.dmg_type,
-            att_data.attacker,
-            AllowWound::yes);
+        const bool do_eldritch_undoing_dmg =
+            is_physical_dmg_type(dmg_type) &&
+            attack::allow_apply_eldritch_undoing_bon(*att_data.defender, att_data.attacker) &&
+            rnd::percent(attack::g_pct_chance_eldritch_undoing_double_dmg);
+
+        if (do_eldritch_undoing_dmg) {
+            attack::dmg_unnatural_creature(
+                *att_data.defender,
+                att_data.attacker,
+                att_data.dmg * 2);
+        }
+        else {
+            actor::hit(
+                *att_data.defender,
+                att_data.dmg,
+                dmg_type,
+                att_data.attacker,
+                AllowWound::yes);
+        }
+
+        // TODO: No blood here? See code around the actor::hit() call in attack_melee.cpp.
     }
 
     // NOTE: This is run regardless of whether the defender died or not.
@@ -461,7 +477,7 @@ static void hit_actor_with_projectile(
 
     wpn.on_projectile_blocked(projectile.pos);
 
-    if (actor::is_alive(*att_data.defender)) {
+    if (att_data.defender->is_alive()) {
         if (!is_resisting_special) {
             apply_ranged_attack_props(projectile, wpn);
 
@@ -567,9 +583,9 @@ static void init_projectiles_gfx(ProjectileFireData& fire_data)
 
 static void init_projectiles_animation_delay(ProjectileFireData& fire_data)
 {
-    const auto denom = (int)fire_data.projectiles.size();
+    const int denom = (fire_data.projectiles.size() > 1) ? 2 : 1;
 
-    fire_data.animation_delay = (config::delay_projectile_draw() / denom);
+    fire_data.animation_delay = (config::base_delay() / denom);
 }
 
 static ProjectileFireData init_projectiles_fire_data(
@@ -1061,7 +1077,7 @@ DidAction ranged(
 
         // Player could have for example fired an explosive weapon into
         // a wall and killed themselves - if so, abort early.
-        if (!actor::is_alive(*map::g_player)) {
+        if (!map::g_player->is_alive()) {
             return DidAction::yes;
         }
     }
@@ -1069,26 +1085,29 @@ DidAction ranged(
     states::draw();
 
     if ((did_attack == DidAction::yes) && attacker) {
-        // Attacking ends cloaking and sanctuary.
+        // HACK: Attacking ends cloaking and sanctuary.
         attacker->m_properties.end_prop(prop::Id::cloaked);
         attacker->m_properties.end_prop(prop::Id::sanctuary);
 
+        // HACK: All ranged attacks stops the monster from gripping the player.
+        prop::stop_gripping_player(*attacker);
+
         if (actor::is_player(attacker) ||
             attacker->is_actor_my_leader(map::g_player)) {
-            // Attacker is player, or a monster allied to the
-            // player, alert all encountered monsters.
+            // Attacker is player, or a monster allied to the player - alert all encountered
+            // monsters.
             for (actor::Actor* const actor : projectile_data.actors_seen) {
                 if (actor::is_player(actor)) {
                     continue;
                 }
 
-                actor->become_aware_player(actor::AwareSource::attacked);
+                actor::become_aware_player(*actor, actor::AwareSource::attacked);
             }
         }
 
         if (!actor::is_player(attacker)) {
             // A monster attacked, bump its awareness.
-            attacker->become_aware_player(actor::AwareSource::other);
+            actor::become_aware_player(*attacker, actor::AwareSource::other);
         }
 
         game_time::tick();

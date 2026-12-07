@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -10,6 +10,7 @@
 #include <iterator>
 
 #include "actor.hpp"
+#include "actor_sneak.hpp"
 #include "fov.hpp"
 #include "game_time.hpp"
 #include "global.hpp"
@@ -33,7 +34,7 @@ static bool is_seeable_for_mon(
     const actor::Actor& other,
     const Array2<bool>& hard_blocked_los)
 {
-    if ((&mon == &other) || (!actor::is_alive(other))) {
+    if ((&mon == &other) || (!other.is_alive())) {
         return true;
     }
 
@@ -88,7 +89,7 @@ static std::vector<actor::Actor*> seen_actors_player()
             continue;
         }
 
-        if (!actor::is_alive(*actor)) {
+        if (!actor->is_alive()) {
             continue;
         }
 
@@ -141,7 +142,7 @@ static std::vector<actor::Actor*> seen_actors_mon(const actor::Actor& mon)
             continue;
         }
 
-        if (!actor::is_alive(*other_actor)) {
+        if (!other_actor->is_alive()) {
             continue;
         }
 
@@ -203,7 +204,7 @@ bool can_player_see_actor(const Actor& other)
         return true;
     }
 
-    if (!actor::is_alive(other) && map::g_seen.at(other.m_pos)) {
+    if (!other.is_alive() && map::g_seen.at(other.m_pos)) {
         // Dead actor in seen cell
         return true;
     }
@@ -241,7 +242,7 @@ bool can_player_see_actor(const Actor& other)
         return false;
     }
 
-    if (other.is_sneaking() && !can_see_invis) {
+    if (actor::is_sneaking(other) && !can_see_invis) {
         return false;
     }
 
@@ -275,7 +276,7 @@ bool can_mon_see_actor(
             // Player-allied monster looking at a hostile monster -
             // they are considered aware of monsters that the player
             // is aware of.
-            return is_player_aware_of_me(other);
+            return other.is_player_aware_of_me();
         }
     }
     else {
@@ -286,7 +287,7 @@ bool can_mon_see_actor(
             // player-allied monster - they are considered aware of
             // the player or player-allied monster if they are aware
             // of the player.
-            return is_aware_of_player(mon);
+            return mon.is_aware_of_player();
         }
         else {
             // Hostile monster looking at a hostile monster - they
@@ -332,7 +333,7 @@ std::vector<Actor*> seeable_foes_for_mon(const Actor& mon)
             continue;
         }
 
-        if (!actor::is_alive(*other_actor)) {
+        if (!other_actor->is_alive()) {
             continue;
         }
 

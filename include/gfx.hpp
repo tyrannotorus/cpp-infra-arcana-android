@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -51,11 +51,11 @@ enum class TileId
     club,
     cocoon_closed,
     cocoon_open,
+    colossal_spawn,
     corpse,
     corpse2,
     corpse_mound,
     crawling_hand,
-    intestinal_mass,
     croc_head_mummy,
     crowbar,
     crystal,
@@ -99,7 +99,6 @@ enum class TileId
     ghost,
     ghoul,
     giant_spider,
-    glasuu,
     goat,
     gong,
     gore1,
@@ -119,6 +118,7 @@ enum class TileId
     horn,
     hound,
     hunting_horror,
+    intestinal_mass,
     iron_spike,
     khaga,
     lantern,
@@ -130,7 +130,6 @@ enum class TileId
     locust,
     machete,
     mantis,
-    mass_of_worms,
     medical_bag,
     mi_go,
     mi_go_armor,
@@ -221,7 +220,6 @@ enum class TileId
     smoke,
     snake,
     spear,
-    spider,
     spiked_mace,
     square_checkered,
     square_checkered_sparse,
@@ -261,7 +259,8 @@ enum class TileId
     wolf,
     worm,
     wraith,
-    zombie_armed,
+    wretched_strider,
+    writhing_mass,
     zombie_bloated,
     zombie_dust,
     zombie_unarmed,
@@ -270,7 +269,7 @@ enum class TileId
     END
 };
 
-P character_pos(char character);
+int character_x_pos(char character);
 
 TileId str_to_tile_id(const std::string& str);
 

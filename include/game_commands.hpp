@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -87,6 +87,7 @@ enum class GameCmd
     debug_shift_f5,
     debug_shift_f6,
     debug_shift_f7,
+    debug_shift_f8,
 #endif  // NDEBUG
 };
 

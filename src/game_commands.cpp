@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -236,7 +236,7 @@ static void handle_fire_command()
         weapon = static_cast<item::Wpn*>(wielded_item);
     }
     else {
-        weapon = &map::g_player->unarmed_wpn();
+        weapon = &actor::player_unarmed_wpn();
     }
 
     if (!weapon) {
@@ -462,7 +462,7 @@ static void handle_auto_move_command(const Dir dir)
         return;
     }
 
-    map::g_player->set_auto_move(dir);
+    actor::set_player_auto_move(dir);
 }
 
 // Runs while the run / walk toggle is on, steps otherwise
@@ -727,7 +727,12 @@ static GameCmd to_cmd_default(const io::InputData& input)
         }
 
     case SDLK_F8:
-        return GameCmd::debug_f8;
+        if (input.is_shift_held) {
+            return GameCmd::debug_shift_f8;
+        }
+        else {
+            return GameCmd::debug_f8;
+        }
 
     case SDLK_F9:
         return GameCmd::debug_f9;
@@ -837,7 +842,7 @@ void handle(const GameCmd cmd)
             is_allowed = false;
             prevent_msg = common_text::g_mon_prevent_cmd;
         }
-        else if (map::g_player->shock_tot() >= 100) {
+        else if (actor::player_shock_tot() >= 100) {
             is_allowed = false;
             prevent_msg = common_text::g_shock_prevent_cmd;
         }
@@ -1081,13 +1086,13 @@ void handle(const GameCmd cmd)
         query_config.allowed_range = {0, (int)prop::Id::END};
         query_config.cancel_returns_default = false;
 
-        const int id_to_apply = query::number(query_config, query_str);
+        const int id = query::number(query_config, query_str);
 
-        if (id_to_apply == -1) {
+        if (id == -1) {
             return;
         }
 
-        prop::Prop* const prop = prop::make((prop::Id)id_to_apply);
+        prop::Prop* const prop = prop::make((prop::Id)id);
 
         prop->set_duration(std::max(10, prop->nr_turns_left()));
 
@@ -1229,12 +1234,12 @@ void handle(const GameCmd cmd)
     } break;
 
     case GameCmd::debug_f5: {
-        map::g_player->incr_shock(50.0, ShockSrc::misc);
+        actor::incr_player_shock(50.0, ShockSrc::misc);
     } break;
 
     case GameCmd::debug_shift_f5: {
         for (actor::Actor* const actor : game_time::g_actors) {
-            if (!actor::is_player(actor) && actor::is_alive(*actor)) {
+            if (!actor::is_player(actor) && actor->is_alive()) {
                 knockback::run(
                     *actor,
                     actor->m_pos.with_x_offset(-1),
@@ -1297,7 +1302,7 @@ void handle(const GameCmd cmd)
                         "MON_GREEN_SPIDER",
                         mon_pos);
 
-                actor->become_aware_player(actor::AwareSource::other);
+                actor::become_aware_player(*actor, actor::AwareSource::other);
 
                 actor::restore_hp(
                     *actor,
@@ -1410,6 +1415,45 @@ void handle(const GameCmd cmd)
         }
     } break;
 
+    case GameCmd::debug_shift_f8: {
+        // TODO: It would be more convenient to query for a string instead, so that the
+        // spell ID string could be entered directly, instead of an index number (perhaps
+        // with partial matches allowed).
+
+        std::string msg = "Listing all spells (IDX    NAME):";
+
+        for (size_t i = 0; i < (size_t)SpellId::END; ++i) {
+            std::unique_ptr<Spell> tmp_spell(spells::make((SpellId)i));
+
+            const std::string name = tmp_spell->name();
+
+            if (!name.empty()) {
+                msg +=
+                    "\n" +
+                    std::to_string(i) +
+                    "    " +
+                    name;
+            }
+        }
+
+        TRACE << msg << "\n";
+
+        const std::string query_str = "Learn spell";
+
+        query::QueryNumberConfig query_config;
+
+        query_config.allowed_range = {0, (int)SpellId::END};
+        query_config.cancel_returns_default = false;
+
+        const int id = query::number(query_config, query_str);
+
+        if (id == -1) {
+            return;
+        }
+
+        player_spells::learn_spell((SpellId)id, Verbose::yes);
+    } break;
+
     case GameCmd::debug_f9: {
         // TODO: It would be more convenient to query for a string instead, so that the
         // monster ID string could be entered directly, instead of an index number (perhaps
@@ -1429,15 +1473,10 @@ void handle(const GameCmd cmd)
         int default_idx = 0;
 
         for (size_t i = 0; i < mon_ids.size(); ++i) {
-            msg +=
-                "\n" +
-                std::to_string(i) +
-                "    " +
-                mon_ids[i];
+            msg += "\n" + std::to_string(i + 1) + "    " + mon_ids[i];
 
             if (mon_ids[i] == "MON_ZOMBIE") {
-                // Use this as default value for the query.
-                default_idx = (int)i;
+                default_idx = (int)i + 1;
             }
         }
 
@@ -1447,13 +1486,13 @@ void handle(const GameCmd cmd)
 
         query::QueryNumberConfig query_config;
 
-        query_config.allowed_range = {1, (int)actor::g_data.size() - 1};
+        query_config.allowed_range = {1, (int)actor::g_data.size()};
         query_config.default_value = default_idx;
         query_config.cancel_returns_default = false;
 
-        const int idx_to_spawn = query::number(query_config, query_str);
+        const int selected_idx = query::number(query_config, query_str);
 
-        if (idx_to_spawn == -1) {
+        if (selected_idx == -1) {
             return;
         }
 
@@ -1466,16 +1505,13 @@ void handle(const GameCmd cmd)
         query_config.default_value = 1;
         query_config.cancel_returns_default = false;
 
-        const int nr_to_spawn =
-            query::number(
-                query_config,
-                query_str);
+        const int nr_to_spawn = query::number(query_config, query_str);
 
         if (nr_to_spawn == -1) {
             return;
         }
 
-        const std::string mon_id = mon_ids[idx_to_spawn];
+        const std::string mon_id = mon_ids[selected_idx - 1];
 
         actor::MonSpawnResult spawned =
             actor::spawn(

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -19,7 +19,7 @@ public:
 
     void draw() override;
 
-    void cycle_graphics(io::GraphicsCycle cycle) override;
+    void cycle_graphics(GraphicsCycle cycle) override;
 
     void update() override;
 

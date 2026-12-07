@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -27,6 +27,7 @@ using StrToIdMap = std::unordered_map<std::string, item::Id>;
 static const StrToIdMap s_str_to_intr_item_id_map = {
     {"ITEMINTR_BITE", item::Id::intr_bite},
     {"ITEMINTR_CLAW", item::Id::intr_claw},
+    {"ITEMINTR_CRUSH", item::Id::intr_crush},
     {"ITEMINTR_DUST_ENGULF", item::Id::intr_dust_engulf},
     {"ITEMINTR_EARTH_BREATH", item::Id::intr_earth_breath},
     {"ITEMINTR_ENERGY_ENGULF", item::Id::intr_energy_engulf},
@@ -44,6 +45,7 @@ static const StrToIdMap s_str_to_intr_item_id_map = {
     {"ITEMINTR_PUS_SPEW", item::Id::intr_pus_spew},
     {"ITEMINTR_PUTRID_SPIT", item::Id::intr_putrid_spit},
     {"ITEMINTR_RAVEN_PECK", item::Id::intr_raven_peck},
+    {"ITEMINTR_SEIZE", item::Id::intr_seize},
     {"ITEMINTR_SNAKE_VENOM_SPIT", item::Id::intr_snake_venom_spit},
     {"ITEMINTR_SPEAR_THRUST", item::Id::intr_spear_thrust},
     {"ITEMINTR_SPORES", item::Id::intr_spores},
@@ -287,6 +289,7 @@ static void reset_data(item::ItemData& d, ItemType const item_type)
         d.chance_to_incl_in_spawn_list = 7;
         d.native_containers.push_back(terrain::Id::chest);
         d.native_containers.push_back(terrain::Id::cocoon);
+        d.native_containers.push_back(terrain::Id::tomb);
         break;
 
     case ItemType::rod:
@@ -373,7 +376,7 @@ void init()
     d.id = Id::sawed_off;
     d.base_name = {
         "Sawed-off Shotgun",
-        "Sawed-off shotguns",
+        "Sawed-off Shotguns",
         "a Sawed-off Shotgun"};
     d.base_descr = {
         "Compared to a standard shotgun, the sawed-off has a shorter "
@@ -391,7 +394,7 @@ void init()
     d.ranged.dmg_type = DmgType::shotgun;
     d.ranged.ammo_item_id = Id::shotgun_shell;
     d.ranged.attack_msgs = {"fire", "fires"};
-    d.ranged.snd_msg = "I hear a shotgun blast.";
+    d.ranged.snd_msg = "I hear a booming shotgun blast.";
     d.ranged.attack_sfx = audio::SfxId::shotgun_sawed_off_fire;
     d.ranged.makes_ricochet_snd = true;
     d.ranged.reload_sfx = audio::SfxId::shotgun_reload;
@@ -403,7 +406,7 @@ void init()
 
     reset_data(d, ItemType::ranged_wpn);
     d.id = Id::pump_shotgun;
-    d.base_name = {"Pump Shotgun", "Pump shotguns", "a Pump Shotgun"};
+    d.base_name = {"Pump Shotgun", "Pump Shotguns", "a Pump Shotgun"};
     d.base_descr = {
         "A pump-action shotgun has a handgrip that can be pumped back "
         "and forth in order to eject a spent round of ammunition and "
@@ -536,7 +539,7 @@ void init()
     d.base_name = {
         "S&W Revolver",
         "S&W Revolvers",
-        "a S&W Revolver"};
+        "an S&W Revolver"};
     d.base_descr = {
         "A six-shot double-action revolver."};
     d.weight = Weight::moderately_light;
@@ -620,7 +623,7 @@ void init()
     d.base_descr = {
         "A lever-action repeating rifle.",
 
-        "This weapon has an accuracy penalty at close ranges."};
+        "At close ranges, this weapon has an accuracy penalty and does half damage."};
     d.weight = Weight::medium;
     d.tile = gfx::TileId::rifle;
     // d.color = colors::dark_brown();
@@ -687,7 +690,7 @@ void init()
     reset_data(d, ItemType::ranged_wpn);
     d.id = Id::electric_gun;
     d.base_name = {
-        "Electric Gun", "Electric Gun", "an Electric Gun"};
+        "Electric Gun", "Electric Guns", "an Electric Gun"};
     d.base_descr = {
         "A weapon created by the Mi-Go. "
         "It fires devastating bolts of electricity.",
@@ -759,7 +762,7 @@ void init()
     reset_data(d, ItemType::ranged_wpn);
     d = g_data[(size_t)Id::trap_spear];
     d.id = Id::trap_spear_poison;
-    d.ranged.prop_applied = ItemAttackProp(prop::make(prop::Id::poisoned));
+    d.melee.prop_applied = ItemAttackProp(prop::make(prop::Id::poisoned));
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::explosive);
@@ -875,8 +878,9 @@ void init()
         "dagger.",
 
         "Melee attacks performed with a dagger against an unaware "
-        "opponent does +200% damage (in addition to the normal +50% "
-        "damage from stealth attacks).",
+        "opponent do +200% damage (in addition to the normal +50% "
+        "damage from stealth attacks), except against creatures "
+        "resistant to piercing damage.",
 
         "Melee attacks with daggers are silent."};
     d.weight = Weight::light;
@@ -1039,7 +1043,7 @@ void init()
     d.melee.dmg = WpnDmg(1, 14);
     d.melee.hit_chance_mod = -10;
     d.melee.can_attack_corpse = true;
-    d.melee.dmg_type = DmgType::piercing;
+    d.melee.dmg_type = DmgType::blunt;
     d.melee.miss_sfx = audio::SfxId::miss_heavy;
     d.melee.is_noisy = true;
     {
@@ -1050,7 +1054,7 @@ void init()
         d.melee.prop_applied.prop.reset(prop);
         d.melee.prop_applied.pct_chance_to_apply = 25;
     }
-    d.ranged.dmg_type = DmgType::piercing;
+    d.ranged.dmg_type = DmgType::blunt;
     d.native_containers.push_back(terrain::Id::cabinet);
     d.native_containers.push_back(terrain::Id::tomb);
     d.native_containers.push_back(terrain::Id::cocoon);
@@ -1179,6 +1183,7 @@ void init()
     d.melee.attack_msgs = {"punch", ""};
     d.melee.hit_chance_mod = 20;
     d.melee.dmg = WpnDmg(1, 1);
+    d.melee.dmg_type = DmgType::blunt;
     d.melee.miss_sfx = audio::SfxId::miss_light;
     g_data[(size_t)d.id] = d;
 
@@ -1360,6 +1365,21 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::melee_wpn_intr);
+    d.id = Id::intr_crush;
+    d.melee.attack_msgs = {"", "crushes"};
+    d.melee.dmg_type = DmgType::blunt;
+    g_data[(size_t)d.id] = d;
+
+    reset_data(d, ItemType::melee_wpn_intr);
+    d.id = Id::intr_seize;
+    d.melee.attack_msgs = {"", "seizes"};
+    d.melee.dmg_type = DmgType::blunt;
+    d.melee.hit_small_sfx = audio::SfxId::END;
+    d.melee.hit_medium_sfx = audio::SfxId::END;
+    d.melee.hit_hard_sfx = audio::SfxId::END;
+    g_data[(size_t)d.id] = d;
+
+    reset_data(d, ItemType::melee_wpn_intr);
     d.id = Id::intr_maul;
     d.melee.attack_msgs = {"", "mauls"};
     d.melee.dmg_type = DmgType::blunt;
@@ -1525,7 +1545,7 @@ void init()
     d.base_descr = {
         "Protects the eyes, throat and lungs from smoke and fumes. It "
         "has a limited useful lifespan that is related to the "
-        "absorbent capacity of the filter. ",
+        "absorbent capacity of the filter.",
 
         "Due to the small eye windows, aiming is slightly more "
         "difficult, and it is harder to detect sneaking enemies and "
@@ -1640,6 +1660,11 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::scroll);
+    d.id = Id::scroll_identify;
+    d.spell_cast_from_scroll = SpellId::identify;
+    g_data[(size_t)d.id] = d;
+
+    reset_data(d, ItemType::scroll);
     d.id = Id::scroll_inscribe_boundary_sigil;
     d.spell_cast_from_scroll = SpellId::inscribe_boundary_sigil;
     g_data[(size_t)d.id] = d;
@@ -1670,8 +1695,8 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::scroll);
-    d.id = Id::scroll_spectral_wpns;
-    d.spell_cast_from_scroll = SpellId::spectral_weapons;
+    d.id = Id::scroll_projected_strike;
+    d.spell_cast_from_scroll = SpellId::projected_strike;
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::scroll);
@@ -1737,6 +1762,11 @@ void init()
     reset_data(d, ItemType::scroll);
     d.id = Id::scroll_spell_shield;
     d.spell_cast_from_scroll = SpellId::spell_shield;
+    g_data[(size_t)d.id] = d;
+
+    reset_data(d, ItemType::scroll);
+    d.id = Id::scroll_clairvoyance;
+    d.spell_cast_from_scroll = SpellId::clairvoyance;
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::potion);
@@ -1808,9 +1838,6 @@ void init()
     d.id = Id::device_blaster;
     d.base_name = {"Blaster Device", "Blaster Devices", "a Blaster Device"};
     d.color = colors::gray();
-    d.native_containers.push_back(terrain::Id::chest);
-    d.native_containers.push_back(terrain::Id::tomb);
-    d.native_containers.push_back(terrain::Id::cocoon);
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::device);
@@ -1820,9 +1847,6 @@ void init()
         "Rejuvenator Devices",
         "a Rejuvenator Device"};
     d.color = colors::gray();
-    d.native_containers.push_back(terrain::Id::chest);
-    d.native_containers.push_back(terrain::Id::tomb);
-    d.native_containers.push_back(terrain::Id::cocoon);
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::device);
@@ -1832,9 +1856,6 @@ void init()
         "Translocator Devices",
         "a Translocator Device"};
     d.color = colors::gray();
-    d.native_containers.push_back(terrain::Id::chest);
-    d.native_containers.push_back(terrain::Id::tomb);
-    d.native_containers.push_back(terrain::Id::cocoon);
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::device);
@@ -1844,9 +1865,6 @@ void init()
         "Sentry Drone Devices",
         "a Sentry Drone Device"};
     d.color = colors::gray();
-    d.native_containers.push_back(terrain::Id::chest);
-    d.native_containers.push_back(terrain::Id::tomb);
-    d.native_containers.push_back(terrain::Id::cocoon);
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::device);
@@ -1856,9 +1874,6 @@ void init()
         "Force Field Devices",
         "a Force Field Device"};
     d.color = colors::gray();
-    d.native_containers.push_back(terrain::Id::chest);
-    d.native_containers.push_back(terrain::Id::tomb);
-    d.native_containers.push_back(terrain::Id::cocoon);
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::rod);
@@ -1878,7 +1893,7 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::rod);
-    d.id = Id::rod_mi_go_hypno;
+    d.id = Id::rod_hypno;
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::rod);
@@ -2031,15 +2046,14 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::general);
-    d.id = Id::refl_talisman;
+    d.id = Id::talisman_of_arcane_void;
     d.base_name = {
-        "Talisman of Reflection",
+        "Talisman of Arcane Void",
         "",
-        "the Talisman of Reflection"};
+        "the Talisman of Arcane Void"};
     d.base_descr = {
-        "Whenever a hostile spell is blocked due to spell resistance, "
-        "it is also reflected. The number of turns to regain spell "
-        "resistance is halved."};
+        "The number of turns to regain spell resistance is halved, "
+        "and spirit points granted by the absorption trait are doubled."};
     d.color = colors::light_blue();
     d.weight = Weight::light;
     d.tile = gfx::TileId::amulet;
@@ -2053,7 +2067,7 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::general);
-    d.id = Id::resurrect_talisman;
+    d.id = Id::talisman_of_resurrection;
     d.base_name = {
         "Talisman of Resurrection",
         "",
@@ -2075,7 +2089,7 @@ void init()
     g_data[(size_t)d.id] = d;
 
     reset_data(d, ItemType::general);
-    d.id = Id::tele_ctrl_talisman;
+    d.id = Id::talisman_of_teleport_control;
     d.base_name = {
         "Talisman of Teleportation Control",
         "",
@@ -2211,7 +2225,8 @@ void init()
         "fire or energy) takes 1-4 irresistible damage instead.",
 
         "Attacking an unaware opponent with a dagger does +200% damage "
-        "(in addition to the normal +50% damage from stealth attacks).",
+        "(in addition to the normal +50% damage from stealth attacks), "
+        "except against creatures resistant to piercing damage.",
     };
     d.weight = Weight::light;
     d.tile = gfx::TileId::dagger;
@@ -2314,9 +2329,8 @@ void init()
     d.base_descr = {
         "The eye of a powerful witch. Clutching it in one's hand will "
         "temporarily grant magical vision - doors, traps, stairs, and "
-        "other locations of interest are detected in the "
-        "surrounding area, and the presence of all items and creatures "
-        "is revealed."};
+        "other locations of interest are detected in the surrounding area, "
+        "and the presence of items and creatures is revealed."};
     d.type = ItemType::general;
     d.value = item::Value::major_treasure;
     d.weight = Weight::extra_light;
@@ -2342,9 +2356,8 @@ void init()
         "grants protection against harmful spells "
         "for 6-12 turns, or until a spell is blocked.",
 
-        "It also dispels all seen sigils "
-        "(\"strange shape\" on the floor). "
-        "For each trap dispelled, 1-6 spirit points are gained, "
+        "It also dispels all seen sigils. "
+        "For each sigil dispelled, 1-6 spirit points are gained, "
         "which may raise spirit above maximum level."};
     d.type = ItemType::general;
     d.value = item::Value::minor_treasure;

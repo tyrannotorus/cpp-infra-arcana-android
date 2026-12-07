@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -395,7 +395,7 @@ void PylonKnockback::on_new_turn()
 
         const bool is_mon_noticed =
             actor::can_player_see_actor(*actor) ||
-            (actor::is_player_aware_of_me(*actor) && map::g_seen.at(actor->m_pos));
+            (actor->is_player_aware_of_me() && map::g_seen.at(actor->m_pos));
 
         const P pos_before = actor->m_pos;
 

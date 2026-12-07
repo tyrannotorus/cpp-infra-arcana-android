@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -25,10 +25,7 @@ namespace map
 struct MinimapAppearance;
 }  // namespace map
 
-namespace io
-{
 enum class GraphicsCycle;
-}  // namespace io
 
 namespace actor
 {
@@ -148,6 +145,8 @@ public:
         return m_burn_state == BurnState::burning;
     }
 
+    void stop_burning();
+
     void try_make_bloody();
 
     void try_put_gore();
@@ -174,7 +173,7 @@ public:
 
     int shock_when_adj() const;
 
-    void cycle_graphics(io::GraphicsCycle cycle);
+    void cycle_graphics(GraphicsCycle cycle);
 
     virtual Color color() const;
 
@@ -357,7 +356,7 @@ protected:
     P m_pos {};
 
 private:
-    virtual void cycle_graphics_hook(io::GraphicsCycle cycle)
+    virtual void cycle_graphics_hook(GraphicsCycle cycle)
     {
         (void)cycle;
     }
@@ -552,7 +551,7 @@ public:
     void on_new_turn() override;
 
 private:
-    void cycle_graphics_hook(io::GraphicsCycle cycle) override;
+    void cycle_graphics_hook(GraphicsCycle cycle) override;
 
     void add_light_hook(Array2<bool>& light) const override;
 
@@ -1360,7 +1359,6 @@ enum class FountainEffect
 
     START_OF_BAD_EFFECTS,
     curse,
-    disease,
     poison,
     frenzy,
     paralyze,

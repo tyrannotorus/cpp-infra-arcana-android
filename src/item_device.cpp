@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -185,7 +185,7 @@ ConsumeItem Device::activate(actor::Actor* const actor)
     } break;
     }
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return ConsumeItem::no;
     }
 
@@ -254,7 +254,7 @@ ConsumeItem Device::activate(actor::Actor* const actor)
         }
     }
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
     game_time::tick();
 
@@ -287,7 +287,7 @@ ConsumeItem Blaster::run_effect()
     const auto tgt_bucket = actor::seen_foes(*map::g_player);
 
     if (tgt_bucket.empty()) {
-        msg_log::add("It seems to peruse area.");
+        msg_log::add("It seems to peruse the area.");
 
         return ConsumeItem::no;
     }
@@ -336,7 +336,7 @@ ConsumeItem Rejuvenator::run_effect()
 
     actor::restore_hp(*map::g_player, 999);
 
-    map::g_player->incr_shock(50.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(50.0, ShockSrc::use_strange_item);
 
     return ConsumeItem::no;
 }
@@ -357,13 +357,13 @@ ConsumeItem Translocator::run_effect()
     const auto seen_foes = actor::seen_foes(*map::g_player);
 
     if (seen_foes.empty()) {
-        msg_log::add("It seems to peruse area.");
+        msg_log::add("It seems to peruse the area.");
     }
     else {
         // Seen targets are available
         for (auto* actor : seen_foes) {
             msg_log::add(
-                text_format::first_to_upper(actor::name_the(*actor)) +
+                text_format::first_to_upper(actor->name_the()) +
                 " is teleported.");
 
             draw_blast_at_cells(
@@ -423,8 +423,7 @@ ConsumeItem ForceField::run_effect()
     for (const auto& d : dir_utils::g_dir_list) {
         const auto p = map::g_player->m_pos + d;
 
-        if (blocked_parser.run(p) &&
-            !specific_allowed_terrains_parser.run(p)) {
+        if (blocked_parser.run(p) && !specific_allowed_terrains_parser.run(p)) {
             continue;
         }
 
@@ -432,7 +431,7 @@ ConsumeItem ForceField::run_effect()
 
         // Destroy corpses in cells with force fields
         for (auto* const actor : actors_here) {
-            if (actor::is_corpse(*actor)) {
+            if (actor->is_corpse()) {
                 actor->m_state = ActorState::destroyed;
 
                 terrain::make_blood(p);
@@ -440,11 +439,11 @@ ConsumeItem ForceField::run_effect()
             }
         }
 
+        map::g_terrain.at(p)->stop_burning();
+
         auto* const force_field =
             static_cast<terrain::ForceField*>(
-                terrain::make(
-                    terrain::Id::force_field,
-                    p));
+                terrain::make(terrain::Id::force_field, p));
 
         force_field->set_nr_turns(duration);
 

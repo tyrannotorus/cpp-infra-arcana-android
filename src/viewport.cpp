@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -10,7 +10,9 @@
 
 #include "actor.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "dpad.hpp"
+#include "flash.hpp"
 #include "global.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
@@ -42,7 +44,7 @@ static P get_view_dims()
 {
     const auto map_panel_gui_dims = panels::dims(Panel::map);
 
-    return io::gui_to_map_coords(map_panel_gui_dims);
+    return coords::gui_to_map(map_panel_gui_dims);
 }
 
 // Width in map cells of the side stats panel column
@@ -50,7 +52,7 @@ static int side_panel_cells()
 {
     const int map_cell_w = config::map_cell_px_w();
 
-    const int side_px_w = io::panel_px_w(Panel::map_gui_stats_border);
+    const int side_px_w = coords::panel_px_w(Panel::map_gui_stats_border);
 
     return (side_px_w + map_cell_w - 1) / map_cell_w;
 }
@@ -127,7 +129,7 @@ static void place_view_origin(const P& target)
     // positions. This prevents showing an attack flash animation the player if they are knocked
     // back (typically changes the viewport).
     if (s_p0 != p0_before) {
-        io::clear_all_flash_animations();
+        flash::clear_all();
     }
 }
 
@@ -243,7 +245,7 @@ void pan(const P& cell_delta)
     }
 
     // The flash animation positions are relative to the view
-    io::clear_all_flash_animations();
+    flash::clear_all();
 }
 
 bool should_auto_center()

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "global.hpp"
-#include "io.hpp"
 #include "state.hpp"
 #include "text_page.hpp"
 #include "time.hpp"
@@ -81,7 +80,7 @@ public:
 
     void on_start() override;
 
-    void cycle_graphics(io::GraphicsCycle cycle) override;
+    void cycle_graphics(GraphicsCycle cycle) override;
 
     void draw() override;
 

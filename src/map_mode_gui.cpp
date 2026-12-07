@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -92,7 +92,7 @@ static void draw_wielded_wpn(const int y, const Panel panel)
         map::g_player->m_inv.item_in_slot(SlotId::wpn);
 
     if (!item) {
-        item = &map::g_player->unarmed_wpn();
+        item = &actor::player_unarmed_wpn();
     }
 
     const std::string wpn_str = make_wpn_stats_str(*item);
@@ -132,7 +132,7 @@ static void draw_alt_wpn(const int y, const Panel panel)
         map::g_player->m_inv.item_in_slot(SlotId::wpn_alt);
 
     if (!item) {
-        item = &map::g_player->unarmed_wpn();
+        item = &actor::player_unarmed_wpn();
     }
 
     const std::string wpn_str = make_wpn_stats_str(*item);
@@ -160,7 +160,7 @@ static void draw_alt_wpn(const int y, const Panel panel)
 static void draw_hp(const int y, const Panel panel)
 {
     const int hp = map::g_player->m_hp;
-    const int max_hp = actor::max_hp(*map::g_player);
+    const int max_hp = map::g_player->max_hp();
     const int hp_pct = (hp * 100) / max_hp;
 
     io::draw_text(
@@ -198,7 +198,7 @@ static void draw_hp(const int y, const Panel panel)
 static void draw_sp(const int y, const Panel panel)
 {
     const int sp = map::g_player->m_sp;
-    const int max_sp = actor::max_sp(*map::g_player);
+    const int max_sp = map::g_player->max_sp();
     const int sp_pct = (sp * 100) / max_sp;
 
     io::draw_text(
@@ -273,7 +273,7 @@ static void draw_exorcist_fervor(const int y, const Panel panel)
 
 static void draw_shock(const int y, const Panel panel)
 {
-    const int shock_pct = std::min(999, map::g_player->shock_tot());
+    const int shock_pct = std::min(999, actor::player_shock_tot());
 
     io::draw_text(
         "Shock",
@@ -294,7 +294,7 @@ static void draw_shock(const int y, const Panel panel)
 
 static void draw_insanity(const int y, const Panel panel)
 {
-    const int ins_pct = map::g_player->insanity();
+    const int ins_pct = actor::player_insanity();
 
     io::draw_text(
         "Insanity",
@@ -315,7 +315,7 @@ static void draw_insanity(const int y, const Panel panel)
 
 static void draw_weight(const int y, const Panel panel)
 {
-    const int weight_pct = map::g_player->enc_percent();
+    const int weight_pct = actor::player_enc_percent();
 
     io::draw_text(
         "Weight",
@@ -376,7 +376,7 @@ static void draw_armor(const int y, const Panel panel)
         label_color(),
         io::DrawBg::no);
 
-    const std::string armor_str = std::to_string(actor::armor_points(*map::g_player));
+    const std::string armor_str = std::to_string(map::g_player->armor_points());
 
     io::draw_text_right(
         armor_str,
@@ -389,7 +389,7 @@ static void draw_armor(const int y, const Panel panel)
 static void draw_name(const int y, const Panel panel)
 {
     io::draw_text_center(
-        actor::name_the(*map::g_player),
+        map::g_player->name_the(),
         panel,
         {panels::w(panel) / 2, y},
         colors::light_sepia(),

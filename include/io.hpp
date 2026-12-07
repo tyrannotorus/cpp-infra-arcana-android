@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -9,7 +9,6 @@
 
 #include <cstdint>
 #include <string>
-#include <vector>
 
 #include "SDL_pixels.h"
 #include "colors.hpp"
@@ -19,24 +18,11 @@
 #include "rect.hpp"
 #include "text.hpp"
 
-namespace actor
-{
-class Actor;
-}  // namespace actor
-
 namespace io
 {
 
 // Character indicating a filled square
 inline constexpr char g_filled_rect_char = 1;
-
-enum class GraphicsCycle
-{
-    fast,
-    slow,
-
-    END
-};
 
 enum class DrawBg
 {
@@ -138,11 +124,8 @@ struct InputData
 void init_sdl();
 void cleanup_sdl();
 
-void init_sdl_audio();
-void cleanup_sdl_audio();
-
-void init_other();
-void cleanup_other();
+void init_video();
+void cleanup_video();
 
 // Updates the sceen with what is currently drawn
 #ifndef NDEBUG
@@ -166,33 +149,6 @@ P window_px_dims();
 void on_render_device_reset();
 
 void on_user_toggle_scaling();
-
-int graphics_cycle_nr(GraphicsCycle cycle_type);
-
-R gui_to_px_rect(const R& rect);
-
-// Scale from gui/map cell coordinate(s) to pixel coordinate(s)
-int gui_to_px_coords_x(int value);
-int gui_to_px_coords_y(int value);
-
-int map_to_px_coords_x(int value);
-int map_to_px_coords_y(int value);
-
-P gui_to_px_coords(const P& pos);
-P gui_to_px_coords(int x, int y);
-
-P map_to_px_coords(const P& pos);
-P map_to_px_coords(int x, int y);
-
-P px_to_gui_coords(const P& px_pos);
-
-P px_to_map_coords(const P& px_pos);
-
-P gui_to_map_coords(const P& gui_pos);
-
-// Returns a screen pixel position, relative to a cell position in a panel
-P gui_to_px_coords(Panel panel, const P& offset);
-P map_to_px_coords(Panel panel, const P& offset);
 
 void draw_map_obj(const MapDrawObj& obj);
 
@@ -225,16 +181,14 @@ void draw_text_right(
     DrawBg draw_bg = DrawBg::yes,
     const Color& bg_color = colors::black());
 
+void set_clip_rect_to_panel(Panel panel);
+void disable_clip_rect();
+
 void cover_cell(Panel panel, const P& offset);
 
-void cover_panel(
-    Panel panel,
-    const Color& color = colors::black());
+void cover_panel(Panel panel, const Color& color = colors::black());
 
-void cover_area(
-    Panel panel,
-    const R& area,
-    const Color& color = colors::black());
+void cover_area(Panel panel, const R& area, const Color& color = colors::black());
 
 void cover_area(
     Panel panel,
@@ -242,9 +196,7 @@ void cover_area(
     const P& dims,
     const Color& color = colors::black());
 
-void draw_rectangle(
-    R px_rect,
-    const Color& color);
+void draw_rectangle(R px_rect, const Color& color);
 
 void draw_rectangle_filled(
     R px_rect,
@@ -260,25 +212,6 @@ void draw_rectangles_filled(
     uint8_t alpha = SDL_ALPHA_OPAQUE);
 
 void draw_logo(Color color);
-
-// Draws a description "box" for items, spells, etc. The parameter lines may be
-// empty, in which case an empty area is drawn.
-//
-// TODO: This does not belong in the io namespace (too high level).
-//
-void draw_descr_box(const std::vector<ColoredString>& lines);
-
-// Run a flash animation at position.
-void flash_at(const P& pos, const Color& color, int speed_pct = 100);
-
-// Run a flash animation at actor. The flash will follow the actor if it moves.
-void flash_at_actor(const actor::Actor& actor, const Color& color, int speed_pct = 100);
-
-// Draw all currently active flash animations.
-void draw_flash_animations();
-
-// Clear all ongoing flash animations.
-void clear_all_flash_animations();
 
 void sleep(uint32_t duration);
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -86,11 +86,11 @@ enum class Id
 
     // Intrinsic attacks for monsters
     //
-    // NOTE: There is a string -> id map for these entries, see
-    // item_data.cpp.
+    // NOTE: There is a string -> id map for these entries, see item_data.cpp.
     //
     intr_bite,
     intr_claw,
+    intr_crush,
     intr_dust_engulf,
     intr_earth_breath,
     intr_energy_engulf,
@@ -108,6 +108,7 @@ enum class Id
     intr_pus_spew,
     intr_putrid_spit,
     intr_raven_peck,
+    intr_seize,  // Intended as a zero damage grip attack.
     intr_snake_venom_spit,
     intr_spear_thrust,
     intr_spores,
@@ -132,13 +133,13 @@ enum class Id
     torture_collar,
 
     // Scrolls
-    // NOTE: There is NO scroll for the identify spell, this is intentional.
     scroll_aura_of_decay,
     scroll_aza_gaze,
     scroll_bless,
     scroll_blood_temper,
     scroll_cancellation,
     scroll_cataclysm,
+    scroll_clairvoyance,
     scroll_control_object,
     scroll_crimson_passage,
     scroll_curse,
@@ -149,6 +150,7 @@ enum class Id
     scroll_gnawing_torrent,
     scroll_haste,
     scroll_heal,
+    scroll_identify,
     scroll_inscribe_boundary_sigil,
     scroll_invis,
     scroll_light,
@@ -159,7 +161,7 @@ enum class Id
     scroll_sacrifice_life,
     scroll_see_invis,
     scroll_slow,
-    scroll_spectral_wpns,
+    scroll_projected_strike,
     scroll_spell_shield,
     scroll_teleport,
     scroll_temporal_echo,
@@ -201,7 +203,7 @@ enum class Id
     rod_deafening,
     rod_displacement,
     rod_door_creation,
-    rod_mi_go_hypno,
+    rod_hypno,
     rod_mist,
     rod_opening,
     rod_shockwave,
@@ -221,10 +223,10 @@ enum class Id
     onyx_drop,
     orb_of_life,
     pharaoh_staff,
-    refl_talisman,
-    resurrect_talisman,
     shadow_dagger,
-    tele_ctrl_talisman,
+    talisman_of_arcane_void,
+    talisman_of_resurrection,
+    talisman_of_teleport_control,
     witch_eye,
     zombie_dust,
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -50,46 +50,20 @@ static SpellSkill s_spell_skills[(size_t)SpellId::END];
 
 static bool s_is_forgotten[(size_t)SpellId::END];
 
-static void try_cast(Spell* const spell)
+static bool can_fully_afford(const Spell& spell)
 {
-    const prop::PropHandler& props = map::g_player->m_properties;
+    const SpellSkill skill = map::g_player->spell_skill(spell.id());
 
-    if (!props.allow_cast_intr_spell_absolute(Verbose::yes)) {
-        return;
-    }
-
-    // TODO: Not all spells "require making noise", it seems insconsistent
-    // to outright prevent casting here.
-    if (!props.allow_speak(Verbose::yes)) {
-        return;
-    }
-
-    if (player_spells::is_spell_forgotten(spell->id())) {
-        const std::string name =
-            text_format::first_to_upper(spell->name());
-
-        msg_log::add(
-            name +
-            " has faded from my memory, I can no longer "
-            "cast it.");
-
-        return;
-    }
-
-    msg_log::clear();
-
-    const SpellSkill skill = actor::spell_skill(*map::g_player, spell->id());
-
-    const Range cost_range = spell->cost_range(skill, map::g_player);
+    const Range cost_range = spell.cost_range(skill, map::g_player);
 
     int resource_avail = 0;
 
-    switch (spell->cost_type()) {
+    switch (spell.cost_type()) {
     case SpellCostType::spirit: {
         resource_avail = map::g_player->m_sp;
 
-        // If the player is an Exorcist, also take fervor into account
-        // (Exorcists can cast with fervor if SP runs out).
+        // If the player is an Exorcist, also take fervor into account (Exorcists can cast with
+        // fervor if SP runs out).
         if (player_bon::is_bg(Bg::exorcist)) {
             resource_avail += actor::player_state::g_exorcist_fervor;
         }
@@ -100,7 +74,38 @@ static void try_cast(Spell* const spell)
     }
     }
 
-    if (cost_range.max >= resource_avail) {
+    return cost_range.max < resource_avail;
+}
+
+static void try_cast(Spell* const spell)
+{
+    const prop::PropHandler& props = map::g_player->m_properties;
+
+    if (spells::allow_properties_prevent_player_intr_spell(spell->id())) {
+        if (!props.allow_cast_intr_spell_absolute(Verbose::yes)) {
+            return;
+        }
+    }
+
+    // TODO: Not all spells "require making noise", it seems insconsistent to outright prevent
+    // casting here.
+    if (!props.allow_speak(Verbose::yes)) {
+        return;
+    }
+
+    if (player_spells::is_spell_forgotten(spell->id())) {
+        const std::string name = text_format::first_to_upper(spell->name());
+
+        msg_log::add(name + " has faded from my memory, I can no longer cast it.");
+
+        return;
+    }
+
+    msg_log::clear();
+
+    const SpellSkill skill = map::g_player->spell_skill(spell->id());
+
+    if (!can_fully_afford(*spell)) {
         const std::string resource_name =
             (spell->cost_type() == SpellCostType::spirit)
             ? "spirit"
@@ -130,9 +135,8 @@ static void try_cast(Spell* const spell)
 
     msg_log::add("I cast " + spell->name() + "!");
 
-    if (actor::is_alive(*map::g_player)) {
-        const std::vector<actor::Actor*> seen_foes =
-            actor::seen_foes(*map::g_player);
+    if (map::g_player->is_alive()) {
+        const std::vector<actor::Actor*> seen_foes = actor::seen_foes(*map::g_player);
 
         spell->cast(
             map::g_player,
@@ -156,16 +160,13 @@ static void draw_spell_menu_line(
     Color color;
 
     if (s_is_forgotten[(size_t)spell->id()]) {
-        color =
-            is_marked
-            ? colors::light_magenta()
-            : colors::magenta().shaded(20);
+        color = is_marked ? colors::light_magenta() : colors::magenta().shaded(20);
+    }
+    else if (can_fully_afford(*spell)) {
+        color = is_marked ? colors::light_green() : colors::green();
     }
     else {
-        color =
-            is_marked
-            ? colors::menu_highlight()
-            : colors::menu_dark();
+        color = is_marked ? colors::gray() : colors::dark_gray();
     }
 
     io::draw_text(
@@ -357,10 +358,7 @@ void incr_spell_skill(const SpellId id, const Verbose verbose)
 {
     ASSERT(id != SpellId::END);
 
-    TRACE
-        << "Increasing spell skill for spell id: "
-        << (int)id
-        << "\n";
+    TRACE << "Increasing spell skill for spell id: " << (int)id << "\n";
 
     SpellSkill& skill = s_spell_skills[(size_t)id];
 
@@ -368,17 +366,39 @@ void incr_spell_skill(const SpellId id, const Verbose verbose)
 
     if (skill != SpellSkill::master) {
         skill = (SpellSkill)((int)skill + 1);
+
+        if (is_spell_learned(id) && (verbose == Verbose::yes)) {
+            const std::unique_ptr<const Spell> spell(spells::make(id));
+
+            const auto name = spell->name();
+
+            msg_log::add("I am more skilled at casting " + name + "!");
+        }
     }
 
-    if (is_spell_learned(id) && (verbose == Verbose::yes)) {
-        const std::unique_ptr<const Spell> spell(spells::make(id));
+    TRACE << "skill after: " << (int)skill << "\n";
+}
 
-        const auto name = spell->name();
+void decr_spell_skill(const SpellId id, const Verbose verbose)
+{
+    ASSERT(id != SpellId::END);
 
-        msg_log::add(
-            "I am more skilled at casting " +
-            name +
-            "!");
+    TRACE << "Decreasing spell skill for spell id: " << (int)id << "\n";
+
+    SpellSkill& skill = s_spell_skills[(size_t)id];
+
+    TRACE << "skill before: " << (int)skill << "\n";
+
+    if (skill != SpellSkill::basic) {
+        skill = (SpellSkill)((int)skill - 1);
+
+        if (is_spell_learned(id) && (verbose == Verbose::yes)) {
+            const std::unique_ptr<const Spell> spell(spells::make(id));
+
+            const auto name = spell->name();
+
+            msg_log::add("I am less skilled at casting " + name + "!");
+        }
     }
 
     TRACE << "skill after: " << (int)skill << "\n";
@@ -403,13 +423,6 @@ SpellSkill spell_skill(const SpellId id)
 
     // Erudition skill bonus - max level is master.
     if ((skill < SpellSkill::master) && properties.has(prop::Id::erudition)) {
-        skill = (SpellSkill)((int)skill + 1);
-    }
-
-    // Focused + Sage skill bonus - max level is master.
-    if ((skill < SpellSkill::master) &&
-        properties.has(prop::Id::meditative_focused) &&
-        player_bon::has_trait(TraitId::sage)) {
         skill = (SpellSkill)((int)skill + 1);
     }
 
@@ -552,7 +565,13 @@ void BrowseSpell::draw_spell_descr()
         ? "spirit"
         : "hit points";
 
-    std::string lead = "Costs " + cost.str() + " " + resource + " to cast.";
+    // E.g. the Sage trait while focused
+    const bool is_free = (cost.max == 0);
+
+    std::string lead =
+        is_free
+        ? "Costs nothing to cast."
+        : "Costs " + cost.str() + " " + resource + " to cast.";
 
     switch (spell->shock_type()) {
     case SpellShock::none:

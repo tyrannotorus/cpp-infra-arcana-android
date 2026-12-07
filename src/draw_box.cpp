@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -9,6 +9,7 @@
 #include <string>
 
 #include "config.hpp"
+#include "coords.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
 #include "panel.hpp"
@@ -304,10 +305,10 @@ R screen_close_button_hit_px_rect()
 
     const P cell(config::gui_cell_px_w(), config::gui_cell_px_h());
 
-    const P p0 = io::gui_to_px_coords(area.p0) - cell;
+    const P p0 = coords::gui_to_px(area.p0) - cell;
 
     const P p1 =
-        io::gui_to_px_coords(area.p1 + 1) - 1 + cell;
+        coords::gui_to_px(area.p1 + 1) - 1 + cell;
 
     return {p0, p1};
 }
@@ -332,7 +333,7 @@ void draw_box(R border, const Color& color, const Panel panel)
 
     // Convert border from gui coordinates to pixel coordinates
     // NOTE: All coordinates are pixel coordinates from this point
-    border = io::gui_to_px_rect(border);
+    border = coords::gui_to_px_rect(border);
 
     const int cell_w = config::gui_cell_px_w();
     const int cell_h = config::gui_cell_px_h();

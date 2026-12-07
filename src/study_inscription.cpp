@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "actor.hpp"
+#include "array2.hpp"
 #include "audio.hpp"
 #include "audio_data.hpp"
 #include "debug.hpp"
@@ -26,6 +27,9 @@
 #include "messages.hpp"
 #include "msg_log.hpp"
 #include "player_spells.hpp"
+#include "pos.hpp"
+#include "property_data.hpp"
+#include "property_handler.hpp"
 #include "random.hpp"
 #include "spells.hpp"
 #include "state.hpp"
@@ -148,35 +152,60 @@ static std::string get_random_study_message(const bool force_reveal_knowledge_ms
 // -----------------------------------------------------------------------------
 namespace study_inscription
 {
-void run()
+bool allow_player_read_inscription()
+{
+    // Check properties which never allows reading.
+    if (!map::g_player->m_properties.allow_read_absolute(Verbose::yes)) {
+        return false;
+    }
+
+    const P& player_pos = map::g_player->m_pos;
+
+    if (map::g_dark.at(player_pos) &&
+        !map::g_light.at(player_pos) &&
+        !map::g_player->m_properties.has(prop::Id::darkvision)) {
+        msg_log::add("It's too dark to read the inscriptions here.");
+
+        return false;
+    }
+
+    return true;
+}
+
+bool run()
 {
     TRACE_FUNC_BEGIN;
 
-    // Recall a forgotten spell and/or gain insight on a manuscript/potion.
-    // Either none of the above happens, or one, or both. The chances for
-    // recalling a spell or gaining insight are independent of each other.
+    const bool allow_read = allow_player_read_inscription();
+
+    if (!allow_read) {
+        TRACE_FUNC_END;
+
+        return false;
+    }
+
+    // Recall a forgotten spell and/or gain insight on a manuscript/potion.  Either none of the
+    // above happens, or one, or both. The chances for recalling a spell or gaining insight are
+    // independent of each other.
     //
     // The player also always gains some XP.
     //
 
-    // The chance to recall a spell is the same regardless of the number of
-    // forgotten spells.
+    // The chance to recall a spell is the same regardless of the number of forgotten spells.
     const std::vector<SpellId> forgotten_spells = get_all_forgotten_spells();
 
     TRACE << "Found '" << forgotten_spells.size() << "' forgotten spells" << "\n";
 
-    const bool should_recall_spell = (!forgotten_spells.empty() && rnd::fraction(3, 4));
+    const bool should_recall_spell = (!forgotten_spells.empty() && rnd::coin_toss());
 
     TRACE << "Should recall spell: '" << should_recall_spell << "'" << "\n";
 
-    // The chance to gain insight on an item increases the more items that
-    // are carried.
+    // The chance to gain insight on an item increases the more items that are carried.
     //
-    // This ensures that there is no benefit to for example drop every item
-    // except the one that you want to reveal (which would be very
-    // tedious). Doing so would not increase the chance to reveal that
-    // particular item at all. Carrying item A and B gives the exact same
-    // chance to reveal A, as when only carrying A.
+    // This ensures that there is no benefit to for example drop every item except the one that you
+    // want to reveal (which would be very tedious). Doing so would not increase the chance to
+    // reveal that particular item at all. Carrying item A and B gives the exact same chance to
+    // reveal A, as when only carrying A.
     //
     const std::vector<const item::Item*> unknown_items = get_all_unknown_items();
 
@@ -214,9 +243,11 @@ void run()
         msg_log::more_prompt();
     }
 
-    map::g_player->incr_shock(6.0, ShockSrc::misc);
+    actor::incr_player_shock(3.0, ShockSrc::misc);
 
     TRACE_FUNC_END;
+
+    return true;
 }
 
 }  // namespace study_inscription

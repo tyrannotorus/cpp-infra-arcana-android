@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -26,6 +26,7 @@
 #include "draw_box.hpp"
 #include "game.hpp"
 #include "global.hpp"
+#include "graphics_cycle.hpp"
 #include "highscore.hpp"
 #include "init.hpp"
 #include "io.hpp"
@@ -248,9 +249,9 @@ void MainMenuState::draw()
 
 }  // draw
 
-void MainMenuState::cycle_graphics(const io::GraphicsCycle cycle)
+void MainMenuState::cycle_graphics(const GraphicsCycle cycle)
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         if (s_logo_color.r() != 0) {
             s_logo_color.randomize_rgb(2);
         }

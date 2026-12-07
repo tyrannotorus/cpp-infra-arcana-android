@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -16,7 +16,6 @@
 // Private
 // -----------------------------------------------------------------------------
 static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
-    {"PROP_ACTOR_SPECTRAL_WPN", prop::Id::spectral_wpn},
     {"PROP_ALLIES_GHOUL_PLAYER", prop::Id::allies_ghoul_player},
     {"PROP_ALTERS_ENVIRONMENT", prop::Id::alters_env},
     {"PROP_ALWAYS_AWARE", prop::Id::always_aware},
@@ -27,6 +26,7 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_BREEDS_SCATTERED", prop::Id::breeds_scattered},
     {"PROP_BURNING", prop::Id::burning},
     {"PROP_BURROWING", prop::Id::burrowing},
+    {"PROP_CLAIRVOYANCE", prop::Id::clairvoyance},
     {"PROP_CLOAKED", prop::Id::cloaked},
     {"PROP_CONFLICT", prop::Id::conflict},
     {"PROP_CONFUSED", prop::Id::confused},
@@ -50,18 +50,19 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_FRENZIES_FOLLOWERS", prop::Id::frenzies_followers},
     {"PROP_FRENZIES_SELF", prop::Id::frenzies_self},
     {"PROP_FRENZY_PLAYER_ON_SEEN", prop::Id::frenzy_player_on_seen},
+    {"PROP_GRIPPED", prop::Id::gripped},
     {"PROP_HALLUCINATING", prop::Id::hallucinating},
     {"PROP_HASTED", prop::Id::hasted},
     {"PROP_INFECTED", prop::Id::infected},
     {"PROP_INVIS", prop::Id::invis},
     {"PROP_LIGHT_SENSITIVE", prop::Id::light_sensitive},
     {"PROP_MAGIC_CARAPACE", prop::Id::magic_carapace},
-    {"PROP_MAGIC_SEARCHING", prop::Id::magic_searching},
     {"PROP_MAJOR_CLAPHAM_SUMMON", prop::Id::major_clapham_summon},
     {"PROP_MELEE_COOLDOWN", prop::Id::melee_cooldown},
     {"PROP_MOVES_THROUGH_EARTH", prop::Id::moves_through_earth},
     {"PROP_OOZE", prop::Id::ooze},
     {"PROP_OTHERS_TERRIFIED_ON_DEATH", prop::Id::others_terrified_on_death},
+    {"PROP_OUTER_BEING", prop::Id::outer_being},
     {"PROP_PARALYZED", prop::Id::paralyzed},
     {"PROP_POISONED", prop::Id::poisoned},
     {"PROP_PREMONITION", prop::Id::premonition},
@@ -91,7 +92,6 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_SLOWED", prop::Id::slowed},
     {"PROP_SMALL_CRAWLING", prop::Id::small_crawling},
     {"PROP_SPAWNS_ZOMBIE_PARTS_ON_DESTROYED", prop::Id::spawns_zombie_parts_on_destroyed},
-    {"PROP_SPELL_REFLECT", prop::Id::spell_reflect},
     {"PROP_SPLITS_ON_DEATH", prop::Id::splits_on_death},
     {"PROP_STUCK", prop::Id::stuck},
     {"PROP_STUNNED", prop::Id::stunned},
@@ -101,11 +101,9 @@ static const std::unordered_map<std::string, prop::Id> s_str_to_prop_id_map = {
     {"PROP_TELE_CTRL", prop::Id::tele_ctrl},
     {"PROP_TERRIFIED", prop::Id::terrified},
     {"PROP_TINY_FLYING", prop::Id::tiny_flying},
-    {"PROP_VOMITS_OOZE", prop::Id::vomits_ooze},
+    {"PROP_UNDEAD", prop::Id::undead},
     {"PROP_VORTEX", prop::Id::vortex},
     {"PROP_WATER_CREATURE", prop::Id::water_creature},
-    {"PROP_UNDEAD", prop::Id::undead},
-    {"PROP_OUTER_BEING", prop::Id::outer_being},
     {"PROP_WEAKENED", prop::Id::weakened},
     {"PROP_ZEALOT_STOP", prop::Id::zealot_stop},
     {"PROP_ZUUL_POSSESS_PRIEST", prop::Id::zuul_possess_priest},
@@ -348,6 +346,8 @@ static void init_data_list()
     d.msg_start_mon = "{} is blinded.";
     d.msg_end_player = "I can see again!";
     d.msg_end_mon = "{} can see again.";
+    d.msg_res_player = "";
+    d.msg_res_mon = "{} is unaffected.";
     d.historic_msg_start_permanent = "Became permanently blind";
     d.historic_msg_end_permanent = "My sight came back";
     d.allow_display_turns = true;
@@ -361,9 +361,9 @@ static void init_data_list()
     d.name_short = "Deaf";
     d.descr = "Cannot hear sounds.";
     d.msg_start_player = "I am deaf!";
-    d.msg_start_mon = "{} stops reacting to any noise";
+    d.msg_start_mon = "{} stops reacting to any noise.";
     d.msg_end_player = "I can hear again.";
-    d.msg_end_mon = "{} is reacting to noise again";
+    d.msg_end_mon = "{} is reacting to noise again.";
     d.historic_msg_start_permanent = "Became permanently deaf";
     d.historic_msg_end_permanent = "My hearing came back";
     d.allow_display_turns = true;
@@ -459,7 +459,7 @@ static void init_data_list()
     d.name = "Terrified";
     d.name_short = "Terrified";
     d.descr =
-        "Cannot perform melee attacks, -20% ranged hit chance, +20% "
+        "Cannot perform melee attacks, -20% ranged hit chance, +10% "
         "chance to evade attacks.";
     d.msg_start_player = "I am terrified!";
     d.msg_start_mon = "{} looks terrified.";
@@ -494,11 +494,14 @@ static void init_data_list()
     d.std_rnd_turns = Range(75, 150);
     d.name = "Hallucinating";
     d.name_short = "Halluc";
-    d.descr = "The senses cannot always be trusted.";
+    d.descr =
+        "The senses cannot always be trusted. "
+        "Hallucination duration stacks if more is applied.";
     d.msg_start_player = "I am starting to doubt my senses.";
     d.msg_end_player = "I feel more sure of my senses.";
     d.msg_res_player = "I manage to maintain a grip on what is real.";
     d.allow_display_turns = true;
+    d.duration_on_more = prop::DurationOnMoreBehavior::stacked;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::bad;
     add(d);
@@ -526,8 +529,8 @@ static void init_data_list()
     d.name = "Focused";
     d.name_short = "Focused";
     d.descr =
-        "The next spell is cast without spending a turn, "
-        "and the cost is reduced by 1 point.";
+        "The next spell is cast without spending a turn, with reduced cost, and without any "
+        "chance of failing to concentrate.";
     d.msg_start_player = "I feel very focused.";
     d.msg_end_player = "I feel less focused.";
     d.allow_test_on_bot = false;
@@ -633,14 +636,27 @@ static void init_data_list()
     add(d);
 
     d.id = prop::Id::nailed;
+    // NOTE: The "short" name is handled by the Nailed property implemenation.
     d.name = "Nailed";
-    d.descr =
-        "Fastened by a spike. Tearing it out will be rather painful.";
+    d.descr = "Fastened by a spike. Tearing it out will be rather painful.";
     d.msg_start_player = "I am fastened by a spike!";
     d.msg_start_mon = "{} is fastened by a spike.";
     d.msg_end_player = "I tear free!";
     d.msg_end_mon = "{} tears free!";
     d.allow_display_turns = false;
+    d.alignment = prop::PropAlignment::bad;
+    add(d);
+
+    d.id = prop::Id::gripped;
+    d.name = "Gripped";
+    d.name_short = "Gripped";
+    d.descr = "Gripped by a creature.";
+    d.msg_start_player = "I am gripped!";
+    d.msg_start_mon = "";
+    d.msg_end_player = "I tear free!";
+    d.msg_end_mon = "";
+    d.allow_display_turns = false;
+    d.force_interrupt_player_on_start = true;
     d.alignment = prop::PropAlignment::bad;
     add(d);
 
@@ -671,7 +687,6 @@ static void init_data_list()
     d.msg_end_player = "My infection is cured!";
     d.msg_end_mon = "{} is no longer infected.";
     d.allow_display_turns = false;
-    // Never increase duration if more infection is applied:
     d.duration_on_more = prop::DurationOnMoreBehavior::shortest;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::bad;
@@ -804,7 +819,7 @@ static void init_data_list()
     d.msg_start_player = "I feel more skillful.";
     d.msg_start_mon = "{} looks more skillful.";
     d.msg_end_player = "I feel less skillful.";
-    d.msg_end_player = "looks less skillful.";
+    d.msg_end_mon = "{} looks less skillful.";
     d.allow_display_turns = true;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::good;
@@ -818,7 +833,7 @@ static void init_data_list()
     d.msg_start_player = "A protective carapace forms around me.";
     d.msg_start_mon = "{} is enveloped by a protective carapace.";
     d.msg_end_player = "My carapace cracks and crumbles away.";
-    d.msg_end_player = "sheds a carapace.";
+    d.msg_end_mon = "{} sheds a carapace.";
     d.allow_display_turns = true;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::good;
@@ -849,13 +864,10 @@ static void init_data_list()
     d.alignment = prop::PropAlignment::good;
     add(d);
 
-    d.id = prop::Id::magic_searching;
-    d.std_rnd_turns = Range(20, 60);
-    d.name = "Magic Searching";
-    d.name_short = "Magic Search";
-    d.descr =
-        "Magically detects objects and creatures in the surrounding "
-        "area.";
+    d.id = prop::Id::clairvoyance;
+    d.name = "Clairvoyance";
+    d.name_short = "Clairvoyance";
+    d.descr = "Magically reveals things in the surrounding area.";
     d.msg_start_player = "Hidden secrets are revealed to me.";
     d.msg_end_player = "I can no longer see hidden things.";
     d.allow_display_turns = true;
@@ -986,13 +998,6 @@ static void init_data_list()
     d.alignment = prop::PropAlignment::good;
     add(d);
 
-    d.id = prop::Id::spell_reflect;
-    d.std_rnd_turns = Range(50, 100);
-    d.allow_display_turns = false;
-    d.allow_test_on_bot = true;
-    d.alignment = prop::PropAlignment::good;
-    add(d);
-
     d.id = prop::Id::aiming;
     d.std_rnd_turns = Range(1, 1);
     d.name = "Aiming";
@@ -1093,9 +1098,6 @@ static void init_data_list()
     add(d);
 
     d.id = prop::Id::summons_locusts;
-    add(d);
-
-    d.id = prop::Id::vomits_ooze;
     add(d);
 
     d.id = prop::Id::confuses_adjacent;
@@ -1251,19 +1253,14 @@ static void init_data_list()
     d.alignment = prop::PropAlignment::bad;
     add(d);
 
-    // NOTE: This property reuses messages from 'light_sensitive', so order
-    // is important here
+    // NOTE: This property reuses messages from 'light_sensitive', so order is important here
     d.id = prop::Id::light_sensitive_curse;
     d.std_rnd_turns = Range(1, 1);
     d.name = "";
     d.name_short = "";
     d.descr = "";
-    d.msg_start_player =
-        prop::g_data[(size_t)prop::Id::light_sensitive]
-            .msg_start_player;
-    d.msg_end_player =
-        prop::g_data[(size_t)prop::Id::light_sensitive]
-            .msg_end_player;
+    d.msg_start_player = prop::g_data[(size_t)prop::Id::light_sensitive].msg_start_player;
+    d.msg_end_player = prop::g_data[(size_t)prop::Id::light_sensitive].msg_end_player;
     d.allow_display_turns = false;
     d.allow_test_on_bot = true;
     d.alignment = prop::PropAlignment::bad;

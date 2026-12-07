@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -39,7 +39,8 @@ std::string hit_size_punctuation_str(HitSize hit_size);
 void try_apply_attack_property_on_actor(
     const ItemAttackProp& att_prop,
     actor::Actor& actor,
-    DmgType dmg_type);
+    DmgType dmg_type,
+    const actor::Actor* attacker);
 
 }  // namespace attack
 

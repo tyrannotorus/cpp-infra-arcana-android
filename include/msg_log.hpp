@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -17,11 +17,6 @@
 #include "state.hpp"
 
 struct P;
-
-namespace io
-{
-enum class GraphicsCycle;
-}  // namespace io
 
 enum class MorePromptOnMsg
 {

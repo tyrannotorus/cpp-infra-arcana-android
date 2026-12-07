@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -108,7 +108,7 @@ void drop_item_from_inv(
         if (can_player_see_actor(actor)) {
             const std::string mon_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor));
+                    actor.name_the());
 
             msg_log::add(mon_name_the + " drops " + item_ref + ".");
         }

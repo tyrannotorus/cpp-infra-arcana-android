@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -19,6 +19,7 @@
 #include "actor_player_state.hpp"
 #include "actor_see.hpp"
 #include "array2.hpp"
+#include "attack.hpp"
 #include "attack_data.hpp"
 #include "audio_data.hpp"
 #include "colors.hpp"
@@ -57,7 +58,7 @@ static void print_creature_hit_msg(const actor::Actor& actor)
 {
     const std::string name =
         actor::can_player_see_actor(actor)
-        ? text_format::first_to_upper(actor::name_the(actor))
+        ? text_format::first_to_upper(actor.name_the())
         : "An unseen creature";
 
     msg_log::add(name + " is hit.", colors::msg_good());
@@ -185,7 +186,7 @@ void player_throw_lit_explosive(
 
                 io::update_screen();
 
-                io::sleep(config::delay_projectile_draw());
+                io::sleep(config::base_delay());
             }
         }
     }
@@ -250,8 +251,7 @@ void throw_item(
         if (map::g_seen.at(p)) {
             const std::string name_the =
                 text_format::first_to_upper(
-                    actor::name_the(
-                        actor_throwing));
+                    actor_throwing.name_the());
 
             msg_log::add(name_the + " throws " + item_name_a + ".");
         }
@@ -287,8 +287,7 @@ void throw_item(
 
         if (actor_here &&
             ((pos == tgt_pos) ||
-             (actor_here->m_data->actor_size >=
-              actor::Size::humanoid))) {
+             (actor_here->m_data->actor_size >= actor::Size::humanoid))) {
             att_data =
                 ThrowAttData(
                     &actor_throwing,
@@ -313,7 +312,7 @@ void throw_item(
                     draw_blast_at_cells({pos}, hit_color);
                 }
 
-                actor_here->make_player_aware_of_me();
+                actor::make_player_aware_of_mon(*actor_here);
 
                 Snd snd(
                     "A creature is hit.",
@@ -331,16 +330,32 @@ void throw_item(
                 }
 
                 if (att_data.dmg > 0) {
-                    actor::hit(
-                        *actor_here,
-                        att_data.dmg,
-                        item_thrown_data.ranged.dmg_type,
-                        &actor_throwing,
-                        AllowWound::yes);
+                    const DmgType dmg_type = item_thrown_data.ranged.dmg_type;
 
-                    actor_here
-                        ->become_aware_player(
-                            actor::AwareSource::attacked);
+                    const bool do_eldritch_undoing_dmg =
+                        is_physical_dmg_type(dmg_type) &&
+                        attack::allow_apply_eldritch_undoing_bon(*actor_here, &actor_throwing) &&
+                        rnd::percent(attack::g_pct_chance_eldritch_undoing_double_dmg);
+
+                    if (do_eldritch_undoing_dmg) {
+                        attack::dmg_unnatural_creature(
+                            *actor_here,
+                            &actor_throwing,
+                            att_data.dmg * 2);
+                    }
+                    else {
+                        actor::hit(
+                            *actor_here,
+                            att_data.dmg,
+                            dmg_type,
+                            &actor_throwing,
+                            AllowWound::yes);
+                    }
+
+                    // TODO: No blood here? See code around the actor::hit() call in
+                    // attack_melee.cpp.
+
+                    actor::become_aware_player(*actor_here, actor::AwareSource::attacked);
                 }
 
                 item_thrown.on_ranged_hit(*actor_here);
@@ -351,7 +366,7 @@ void throw_item(
                 // called above? It would be good to make the throwing code more
                 // generic, it should not know about potions!
                 if (is_potion) {
-                    if (actor::is_alive(*actor_here)) {
+                    if (actor_here->is_alive()) {
                         apply_potion_on_actor(item_thrown, *actor_here);
 
                         on_attack_performed(actor_throwing);
@@ -366,13 +381,9 @@ void throw_item(
                     return;
                 }
 
-                const bool always_break_on_throw =
-                    item_thrown_data.ranged
-                        .always_break_on_throw;
+                const bool always_break_on_throw = item_thrown_data.ranged.always_break_on_throw;
 
-                const bool is_throwing_wpn =
-                    item_thrown_data.type ==
-                    ItemType::throwing_wpn;
+                const bool is_throwing_wpn = item_thrown_data.type == ItemType::throwing_wpn;
 
                 if (!always_break_on_throw && is_throwing_wpn) {
                     break_item_one_in_n = 4;
@@ -402,7 +413,7 @@ void throw_item(
 
             io::update_screen();
 
-            io::sleep(config::delay_projectile_draw());
+            io::sleep(config::base_delay());
         }
 
         if ((pos == tgt_pos) &&

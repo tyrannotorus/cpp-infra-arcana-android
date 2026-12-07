@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -24,7 +24,7 @@ std::vector<std::string> split_by_space(const std::string& line);
 std::vector<std::string> split_by_newline(const std::string& line);
 
 std::string replace_all(
-    const std::string& line,
+    std::string line,
     const std::string& from,
     const std::string& to);
 

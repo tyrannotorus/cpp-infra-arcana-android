@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -18,15 +18,14 @@
 #include "SDL_events.h"
 #include "SDL_filesystem.h"
 #include "SDL_image.h"
-#include "SDL_mixer.h"
 #include "SDL_rect.h"
 #include "SDL_render.h"
 #include "SDL_stdinc.h"
 #include "SDL_surface.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
-#include "audio.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "io_display.hpp"
 #include "io_icons.hpp"
@@ -438,49 +437,35 @@ static SDL_Renderer* create_renderer()
     }
 
     if (!renderer) {
-        TRACE_ERROR_RELEASE
-            << "Failed to create SDL renderer: "
-            << SDL_GetError()
-            << "\n";
-
+        TRACE_ERROR_RELEASE << "Failed to create SDL renderer: " << SDL_GetError() << "\n";
         PANIC;
     }
 
     SDL_RendererInfo info;
 
     if (SDL_GetRendererInfo(renderer, &info) != 0) {
-        TRACE_ERROR_RELEASE
-            << "Could not get RendererInfo: "
-            << SDL_GetError()
-            << "\n";
-
+        TRACE_ERROR_RELEASE << "Could not get RendererInfo: " << SDL_GetError() << "\n";
         PANIC;
     }
 
-    TRACE
-        << "Created SDL Renderer with name: '" << info.name << "'"
-        << "\n";
+    TRACE << "Created SDL Renderer with name: '" << info.name << "'" << "\n";
 
     std::string flags_str;
 
     if (info.flags & SDL_RENDERER_SOFTWARE) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_SOFTWARE");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_SOFTWARE");
     }
 
     if (info.flags & SDL_RENDERER_ACCELERATED) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_ACCELERATED");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_ACCELERATED");
     }
 
     if (info.flags & SDL_RENDERER_PRESENTVSYNC) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_PRESENTVSYNC");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_PRESENTVSYNC");
     }
 
     if (info.flags & SDL_RENDERER_TARGETTEXTURE) {
-        text_format::append_as_comma_list(
-            flags_str, "SDL_RENDERER_TARGETTEXTURE");
+        text_format::append_as_comma_list(flags_str, "SDL_RENDERER_TARGETTEXTURE");
     }
 
     TRACE << "Flags: [" + flags_str + "]" << "\n";
@@ -721,7 +706,7 @@ void init_sdl()
         PANIC;
     }
 
-    // Lives as long as SDL does - init_other rebuilds the rest on it
+    // Lives as long as SDL does - init_video rebuilds the rest on it
     init_window();
 
     TRACE_FUNC_END;
@@ -743,52 +728,11 @@ void cleanup_sdl()
     SDL_Quit();
 }
 
-void init_sdl_audio()
-{
-    cleanup_sdl_audio();
-
-    const int audio_freq = 44100;
-    const Uint16 audio_format = MIX_DEFAULT_FORMAT;
-    const int audio_channels = MIX_DEFAULT_CHANNELS;
-
-    // Chunk size in sample frames. Big enough that the mixer is not
-    // starved (an underrun is heard as crackling), small enough that a
-    // sound effect still lands with the turn that caused it - about 12
-    // ms at the frequency above.
-    const int audio_buffers = 512;
-
-    const int result =
-        Mix_OpenAudio(
-            audio_freq,
-            audio_format,
-            audio_channels,
-            audio_buffers);
-
-    if (result == -1) {
-        TRACE_ERROR_RELEASE
-            << "Failed to init SDL_mixer"
-            << "\n"
-            << SDL_GetError()
-            << "\n";
-
-        ASSERT(false);
-    }
-
-    Mix_AllocateChannels(audio::g_allocated_channels);
-}
-
-void cleanup_sdl_audio()
-{
-    Mix_AllocateChannels(0);
-
-    Mix_CloseAudio();
-}
-
-void init_other()
+void init_video()
 {
     TRACE_FUNC_BEGIN;
 
-    cleanup_other();
+    cleanup_video();
 
     layout_window();
     init_renderer();
@@ -805,12 +749,11 @@ void init_other()
     }
 
     init_input();
-    init_animation();
 
     TRACE_FUNC_END;
 }
 
-void cleanup_other()
+void cleanup_video()
 {
     TRACE_FUNC_BEGIN;
 
@@ -830,7 +773,7 @@ void on_render_device_reset()
 {
     TRACE_FUNC_BEGIN;
 
-    init_other();
+    init_video();
 
     states::draw();
     update_screen();
@@ -842,7 +785,7 @@ void on_user_toggle_scaling()
 {
     TRACE_FUNC_BEGIN;
 
-    init_other();
+    init_video();
 
     states::draw();
     update_screen();
@@ -867,7 +810,7 @@ void set_clip_rect_px(const Panel panel, R px_area)
 
 void set_clip_rect_to_panel(const Panel panel)
 {
-    auto px_area = gui_to_px_rect(panels::area(panel));
+    auto px_area = coords::gui_to_px_rect(panels::area(panel));
 
     if (panel == Panel::map) {
         // The map display renders one cell of overscan beyond each
@@ -919,7 +862,7 @@ static void draw_character_in_cell(
 
     // Set up the texture clip rectangle
     // NOTE: We expect one pixel separator between each glyph.
-    auto char_px_pos = gfx::character_pos(character);
+    P char_px_pos(gfx::character_x_pos(character), 0);
 
     char_px_pos.x *= (font_cell_px_dims.x + 1);
     char_px_pos.y *= (font_cell_px_dims.y);
@@ -1007,17 +950,9 @@ void draw_character(const CharacterDrawObj& obj)
 {
     set_display_for_panel(obj.panel);
 
-    const auto px_pos = gui_to_px_coords(obj.panel, obj.pos);
+    const auto px_pos = coords::gui_to_px(obj.panel, obj.pos);
 
-    const auto sdl_color = obj.color.sdl_color();
-    const auto sdl_color_bg = obj.bg_color.sdl_color();
-
-    draw_character_at_px(
-        obj.character,
-        px_pos,
-        sdl_color,
-        obj.draw_bg,
-        sdl_color_bg);
+    draw_character_at_px(obj.character, px_pos, obj.color, obj.draw_bg, obj.bg_color);
 }
 
 void draw_tile_at_px(
@@ -1077,7 +1012,7 @@ void draw_tile(const TileDrawObj& obj)
 {
     set_display_for_panel(obj.panel);
 
-    const P px_pos = map_to_px_coords(obj.panel, obj.pos);
+    const P px_pos = coords::map_to_px(obj.panel, obj.pos);
 
     if (obj.draw_bg == DrawBg::yes) {
         const P map_cell_px_dims(
@@ -1098,7 +1033,7 @@ void cover_panel(const Panel panel, const Color& color)
 {
     set_display_for_panel(panel);
 
-    const auto px_area = gui_to_px_rect(panels::area(panel));
+    const auto px_area = coords::gui_to_px_rect(panels::area(panel));
 
     draw_rectangle_filled(px_area, color);
 }
@@ -1114,7 +1049,7 @@ void cover_area(
 
     const auto screen_area = area.with_offset(panel_p0);
 
-    const auto px_area = gui_to_px_rect(screen_area);
+    const auto px_area = coords::gui_to_px_rect(screen_area);
 
     draw_rectangle_filled(px_area, color);
 }
@@ -1139,7 +1074,7 @@ void draw_logo(Color color)
 {
     set_display(Display::screen);
 
-    const int screen_px_w = panel_px_w(Panel::screen);
+    const int screen_px_w = coords::panel_px_w(Panel::screen);
 
     P img_px_dims;
 
@@ -1150,7 +1085,7 @@ void draw_logo(Color color)
         &img_px_dims.x,
         &img_px_dims.y);
 
-    const P px_pos((screen_px_w - img_px_dims.x) / 2, gui_to_px_coords_y(1));
+    const P px_pos((screen_px_w - img_px_dims.x) / 2, coords::gui_to_px_y(1));
 
     SDL_Rect render_rect;
 

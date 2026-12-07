@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -137,7 +137,7 @@ void start()
     }
 }
 
-void cycle_graphics(const io::GraphicsCycle cycle)
+void cycle_graphics(const GraphicsCycle cycle)
 {
     if (is_empty()) {
         return;

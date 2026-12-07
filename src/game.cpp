@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -27,15 +27,18 @@
 #include "common_text.hpp"
 #include "config.hpp"
 #include "context_pins.hpp"
+#include "coords.hpp"
 #include "create_character.hpp"
 #include "death_cinematic.hpp"
 #include "debug.hpp"
 #include "draw_health_bars.hpp"
 #include "draw_map.hpp"
 #include "fade.hpp"
+#include "flash.hpp"
 #include "game_commands.hpp"
 #include "game_over.hpp"
 #include "game_time.hpp"
+#include "graphics_cycle.hpp"
 #include "init.hpp"
 #include "insanity.hpp"
 #include "inventory.hpp"
@@ -207,7 +210,7 @@ TimeData start_time()
 
 void incr_player_xp(const int xp_gained, const Verbose verbose)
 {
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return;
     }
 
@@ -319,7 +322,7 @@ void player_discover_monster(actor::Actor& actor)
         return;
     }
 
-    const std::string name = actor::name_a(actor);
+    const std::string name = actor.name_a();
 
     msg_log::add("I have discovered " + name + "!");
 
@@ -329,7 +332,7 @@ void player_discover_monster(actor::Actor& actor)
 
     add_history_event("Discovered " + name);
 
-    map::g_player->incr_shock(shock_value, ShockSrc::see_mon);
+    actor::incr_player_shock(shock_value, ShockSrc::see_mon);
 
     actor::player_state::g_allow_print_mon_warning = false;
 }
@@ -372,7 +375,7 @@ void on_mon_killed(actor::Actor& actor)
     }
 
     if (d.is_unique) {
-        const std::string name = actor::name_the(actor);
+        const std::string name = actor.name_the();
 
         add_history_event("Defeated " + name);
     }
@@ -412,8 +415,8 @@ void GameState::on_start()
         // Character creation may have affected maximum hp and spi
         // (either positively or negatively), so here we need to (re)set
         // the current hp and spi to the maximum values
-        map::g_player->m_hp = actor::max_hp(*map::g_player);
-        map::g_player->m_sp = actor::max_sp(*map::g_player);
+        map::g_player->m_hp = map::g_player->max_hp();
+        map::g_player->m_sp = map::g_player->max_sp();
 
         map::g_player->m_data->ability_values.reset();
 
@@ -470,7 +473,7 @@ void GameState::on_start()
     s_start_time = current_time();
 }
 
-void GameState::cycle_graphics(const io::GraphicsCycle cycle)
+void GameState::cycle_graphics(const GraphicsCycle cycle)
 {
     for (auto* const t : map::g_terrain) {
         t->cycle_graphics(cycle);
@@ -574,7 +577,7 @@ void GameState::draw_map_display()
 
     // NOTE: This must be drawn BEFORE life bars and other such overlay
     // graphics - otherwise the life bars will flash as well.
-    io::draw_flash_animations();
+    flash::draw();
 
     if (config::display_health_bars()) {
         draw_health_bars();
@@ -794,7 +797,7 @@ void GameState::update()
         // We have quit the current game, or the player is dead?
         if (!map::g_player ||
             !states::contains_state(StateId::game) ||
-            !actor::is_alive(*map::g_player)) {
+            !map::g_player->is_alive()) {
             break;
         }
 
@@ -807,7 +810,7 @@ void GameState::update()
     }
 
     // Player is dead?
-    if (map::g_player && !actor::is_alive(*map::g_player)) {
+    if (map::g_player && !map::g_player->is_alive()) {
         TRACE << "Player died" << "\n";
 
         audio::play(audio::SfxId::death);

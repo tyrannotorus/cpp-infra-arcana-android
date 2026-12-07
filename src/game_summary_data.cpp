@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -362,13 +362,13 @@ GameSummaryData collect()
 
     d.highscore = highscore::make_entry_from_current_session();
 
-    d.player_name = actor::name_a(*map::g_player);
+    d.player_name = map::g_player->name_a();
     d.xp = game::xp_accumulated();
     d.clvl = game::clvl();
     d.dlvl = map::g_dlvl;
     d.turns = game_time::turn_nr();
-    d.insanity = map::g_player->insanity();
-    d.current_shock = map::g_player->shock_tot();
+    d.insanity = actor::player_insanity();
+    d.current_shock = actor::player_shock_tot();
     collect_total_shock_taken(d);
     collect_background_title(d);
     collect_nr_kills_tot(d);

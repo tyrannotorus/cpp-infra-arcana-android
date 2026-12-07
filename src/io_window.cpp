@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -11,6 +11,7 @@
 #include "SDL.h"
 #include "SDL_video.h"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "io_display.hpp"
 #include "io_internal.hpp"
@@ -79,7 +80,7 @@ static void update_rendering_offsets()
     const auto window_logical_px_dims =
         io::window_px_dims().scaled_down(scale_factor);
 
-    const auto screen_panel_logical_px_dims = io::panel_px_dims(Panel::screen);
+    const auto screen_panel_logical_px_dims = coords::panel_px_dims(Panel::screen);
 
     const auto rendering_px_offset =
         calc_offsets_to_center_rectangle(
@@ -159,7 +160,7 @@ P sdl_window_gui_dims()
         window_px_dims().scaled_down(
             config::video_scale_factor());
 
-    return io::px_to_gui_coords(logical_px_dims);
+    return coords::px_to_gui(logical_px_dims);
 }
 
 P window_px_dims()

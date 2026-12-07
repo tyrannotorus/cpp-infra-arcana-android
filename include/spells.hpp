@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -18,10 +18,15 @@
 class Spell;
 struct P;
 
+namespace terrain
+{
+class Terrain;
+}  // namespace terrain
+
 namespace prop
 {
 enum class Id;
-};  // namespace prop
+}  // namespace prop
 
 namespace actor
 {
@@ -31,7 +36,7 @@ class Actor;
 namespace audio
 {
 enum class SfxId;
-};  // namespace audio
+}  // namespace audio
 
 namespace terrain
 {
@@ -78,12 +83,13 @@ enum class SpellId
     threat_projection,
 
     // Domain: Mind
+    clairvoyance,
     control_object,
     erudition,
     identify,
     premonition,
+    projected_strike,
     see_invis,
-    spectral_weapons,
     transmut,
 
     // Domain: Time
@@ -112,6 +118,7 @@ enum class SpellId
     //
 
     // (No domain)
+    brilliance,
     cleansing_fire,
     purge,
     sanctuary,
@@ -138,11 +145,10 @@ enum class SpellId
     blind,
     burn,
     deafen,
-    disease,
     force_bolt,
     heal_others,
     knockback,
-    mi_go_hypno,
+    hypno,
     summon_random,
     summon_tentacles,
     summon_water_creature,
@@ -201,6 +207,12 @@ enum class SpellCostType
     hit_points
 };
 
+enum class SpellNameType
+{
+    plain,
+    a,
+};
+
 namespace spells
 {
 Spell* make(SpellId spell_id);
@@ -208,6 +220,9 @@ Spell* make(SpellId spell_id);
 SpellId str_to_spell_id(const std::string& str);
 
 std::string spell_domain_title(SpellDomain domain);
+
+// Abbreviated spell domain titles.
+std::string spell_domain_title_short(SpellDomain domain);
 
 SpellSkill str_to_spell_skill_id(const std::string& str);
 
@@ -219,7 +234,9 @@ terrain::DidOpen run_opening_spell_effect_at(const P& pos, SpellSkill skill);
 
 terrain::DidClose run_close_spell_effect_at(const P& pos, SpellSkill skill);
 
-void run_mi_go_hypno_effect(actor::Actor& target);
+void run_hypno_spell_effect(actor::Actor& target, SpellSkill skill);
+
+bool allow_properties_prevent_player_intr_spell(SpellId id);
 
 }  // namespace spells
 
@@ -244,10 +261,12 @@ public:
 
     virtual bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const
+        const std::vector<actor::Actor*>& seen_targets,
+        const SpellSkill skill) const
     {
         (void)mon;
         (void)seen_targets;
+        (void)skill;
 
         return false;
     }
@@ -257,14 +276,13 @@ public:
         return 3;
     }
 
-    virtual std::string name() const = 0;
+    virtual std::string name(SpellNameType name_type = SpellNameType::plain) const = 0;
 
     virtual SpellId id() const = 0;
 
     virtual SpellDomain domain() const = 0;
 
-    // Casting a memorized tenebrous spell disables it (i.e. single use,
-    // until it it re-enabled).
+    // Casting a memorized tenebrous spell disables it (i.e. single use, until it it re-enabled).
     virtual bool is_tenebrous() const
     {
         return false;
@@ -297,7 +315,7 @@ protected:
 
     virtual bool is_noisy(SpellSkill skill) const = 0;
 
-    void on_resist(actor::Actor& target) const;
+    void on_resist(actor::Actor& target, const actor::Actor* caster) const;
 
     bool m_is_disabled {false};
 };
@@ -309,11 +327,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -346,11 +365,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -381,11 +401,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -416,11 +437,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -458,11 +480,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -493,11 +516,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -532,7 +556,7 @@ class SpellThreatProjection : public Spell
 public:
     SpellThreatProjection() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -565,11 +589,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -615,7 +640,7 @@ public:
 
     virtual int mon_cooldown() const = 0;
 
-    virtual std::string name() const = 0;
+    virtual std::string name(SpellNameType name_type) const = 0;
 
     virtual SpellId id() const = 0;
 
@@ -647,7 +672,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -672,7 +697,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -685,8 +710,6 @@ class GnawingTorrent : public BoltImpl
 {
 public:
     GnawingTorrent() = default;
-
-    SpellShock shock_type() const override;
 
     Range damage(SpellSkill skill) const override;
 
@@ -701,7 +724,7 @@ public:
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -720,11 +743,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -766,11 +790,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -800,8 +825,7 @@ private:
     void run_effect_on_target(
         actor::Actor* caster,
         actor::Actor& target,
-        SpellSkill skill,
-        PlayerAwareOfCast player_aware) const;
+        SpellSkill skill) const;
 
     void do_damage_on_target(
         actor::Actor& target,
@@ -820,9 +844,10 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -857,11 +882,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -894,7 +920,7 @@ class SpellMirrorImages : public Spell
 public:
     SpellMirrorImages() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -922,12 +948,12 @@ private:
     void on_mirror_image_summoned(actor::Actor* mon, SpellSkill skill) const;
 };
 
-class SpellSpectralWeapons : public Spell
+class SpellProjectedStrike : public Spell
 {
 public:
-    SpellSpectralWeapons() = default;
+    SpellProjectedStrike() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -948,14 +974,11 @@ private:
 
     bool is_noisy(SpellSkill skill) const override;
 
-    Range duration_range(SpellSkill skill) const;
-
-    void on_mon_summoned(
-        item::Item* item,
-        actor::Actor* mon,
-        SpellSkill skill) const;
+    std::vector<const item::Item*> get_weapons(SpellSkill skill) const;
 
     int max_nr_weapons(SpellSkill skill) const;
+
+    int hit_chance_bonus(SpellSkill skill) const;
 };
 
 class SpellControlObject : public Spell
@@ -963,7 +986,7 @@ class SpellControlObject : public Spell
 public:
     SpellControlObject() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -987,12 +1010,12 @@ private:
     bool is_noisy(SpellSkill skill) const override;
 };
 
-class SpellCleansingFire : public Spell
+class SpellBrilliance : public Spell
 {
 public:
-    SpellCleansingFire() = default;
+    SpellBrilliance() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1013,6 +1036,38 @@ private:
 
     bool is_noisy(SpellSkill skill) const override;
 
+    void run_effect_on_creature(actor::Actor* actor, SpellSkill skill) const;
+
+    Range light_dmg_range(SpellSkill skill) const;
+
+    Range light_sensitive_duration_range(SpellSkill skill) const;
+};
+
+class SpellCleansingFire : public Spell
+{
+public:
+    SpellCleansingFire() = default;
+
+    std::string name(SpellNameType name_type) const override;
+
+    SpellId id() const override;
+
+    SpellDomain domain() const override;
+
+    SpellShock shock_type() const override;
+
+    std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+    void run_effect(
+        actor::Actor* caster,
+        SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const override;
+
+private:
+    int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+    bool is_noisy(SpellSkill skill) const override;
     Range burn_duration_range() const;
 };
 
@@ -1021,7 +1076,7 @@ class SpellSanctuary : public Spell
 public:
     SpellSanctuary() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1050,7 +1105,7 @@ class SpellPurge : public Spell
 public:
     SpellPurge() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1083,7 +1138,7 @@ class SpellFrenzy : public Spell
 public:
     SpellFrenzy() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1112,7 +1167,7 @@ class SpellBless : public Spell
 public:
     SpellBless() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1142,7 +1197,7 @@ enum class CancelledPropIncludeInDescr
     yes,
 };
 
-enum class CancelledPropAllowCancelPermanent
+enum class CancelledPropAllowPermanent
 {
     no,
     yes,
@@ -1153,11 +1208,10 @@ struct CancelledPropData
     prop::Id id;
 
     // Include it in the lits of cancelled effects?
-    CancelledPropIncludeInDescr include_in_descr {
-        CancelledPropIncludeInDescr::yes};
+    CancelledPropIncludeInDescr include_in_descr {CancelledPropIncludeInDescr::yes};
 
-    CancelledPropAllowCancelPermanent allow_cancel_permanent_effect {
-        CancelledPropAllowCancelPermanent::no};
+    // Allow cancel permanent effects?
+    CancelledPropAllowPermanent allow_cancel_permanent_effect {CancelledPropAllowPermanent::no};
 };
 
 class SpellCancellation : public Spell
@@ -1165,7 +1219,7 @@ class SpellCancellation : public Spell
 public:
     SpellCancellation() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1182,6 +1236,13 @@ public:
         PlayerAwareOfCast player_aware) const override;
 
 private:
+    int mon_cooldown() const override;
+
+    bool allow_mon_cast_now(
+        const actor::Actor& mon,
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
+
     int max_dist(SpellSkill skill) const;
 
     std::vector<CancelledPropData> negative_effect_types_cancelled() const;
@@ -1203,7 +1264,7 @@ class SpellInscribeBoundarySigil : public Spell
 public:
     SpellInscribeBoundarySigil() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1220,11 +1281,13 @@ public:
         PlayerAwareOfCast player_aware) const override;
 
 private:
-    int pct_chance_fade(SpellSkill skill) const;
+    Range nr_actions_prevented(SpellSkill skill) const;
 
     int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
 
     bool is_noisy(SpellSkill skill) const override;
+
+    terrain::Terrain* make_trap_mimic_terrain(const P& from_pos) const;
 };
 
 class SpellTransmut : public Spell
@@ -1232,7 +1295,7 @@ class SpellTransmut : public Spell
 public:
     SpellTransmut() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1264,12 +1327,43 @@ private:
     bool is_noisy(SpellSkill skill) const override;
 };
 
+class SpellClairvoyance : public Spell
+{
+public:
+    SpellClairvoyance() = default;
+
+    std::string name(SpellNameType name_type) const override;
+
+    SpellId id() const override;
+
+    SpellDomain domain() const override;
+
+    bool is_tenebrous() const override;
+
+    SpellShock shock_type() const override;
+
+    std::vector<std::string> descr_specific(SpellSkill skill) const override;
+
+    void run_effect(
+        actor::Actor* caster,
+        SpellSkill skill,
+        const std::vector<actor::Actor*>& seen_targets,
+        PlayerAwareOfCast player_aware) const override;
+
+private:
+    Range duration_range(SpellSkill skill) const;
+
+    int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
+
+    bool is_noisy(SpellSkill skill) const override;
+};
+
 class SpellLight : public Spell
 {
 public:
     SpellLight() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1304,11 +1398,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1337,11 +1432,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1374,11 +1470,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1407,7 +1504,7 @@ class SpellInvis : public Spell
 public:
     SpellInvis() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1440,11 +1537,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1475,11 +1573,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1508,11 +1607,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1541,7 +1641,7 @@ class SpellPremonition : public Spell
 public:
     SpellPremonition() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1559,7 +1659,8 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
 private:
     Range duration_range(SpellSkill skill) const;
@@ -1574,7 +1675,7 @@ class SpellErudition : public Spell
 public:
     SpellErudition() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1603,7 +1704,7 @@ class SpellIdentify : public Spell
 public:
     SpellIdentify() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1632,7 +1733,7 @@ class SpellBloodTempering : public Spell
 public:
     SpellBloodTempering() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1665,7 +1766,7 @@ class SpellThorns : public Spell
 public:
     SpellThorns() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1697,7 +1798,7 @@ class SpellCrimsonPassage : public Spell
 public:
     SpellCrimsonPassage() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1728,7 +1829,7 @@ class SpellSacrificeLife : public Spell
 public:
     SpellSacrificeLife() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1759,7 +1860,7 @@ class SpellShedImpurity : public Spell
 public:
     SpellShedImpurity() = default;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1787,39 +1888,6 @@ private:
     bool is_noisy(SpellSkill skill) const override;
 };
 
-class SpellDisease : public Spell
-{
-public:
-    SpellDisease() = default;
-
-    bool allow_mon_cast_now(
-        const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
-
-    int mon_cooldown() const override;
-
-    std::string name() const override;
-
-    SpellId id() const override;
-
-    SpellDomain domain() const override;
-
-    SpellShock shock_type() const override;
-
-    std::vector<std::string> descr_specific(SpellSkill skill) const override;
-
-    void run_effect(
-        actor::Actor* caster,
-        SpellSkill skill,
-        const std::vector<actor::Actor*>& seen_targets,
-        PlayerAwareOfCast player_aware) const override;
-
-private:
-    int base_max_cost(SpellSkill skill, const actor::Actor* caster) const override;
-
-    bool is_noisy(SpellSkill skill) const override;
-};
-
 class SpellBlind : public Spell
 {
 public:
@@ -1827,11 +1895,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1869,8 +1938,6 @@ public:
         const std::vector<std::string>& summon_bucket) const = 0;
 
     virtual int mon_cooldown() const;
-
-    virtual std::string appear_msg_override() const;
 };
 
 class SummonRandom : public SummonImpl
@@ -1906,8 +1973,6 @@ public:
         const std::vector<std::string>& summon_bucket) const override;
 
     int mon_cooldown() const override;
-
-    std::string appear_msg_override() const override;
 };
 
 class SpellSummon : public Spell
@@ -1918,11 +1983,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1962,11 +2028,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -1992,18 +2059,19 @@ private:
     Range regen_duration() const;
 };
 
-class SpellMiGoHypno : public Spell
+class SpellHypno : public Spell
 {
 public:
-    SpellMiGoHypno() = default;
+    SpellHypno() = default;
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2032,11 +2100,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2065,11 +2134,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 
@@ -2098,11 +2168,12 @@ public:
 
     bool allow_mon_cast_now(
         const actor::Actor& mon,
-        const std::vector<actor::Actor*>& seen_targets) const override;
+        const std::vector<actor::Actor*>& seen_targets,
+        SpellSkill skill) const override;
 
     int mon_cooldown() const override;
 
-    std::string name() const override;
+    std::string name(SpellNameType name_type) const override;
 
     SpellId id() const override;
 

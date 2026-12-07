@@ -1,7 +1,8 @@
 image: debian:bullseye
 
 before_script:
-        - apt-get update && apt-get install -y build-essential pulseaudio libpulse-dev libx11-dev libxrandr-dev libxext-dev libxi-dev libgl1-mesa-glx libgl1-mesa-dev libwayland-dev libwayland-egl-backend-dev libasound2-dev cmake
+        - printf '%s\n' 'deb http://archive.debian.org/debian bullseye main' 'deb http://archive.debian.org/debian bullseye-updates main' 'deb http://archive.debian.org/debian-security bullseye-security main' > /etc/apt/sources.list
+        - apt-get update && apt-get install -y build-essential pulseaudio libpulse-dev libx11-dev libxrandr-dev libxext-dev libxi-dev libgl1-mesa-glx libgl1-mesa-dev libwayland-dev libwayland-egl-backend-dev libasound2-dev cmake ninja-build
         - gcc --version
         - g++ --version
         - ldd --version

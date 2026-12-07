@@ -1,4 +1,6 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
+
+set -eu
 
 # Script used for normalizing .ogg audio files to 44100 Hz.
 #
@@ -12,11 +14,27 @@
 #  ffprobe -i <filename>
 #
 
-set -eux
+probe() {
+    # $1 = stream field, $2 = file
+    ffprobe \
+        -v error \
+        -select_streams a:0 \
+        -show_entries "stream=$1" \
+        -of \
+        default=noprint_wrappers=1:nokey=1 \
+        "$2"
+}
 
-files=$*
+for f in "$@"; do
+    rate=$(probe sample_rate "$f")
+    channels=$(probe channels "$f")
 
-for f in ${files}; do
-    tmp_file=tmp.$(basename $f)
-    ffmpeg -i $f -ar 44100 -ac 1 ${tmp_file} && mv ${tmp_file} $f
+    if [[ "${rate}" == 44100 && "${channels}" == 1 ]]; then
+        continue
+    fi
+
+    echo "Normalizing: ${f} (${rate} Hz, ${channels} ch)"
+    tmp_file="$(dirname "$f")/tmp.$(basename "$f")"
+    ffmpeg -nostdin -v error -y -i "$f" -map 0:a:0 -ar 44100 -ac 1 "${tmp_file}"
+    mv "${tmp_file}" "$f"
 done

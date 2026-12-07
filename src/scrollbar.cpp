@@ -11,6 +11,7 @@
 
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "draw_box.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
@@ -118,7 +119,7 @@ R track_px_rect(const R& content_px)
     // Right edge just inside the fullscreen border box line - a content
     // area spans the content column, so its bar belongs at the frame
     const int x1 =
-        io::gui_to_px_coords(
+        coords::gui_to_px(
             P(panels::screen_box_area().p1.x, 0))
             .x -
         1;

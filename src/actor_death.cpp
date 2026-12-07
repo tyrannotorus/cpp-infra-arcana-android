@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -40,15 +40,16 @@
 // -----------------------------------------------------------------------------
 static bool try_use_talisman_of_resurrection(actor::Actor& actor)
 {
-    const auto artifact_id = item::Id::resurrect_talisman;
+    const auto artifact_id = item::Id::talisman_of_resurrection;
 
-    // Player has the Talisman of Resurrection, and died of physical damage?
     if (!actor::is_player(&actor) ||
         !actor.m_inv.has_item_in_backpack(artifact_id) ||
-        (map::g_player->insanity() >= 100) ||
+        (actor::player_insanity() >= 100) ||
         (actor.m_sp <= 0)) {
         return false;
     }
+
+    // Player has the Talisman of Resurrection, and died of physical damage.
 
     actor.m_inv.decr_item_type_in_backpack(artifact_id);
 
@@ -97,7 +98,7 @@ static bool try_use_talisman_of_resurrection(actor::Actor& actor)
 
     game::add_history_event("Was brought back from the dead");
 
-    map::g_player->incr_shock(50.0, ShockSrc::misc);
+    actor::incr_player_shock(50.0, ShockSrc::misc);
 
     return true;
 }
@@ -199,7 +200,7 @@ void kill(
 
 void print_mon_death_msg(const actor::Actor& actor)
 {
-    const std::string msg = actor::death_msg(actor);
+    const std::string msg = actor.death_msg();
 
     if (!msg.empty()) {
         msg_log::add(msg);

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -73,7 +73,7 @@ static bool is_player_aware_of_hostile_mon_at(const P& pos)
 
     return (
         mon &&
-        actor::is_player_aware_of_me(*mon) &&
+        mon->is_player_aware_of_me() &&
         !map::g_player->is_leader_of(mon));
 }
 
@@ -134,7 +134,7 @@ static void affect_move_dir_affected_by_boundary_sigils(const actor::Actor& acto
     dir = Dir::center;
 
     if (actor::can_player_see_actor(actor)) {
-        const std::string name = text_format::first_to_upper(actor::name_the(actor));
+        const std::string name = text_format::first_to_upper(actor.name_the());
 
         msg_log::add(name + " is stopped at the boundary.");
     }
@@ -268,6 +268,17 @@ void run_alter_env_effect(const P& origin, const int change_pos_one_in_n)
     }
 }
 
+void stop_gripping_player(const actor::Actor& actor)
+{
+    if (map::g_player->m_properties.has(prop::Id::gripped)) {
+        auto* const gripped =
+            static_cast<prop::Gripped*>(
+                map::g_player->m_properties.prop(prop::Id::gripped));
+
+        gripped->remove_actor_gripping(actor);
+    }
+}
+
 Prop::Prop(Id id) :
     m_id(id),
     m_data(&g_data[(size_t)id]),
@@ -289,6 +300,13 @@ void Blessed::on_applied()
 {
     m_owner->m_properties.end_prop(
         Id::cursed,
+        PropEndConfig(
+            PropEndAllowCallEndHook::no,
+            PropEndAllowMsg::no,
+            PropEndAllowHistoricMsg::yes));
+
+    m_owner->m_properties.end_prop(
+        Id::doomed,
         PropEndConfig(
             PropEndAllowCallEndHook::no,
             PropEndAllowMsg::no,
@@ -386,7 +404,7 @@ bool Doomed::allow_read_chance(const Verbose verbose) const
             else if (actor::can_player_see_actor(*m_owner)) {
                 const std::string name =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg_log::add(name + " " + common_text::g_miscast_mon);
             }
@@ -409,7 +427,7 @@ bool Doomed::allow_cast_intr_spell_chance(const Verbose verbose) const
             else if (actor::can_player_see_actor(*m_owner)) {
                 const std::string name =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg_log::add(name + " " + common_text::g_miscast_mon);
             }
@@ -470,6 +488,12 @@ int Premonition::ability_mod(const AbilityId ability) const
 int Entangled::ability_mod(AbilityId ability) const
 {
     switch (ability) {
+    case AbilityId::ranged:
+        return -10;
+
+    case AbilityId::melee:
+        return -20;
+
     case AbilityId::dodging:
         return -20;
 
@@ -519,7 +543,7 @@ PropEnded Entangled::affect_move_dir(Dir& dir)
         if (actor::can_player_see_actor(*m_owner)) {
             const std::string actor_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(*m_owner));
+                    m_owner->name_the());
 
             msg_log::add(
                 actor_name_the + " struggles to tear free.",
@@ -569,6 +593,9 @@ bool Entangled::try_player_end_with_machete()
 int Stuck::ability_mod(const AbilityId ability) const
 {
     switch (ability) {
+    case AbilityId::melee:
+        return -20;
+
     case AbilityId::dodging:
         return -20;
 
@@ -602,7 +629,7 @@ PropEnded Stuck::affect_move_dir(Dir& dir)
         if (actor::can_player_see_actor(*m_owner)) {
             const std::string actor_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(*m_owner));
+                    m_owner->name_the());
 
             msg_log::add(
                 actor_name_the + " struggles to pull free.",
@@ -649,6 +676,17 @@ void ExtraHasted::on_applied()
             PropEndAllowHistoricMsg::yes));
 }
 
+int Ethereal::ability_mod(const AbilityId ability) const
+{
+    switch (ability) {
+    case AbilityId::dodging:
+        return 50;
+
+    default:
+        return 0;
+    }
+}
+
 PropEnded Undead::affect_move_dir(Dir& dir)
 {
     affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
@@ -663,18 +701,21 @@ PropEnded OuterBeing::affect_move_dir(Dir& dir)
     return PropEnded::no;
 }
 
-PropEnded Summoned::affect_move_dir(Dir& dir)
-{
-    affect_move_dir_affected_by_boundary_sigils(*m_owner, dir);
-
-    return PropEnded::no;
-}
-
 void Summoned::on_end()
 {
     m_owner->m_state = ActorState::destroyed;
 
     actor::unset_actor_as_leader_and_target_for_all_mon(m_owner);
+}
+
+void Infected::save() const
+{
+    saving::put_bool(m_has_warned);
+}
+
+void Infected::load()
+{
+    m_has_warned = saving::get_bool();
 }
 
 PropEnded Infected::on_actor_turn()
@@ -689,19 +730,9 @@ PropEnded Infected::on_actor_turn()
 
             return PropEnded::no;
         }
-
-        if ((m_nr_turns_left < 20) &&
-            !has_warned &&
-            rnd::coin_toss()) {
-            msg_log::add(
-                "My infection is getting worse!",
-                colors::msg_note(),
-                MsgInterruptPlayer::no,
-                MorePromptOnMsg::yes);
-
-            has_warned = true;
-        }
     }
+
+    handle_warn_player();
 
     const bool apply_disease = (m_nr_turns_left <= 1);
 
@@ -731,6 +762,38 @@ PropEnded Infected::on_actor_turn()
     msg_log::more_prompt();
 
     return PropEnded::yes;
+}
+
+void Infected::on_more(const Prop& new_prop)
+{
+    (void)new_prop;
+
+    if (m_nr_turns_left < 4) {
+        return;
+    }
+
+    m_nr_turns_left = (m_nr_turns_left * 3) / 4;
+
+    if (actor::is_player(m_owner)) {
+        msg_log::add("The infection festers!", colors::msg_note());
+    }
+}
+
+void Infected::handle_warn_player()
+{
+    if (!actor::is_player(m_owner)) {
+        return;
+    }
+
+    if ((m_nr_turns_left < 20) && !m_has_warned && rnd::coin_toss()) {
+        msg_log::add(
+            "My infection is getting worse!",
+            colors::msg_note(),
+            MsgInterruptPlayer::no,
+            MorePromptOnMsg::yes);
+
+        m_has_warned = true;
+    }
 }
 
 void Infected::on_applied()
@@ -813,7 +876,7 @@ void PossessedByZuul::on_death()
     if (actor::can_player_see_actor(*m_owner)) {
         const std::string& name1 =
             text_format::first_to_upper(
-                actor::name_the(*m_owner));
+                m_owner->name_the());
 
         const std::string& name2 = actor::g_data["MON_ZUUL"].name_the;
 
@@ -859,7 +922,7 @@ void Shapeshifts::on_placed()
 
 void Shapeshifts::on_std_turn()
 {
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return;
     }
 
@@ -997,7 +1060,7 @@ void Shapeshifts::shapeshift(const Verbose verbose) const
             << "Failed to spawn shapeshift monster "
             << "'" << mon_id << "'"
             << " From previous monster "
-            << "'" << actor::name_a(*m_owner) << "'"
+            << "'" << m_owner->name_a() << "'"
             << " on terrain "
             << "'" << map::g_terrain.at(m_owner->m_pos)->name(Article::a) << "'"
             << "\n";
@@ -1015,7 +1078,7 @@ void Shapeshifts::shapeshift(const Verbose verbose) const
         const int hp_pct_prev = (m_owner->m_hp * 100) / max_hp_prev;
         const int hp_pct_new = std::clamp(hp_pct_prev + 15, 1, 100);
 
-        mon->m_hp = (actor::max_hp(*mon) * hp_pct_new) / 100;
+        mon->m_hp = (mon->max_hp() * hp_pct_new) / 100;
 
         // New HP value should be >= 0, and also not "unreasonably" high
         mon->m_hp = std::clamp(mon->m_hp, 1, 10'000);
@@ -1052,7 +1115,7 @@ PropEnded ZealotStop::affect_move_dir(Dir& dir)
 {
     const int stop_pct_chance = 7;
 
-    if (!actor::is_alive(*m_owner) ||
+    if (!m_owner->is_alive() ||
         !m_owner->m_properties.allow_act() ||
         (dir == Dir::center) ||
         m_owner->m_properties.has(prop::Id::burning) ||
@@ -1065,7 +1128,7 @@ PropEnded ZealotStop::affect_move_dir(Dir& dir)
     }
 
     if (actor::can_player_see_actor(*m_owner)) {
-        const auto name = text_format::first_to_upper(actor::name_the(*m_owner));
+        const auto name = text_format::first_to_upper(m_owner->name_the());
 
         msg_log::add(name + " stops and gropes about.");
     }
@@ -1098,7 +1161,7 @@ int Poisoned::ability_mod(const AbilityId ability) const
 
 PropEnded Poisoned::on_actor_turn()
 {
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return PropEnded::no;
     }
 
@@ -1118,7 +1181,7 @@ void Poisoned::handle_damage() const
     int dmg = rnd::range(1, 2);
 
     const int hp = m_owner->m_hp;
-    const int max_hp = actor::max_hp(*m_owner);
+    const int max_hp = m_owner->max_hp();
     const int hp_threshold = (max_hp / 2);
 
     if (max_hp == 1) {
@@ -1142,7 +1205,7 @@ void Poisoned::handle_damage() const
         // Is seen monster
         const std::string actor_name_the =
             text_format::first_to_upper(
-                actor::name_the(*m_owner));
+                m_owner->name_the());
 
         msg_log::add(actor_name_the + " suffers from poisoning!");
     }
@@ -1217,7 +1280,7 @@ int Terrified::ability_mod(const AbilityId ability) const
 {
     switch (ability) {
     case AbilityId::dodging:
-        return 20;
+        return 10;
 
     case AbilityId::ranged:
         return -20;
@@ -1262,9 +1325,7 @@ PropEnded Nailed::affect_move_dir(Dir& dir)
 
     // Allow the player to melee attack adjacent known monsters
     if (actor::is_player(m_owner)) {
-        const auto intended_target =
-            m_owner->m_pos +
-            dir_utils::offset(dir);
+        const auto intended_target = m_owner->m_pos + dir_utils::offset(dir);
 
         if (is_player_aware_of_hostile_mon_at(intended_target)) {
             return PropEnded::no;
@@ -1274,26 +1335,22 @@ PropEnded Nailed::affect_move_dir(Dir& dir)
     dir = Dir::center;
 
     if (actor::is_player(m_owner)) {
-        msg_log::add(
-            "I struggle to tear out the spike!",
-            colors::msg_bad());
+        msg_log::add("I struggle to tear out the spike!", colors::msg_bad());
     }
     else {
         // Is monster
         if (actor::can_player_see_actor(*m_owner)) {
             const std::string actor_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(*m_owner));
+                    m_owner->name_the());
 
-            msg_log::add(
-                actor_name_the + " struggles in pain!",
-                colors::msg_good());
+            msg_log::add(actor_name_the + " struggles in pain!", colors::msg_good());
         }
     }
 
     actor::hit(*m_owner, rnd::range(1, 3), DmgType::pure, nullptr);
 
-    if (!actor::is_alive(*m_owner) || !rnd::one_in(4)) {
+    if (!m_owner->is_alive() || !rnd::one_in(4)) {
         return PropEnded::no;
     }
 
@@ -1306,7 +1363,7 @@ PropEnded Nailed::affect_move_dir(Dir& dir)
         else if (actor::can_player_see_actor(*m_owner)) {
             const std::string actor_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(*m_owner));
+                    m_owner->name_the());
 
             msg_log::add(actor_name_the + " tears out a spike!");
         }
@@ -1330,6 +1387,148 @@ int Nailed::ability_mod(const AbilityId ability) const
     default:
         return 0;
     }
+}
+
+PropEnded Gripped::affect_move_dir(Dir& dir)
+{
+    if (dir == Dir::center) {
+        return PropEnded::no;
+    }
+
+    // Allow the player to melee attack adjacent known monsters
+    if (actor::is_player(m_owner)) {
+        const auto intended_target = m_owner->m_pos + dir_utils::offset(dir);
+
+        if (is_player_aware_of_hostile_mon_at(intended_target)) {
+            return PropEnded::no;
+        }
+    }
+
+    dir = Dir::center;
+
+    if (actor::is_player(m_owner)) {
+        msg_log::add("I struggle to tear free!", colors::msg_bad());
+    }
+
+    if (rnd::coin_toss()) {
+        m_owner->m_properties.end_prop(id());
+
+        return PropEnded::yes;
+    }
+
+    return PropEnded::no;
+}
+
+PropEnded Gripped::on_actor_turn()
+{
+    // Additional properties that prevent gripping if the gripper has any of these properties.
+    //
+    // NOTE: Being unable to act also prevents gripping, so properties like paralyzed are not
+    // necessary to include here.
+    //
+    const std::vector<prop::Id> gripper_props_preventing_grip = {
+        prop::Id::burning,
+        prop::Id::terrified,
+        prop::Id::confused,
+        prop::Id::weakened,
+    };
+
+    auto should_remove = [&](const actor::Actor* actor) {
+        const bool gripping_actor_exists =
+            std::find(
+                std::begin(game_time::g_actors),
+                std::end(game_time::g_actors),
+                actor) != std::end(game_time::g_actors);
+
+        return (
+            !gripping_actor_exists ||
+            !m_owner->m_pos.is_adjacent(actor->m_pos) ||
+            !actor->is_alive() ||
+            !actor->m_properties.allow_act() ||
+            actor->m_properties.has_any(gripper_props_preventing_grip));
+    };
+
+    m_actors_gripping.erase(
+        std::remove_if(
+            std::begin(m_actors_gripping),
+            std::end(m_actors_gripping),
+            should_remove),
+        std::end(m_actors_gripping));
+
+    if (m_actors_gripping.empty()) {
+        TRACE << "No gripping actors remaining, ending gripping" << "\n";
+        end_gripping();
+
+        return PropEnded::yes;
+    }
+
+    return PropEnded::no;
+}
+
+int Gripped::ability_mod(const AbilityId ability) const
+{
+    switch (ability) {
+    case AbilityId::ranged:
+        return -10;
+
+    case AbilityId::melee:
+        return -20;
+
+    case AbilityId::dodging:
+        return -20;
+
+    default:
+        return 0;
+    }
+}
+
+void Gripped::add_actor_gripping(const actor::Actor& actor)
+{
+    TRACE << "Adding actor as gripping: " << actor.name_a() << "\n";
+
+    if (!is_actor_gripping(actor)) {
+        m_actors_gripping.push_back(&actor);
+    }
+}
+
+void Gripped::remove_actor_gripping(const actor::Actor& actor)
+{
+    TRACE << "Removing actor as gripping: " << actor.name_a() << "\n";
+
+    m_actors_gripping.erase(
+        std::remove(
+            std::begin(m_actors_gripping),
+            std::end(m_actors_gripping),
+            &actor),
+        std::end(m_actors_gripping));
+
+    if (m_actors_gripping.empty()) {
+        TRACE << "No gripping actors remaining, ending gripping" << "\n";
+        end_gripping();
+    }
+}
+
+bool Gripped::is_actor_gripping(const actor::Actor& actor) const
+{
+    return (
+        std::find(
+            std::begin(m_actors_gripping),
+            std::end(m_actors_gripping),
+            &actor) != std::end(m_actors_gripping));
+}
+
+void Gripped::end_gripping()
+{
+    prop::PropEndConfig cfg(
+        prop::PropEndAllowCallEndHook::no,
+        prop::PropEndAllowMsg::yes,
+        prop::PropEndAllowHistoricMsg::yes);
+
+    if (!m_owner->m_properties.allow_act()) {
+        cfg.allow_msg = PropEndAllowMsg::no;
+    }
+
+    m_owner->m_properties.end_prop(id(), cfg);
 }
 
 void Wound::save() const
@@ -1669,10 +1868,10 @@ std::vector<const actor::ActorData*> Hallucinating::get_allowed_fake_mon_data() 
 
         // HACK: Handle via actor data instead.
         if ((d.id == "MON_PLAYER") ||
-            (d.id == "MON_SPECTRAL_WPN") ||
             (d.id == "MON_STRANGE_COLOR") ||
             (d.id == "MON_CULTIST") ||
-            (d.id == "MON_TRANSCENDENT_RAT")) {
+            (d.id == "MON_TRANSCENDENT_RAT") ||
+            (d.id == "MON_MIRROR_IMAGE")) {
             continue;
         }
 
@@ -1845,7 +2044,7 @@ bool Frenzied::allow_move_dir(const Dir dir)
     const actor::Actor* actor_at_tgt = map::living_actor_at(new_pos);
 
     if (actor_at_tgt &&
-        actor::is_player_aware_of_me(*actor_at_tgt) &&
+        actor_at_tgt->is_player_aware_of_me() &&
         !actor_at_tgt->is_actor_my_leader(map::g_player)) {
         // There is a known hostile monster at the target position,
         // allow "moving" into it (i.e. try attacking it).
@@ -2027,7 +2226,7 @@ bool Burning::allow_read_chance(const Verbose verbose) const
             else if (actor::can_player_see_actor(*m_owner)) {
                 const std::string name =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg_log::add(
                     name +
@@ -2053,7 +2252,7 @@ bool Burning::allow_cast_intr_spell_chance(const Verbose verbose) const
             else if (actor::can_player_see_actor(*m_owner)) {
                 const std::string name =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
                 msg_log::add(
                     name +
@@ -2095,7 +2294,7 @@ PropEnded Flammable::on_actor_turn()
 
     for (actor::Actor* const actor : game_time::g_actors) {
         if ((actor != m_owner) &&
-            actor::is_alive(*actor) &&
+            actor->is_alive() &&
             actor->m_properties.has(Id::flammable) &&
             m_owner->m_pos.is_adjacent(actor->m_pos) &&
             !actor->m_properties.has(Id::burning)) {
@@ -2115,7 +2314,7 @@ std::optional<Color> Burning::override_actor_color() const
 
 PropActResult Recloaks::on_act()
 {
-    if (actor::is_alive(*m_owner) &&
+    if (m_owner->is_alive() &&
         !m_owner->m_properties.has(prop::Id::cloaked) &&
         rnd::one_in(8)) {
         Prop* prop_cloaked = prop::make(prop::Id::cloaked);
@@ -2484,7 +2683,7 @@ void LgtSens::raise_extra_damage_to(const int dmg)
 
 PropActResult Vortex::on_act()
 {
-    if (actor::is_player(m_owner) || !actor::is_alive(*m_owner)) {
+    if (actor::is_player(m_owner) || !m_owner->is_alive()) {
         return {};
     }
 
@@ -2546,11 +2745,11 @@ PropActResult Vortex::on_act()
         << "Player pos: "
         << player_pos.x << ", " << player_pos.y << "\n";
 
-    m_owner->make_player_aware_of_me();
+    actor::make_player_aware_of_mon(*m_owner);
 
     if (actor::can_player_see_actor(*m_owner)) {
         const auto name_the = text_format::first_to_upper(
-            actor::name_the(*m_owner));
+            m_owner->name_the());
 
         msg_log::add(name_the + " pulls me!");
     }
@@ -2598,29 +2797,25 @@ void SplitsOnDeath::on_death()
         return;
     }
 
-    const bool is_player_seeing_owner =
-        actor::can_player_see_actor(*m_owner);
+    const bool is_player_seeing_owner = actor::can_player_see_actor(*m_owner);
 
-    const int actor_max_hp = actor::max_hp(*m_owner);
+    const int actor_max_hp = m_owner->max_hp();
 
-    // Do not allow splitting if HP is reduced to this point (if the monster
-    // is killed "hard" enough, it doesn't split)
-    const bool is_very_destroyed =
-        m_owner->m_hp <=
-        (actor_max_hp * (-5));
+    // Do not allow splitting if HP is reduced to this point (if the monster is killed "hard"
+    // enough, it doesn't split).
+    const bool is_very_destroyed = m_owner->m_hp <= (actor_max_hp * (-5));
 
     const auto pos = m_owner->m_pos;
 
-    const auto f_id = map::g_terrain.at(pos)->id();
+    const auto terrain_id = map::g_terrain.at(pos)->id();
 
     if (is_very_destroyed ||
         m_owner->m_properties.has(prop::Id::burning) ||
-        (f_id == terrain::Id::chasm) ||
+        (terrain_id == terrain::Id::chasm) ||
         (game_time::g_actors.size() >= g_max_nr_actors_on_map)) {
         if (is_player_seeing_owner) {
             // Print a standard death message
             m_prevent_std_death_msg = false;
-
             actor::print_mon_death_msg(*m_owner);
         }
 
@@ -2631,9 +2826,7 @@ void SplitsOnDeath::on_death()
 
     if (is_player_seeing_owner) {
         // NOTE: This is printed instead of the standard death message
-        const std::string name =
-            text_format::first_to_upper(
-                actor::name_the(*m_owner));
+        const std::string name = text_format::first_to_upper(m_owner->name_the());
 
         msg_log::add(name + " splits.");
     }
@@ -2641,7 +2834,7 @@ void SplitsOnDeath::on_death()
     actor::Actor* const leader = m_owner->m_leader;
 
     const actor::MonSpawnResult spawned =
-        actor::spawn(pos, {2, actor::id(*m_owner)})
+        actor::spawn(pos, {2, m_owner->id()})
             .make_aware_of_player()
             .set_leader(leader);
 
@@ -2683,7 +2876,7 @@ void OthersTerrifiedOnDeath::on_death()
             continue;
         }
 
-        if (!actor::is_alive(*actor)) {
+        if (!actor->is_alive()) {
             continue;
         }
 
@@ -2707,15 +2900,14 @@ void OthersTerrifiedOnDeath::on_death()
 
 PropActResult CorpseEater::on_act()
 {
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return {};
     }
 
     auto did_action = DidAction::no;
 
-    // NOTE: Always try to feed if the player is the leader of the monster
-    // (its very annoying if your pet refuses to feed when it stands on a
-    // corpse), otherwise only occasionally feed.
+    // NOTE: Always try to feed if the player is the leader of the monster (its very annoying if
+    // your pet refuses to feed when it stands on a corpse), otherwise only occasionally feed.
     if (m_owner->is_actor_my_leader(map::g_player) || rnd::coin_toss()) {
         actor::try_eat_corpse(*m_owner);
 
@@ -2736,7 +2928,7 @@ PropActResult Teleports::on_act()
 {
     const int teleport_one_in_n = 12;
 
-    if (!actor::is_alive(*m_owner) || !rnd::one_in(teleport_one_in_n)) {
+    if (!m_owner->is_alive() || !rnd::one_in(teleport_one_in_n)) {
         return {};
     }
 
@@ -2756,7 +2948,7 @@ PropActResult TeleportsAway::on_act()
     const bool is_player_near = (dist <= 1);
 
     if (!is_player_near ||
-        !actor::is_alive(*m_owner) ||
+        !m_owner->is_alive() ||
         m_owner->is_actor_my_leader(map::g_player)) {
         return {};
     }
@@ -2816,7 +3008,7 @@ void Regenerating::on_std_turn()
         return;
     }
 
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return;
     }
 
@@ -2844,7 +3036,7 @@ void Regenerating::on_std_turn()
 
 PropActResult CorpseRises::on_act()
 {
-    if (!actor::is_corpse(*m_owner) ||
+    if (!m_owner->is_corpse() ||
         map::living_actor_at(m_owner->m_pos)) {
         return {};
     }
@@ -2869,7 +3061,7 @@ PropActResult CorpseRises::on_act()
 
     m_owner->m_state = ActorState::alive;
 
-    m_owner->m_hp = actor::max_hp(*m_owner) / 2;
+    m_owner->m_hp = m_owner->max_hp() / 2;
 
     --m_owner->m_data->nr_kills;
 
@@ -2885,10 +3077,10 @@ PropActResult CorpseRises::on_act()
             colors::text(),
             MsgInterruptPlayer::yes);
 
-        map::g_player->incr_shock(4.0, ShockSrc::see_mon);
+        actor::incr_player_shock(4.0, ShockSrc::see_mon);
     }
 
-    m_owner->become_aware_player(actor::AwareSource::other);
+    actor::become_aware_player(*m_owner, actor::AwareSource::other);
 
     game_time::tick();
 
@@ -2906,7 +3098,7 @@ void CorpseRises::on_death()
 {
     // If we have already risen before, and were killed again leaving a
     // corpse, destroy the corpse to prevent rising multiple times
-    if (actor::is_corpse(*m_owner) && m_has_risen) {
+    if (m_owner->is_corpse() && m_has_risen) {
         m_owner->m_state = ActorState::destroyed;
         m_owner->m_properties.on_destroyed_alive();
     }
@@ -2959,7 +3151,7 @@ void SpawnsZombiePartsOnDestroyed::try_spawn_zombie_parts() const
 
     const int mon_choice = rnd::weighted_choice(weights);
 
-    const std::string my_name = actor::name_the(*m_owner);
+    const std::string my_name = m_owner->name_the();
 
     std::string spawn_msg;
 
@@ -3001,7 +3193,7 @@ void SpawnsZombiePartsOnDestroyed::try_spawn_zombie_parts() const
 
         msg_log::add(spawn_msg);
 
-        map::g_player->incr_shock(4.0, ShockSrc::see_mon);
+        actor::incr_player_shock(4.0, ShockSrc::see_mon);
     }
 
     ASSERT(!id_to_spawn.empty());
@@ -3051,7 +3243,7 @@ void BreedsBase::on_std_turn()
     const int spawn_new_one_in_n = 50;
     const int group_limit = 40;
 
-    if (actor::is_player(m_owner) || !actor::is_alive(*m_owner)) {
+    if (actor::is_player(m_owner) || !m_owner->is_alive()) {
         // Only living monsters allowed.
         return;
     }
@@ -3085,7 +3277,7 @@ void BreedsBase::on_std_turn()
     actor::MonSpawnResult spawned =
         actor::spawn(
             m_owner->m_pos,
-            {actor::id(*m_owner)},
+            {m_owner->id()},
             max_dist(),
             spawn_scattered(),
             allow_adj_to_actors())
@@ -3104,13 +3296,13 @@ void BreedsBase::on_std_turn()
             if (actor::can_player_see_actor(*spawned_mon)) {
                 const std::string name =
                     text_format::first_to_upper(
-                        actor::name_a(*spawned_mon));
+                        spawned_mon->name_a());
 
                 msg_log::add(name + " is spawned.");
             }
         });
 
-    if (actor::is_aware_of_player(*m_owner)) {
+    if (m_owner->is_aware_of_player()) {
         spawned.make_aware_of_player();
     }
 }
@@ -3149,84 +3341,9 @@ int BreedsScattered::max_dist() const
     return 4;
 }
 
-void VomitsOoze::on_std_turn()
-{
-    const int spawn_new_one_in_n = m_has_triggered_before ? 15 : 5;
-
-    if (actor::is_player(m_owner) ||
-        !actor::is_alive(*m_owner) ||
-        !actor::is_aware_of_player(*m_owner) ||
-        m_owner->m_properties.has(prop::Id::burning) ||
-        m_owner->m_properties.has(prop::Id::paralyzed) ||
-        (game_time::g_actors.size() >= g_max_nr_actors_on_map) ||
-        !rnd::one_in(spawn_new_one_in_n)) {
-        return;
-    }
-
-    std::string ooze_ids[] = {
-        "MON_OOZE_PUTRID",
-        "MON_OOZE_LURKING",
-        "MON_OOZE_POISON"};
-
-    std::vector<std::string> id_bucket;
-
-    for (const std::string& id : ooze_ids) {
-        const actor::ActorData& d = actor::g_data[id];
-
-        if (map::g_dlvl >= d.spawn_min_dlvl) {
-            id_bucket.push_back(id);
-        }
-    }
-
-    // Robustness - always allow at least Putrid Ooze
-    if (id_bucket.empty()) {
-        id_bucket.emplace_back("MON_OOZE_PUTRID");
-    }
-
-    if (actor::can_player_see_actor(*m_owner)) {
-        const auto parent_name =
-            text_format::first_to_upper(
-                actor::name_the(*m_owner));
-
-        msg_log::add(parent_name + " spews ooze.");
-    }
-
-    std::string id_to_spawn = rnd::element(id_bucket);
-
-    actor::Actor* const leader =
-        m_owner->m_leader
-        ? m_owner->m_leader
-        : m_owner;
-
-    actor::MonSpawnResult spawned =
-        actor::spawn(m_owner->m_pos, {id_to_spawn})
-            .set_leader(leader);
-
-    std::for_each(
-        std::begin(spawned.monsters),
-        std::end(spawned.monsters),
-        [](auto* const spawned_mon) {
-            Prop* prop_waiting = prop::make(prop::Id::waiting);
-
-            prop_waiting->set_duration(1);
-
-            spawned_mon->m_properties.apply(prop_waiting);
-        });
-
-    draw_blast_at_seen_actors(spawned.monsters, colors::white());
-
-    map::update_vision();
-
-    if (actor::is_aware_of_player(*m_owner)) {
-        spawned.make_aware_of_player();
-    }
-
-    m_has_triggered_before = true;
-}
-
 void ConfusesAdjacent::on_std_turn()
 {
-    if (!actor::is_alive(*m_owner) ||
+    if (!m_owner->is_alive() ||
         !actor::can_player_see_actor(*m_owner) ||
         !map::g_player->m_pos.is_adjacent(m_owner->m_pos)) {
         return;
@@ -3234,7 +3351,7 @@ void ConfusesAdjacent::on_std_turn()
 
     if (!map::g_player->m_properties.has(prop::Id::confused)) {
         const std::string msg =
-            text_format::first_to_upper(actor::name_the(*m_owner)) +
+            text_format::first_to_upper(m_owner->name_the()) +
             " bewilders me.";
 
         msg_log::add(msg);
@@ -3255,7 +3372,7 @@ void FrenzyPlayerOnSeen::on_player_see()
 
     if (!properties.has(prop::Id::frenzied) &&
         rnd::one_in(taunt_on_in_n)) {
-        const std::string name = text_format::first_to_upper(actor::name_the(*m_owner));
+        const std::string name = text_format::first_to_upper(m_owner->name_the());
 
         msg_log::add(name + " is taunting me!");
 
@@ -3286,7 +3403,7 @@ int AuraOfDecay::range() const
 
 void AuraOfDecay::on_std_turn()
 {
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return;
     }
 
@@ -3325,8 +3442,7 @@ void AuraOfDecay::run_effect_on_actors() const
         actor::hit(*actor, dmg, DmgType::pure, m_owner);
 
         if (!actor::is_player(actor)) {
-            actor->become_aware_player(
-                actor::AwareSource::other);
+            actor::become_aware_player(*actor, actor::AwareSource::other);
         }
     }
 }
@@ -3400,7 +3516,7 @@ void AuraOfDecay::print_msg_actor_hit(const actor::Actor& actor) const
 PropActResult MajorClaphamSummon::on_act()
 {
     if (actor::is_player(m_owner) ||
-        !actor::is_alive(*m_owner) ||
+        !m_owner->is_alive() ||
         !actor::is_player(m_owner->m_ai_state.target) ||
         !m_owner->m_ai_state.is_target_seen) {
         return {};
@@ -3465,7 +3581,7 @@ PropActResult MajorClaphamSummon::on_act()
 
     map::update_vision();
 
-    map::g_player->incr_shock(12.0, ShockSrc::see_mon);
+    actor::incr_player_shock(12.0, ShockSrc::see_mon);
 
     m_owner->m_properties.end_prop(id());
 
@@ -3482,7 +3598,7 @@ PropActResult MajorClaphamSummon::on_act()
 PropActResult AlliesPlayerGhoul::on_act()
 {
     if (actor::is_player(m_owner) ||
-        !actor::is_alive(*m_owner) ||
+        !m_owner->is_alive() ||
         !player_bon::is_bg(Bg::ghoul) ||
         m_owner->is_actor_my_leader(map::g_player)) {
         return {};
@@ -3506,11 +3622,11 @@ PropActResult AlliesPlayerGhoul::on_act()
         }
 
         if (actor::can_player_see_actor(*actor) &&
-            actor::is_alive(*actor) &&
+            actor->is_alive() &&
             !actor->is_actor_my_leader(map::g_player)) {
             const std::string actor_name =
                 text_format::first_to_upper(
-                    actor::name_the(*actor));
+                    actor->name_the());
 
             const std::string pronoun =
                 actor->m_data->is_unique
@@ -3548,33 +3664,43 @@ int HitChancePenaltyCurse::ability_mod(const AbilityId ability) const
     }
 }
 
-void MagicSearching::save() const
+void Clairvoyance::save() const
 {
-    saving::put_int(m_range);
-
     saving::put_bool(m_allow_reveal_items);
     saving::put_bool(m_allow_reveal_creatures);
 }
 
-void MagicSearching::load()
+void Clairvoyance::load()
 {
-    m_range = saving::get_int();
-
     m_allow_reveal_items = saving::get_bool();
     m_allow_reveal_creatures = saving::get_bool();
 }
 
-PropEnded MagicSearching::on_actor_turn()
+void Clairvoyance::on_applied()
+{
+    run_detection();
+}
+
+PropEnded Clairvoyance::on_actor_turn()
+{
+    run_detection();
+
+    return PropEnded::no;
+}
+
+void Clairvoyance::run_detection() const
 {
     ASSERT(actor::is_player(m_owner));
+
+    const int range = g_fov_radi_int;
 
     const int orig_x = map::g_player->m_pos.x;
     const int orig_y = map::g_player->m_pos.y;
 
-    const int x0 = std::max(0, orig_x - m_range);
-    const int y0 = std::max(0, orig_y - m_range);
-    const int x1 = std::min(map::w() - 1, orig_x + m_range);
-    const int y1 = std::min(map::h() - 1, orig_y + m_range);
+    const int x0 = std::max(0, orig_x - range);
+    const int y0 = std::max(0, orig_y - range);
+    const int x1 = std::min(map::w() - 1, orig_x + range);
+    const int y1 = std::min(map::h() - 1, orig_y + range);
 
     const std::vector<terrain::Id> terrain_types_revealed = {
         terrain::Id::trap,
@@ -3591,12 +3717,14 @@ PropEnded MagicSearching::on_actor_turn()
 
             const terrain::Id id = t->id();
 
-            const bool is_terrain_type_revealed =
+            bool is_terrain_type_revealed =
                 std::find(
                     std::begin(terrain_types_revealed),
                     std::end(terrain_types_revealed),
                     id) !=
                 std::end(terrain_types_revealed);
+
+            is_terrain_type_revealed = t->can_be_studied() || is_terrain_type_revealed;
 
             if (is_terrain_type_revealed) {
                 if (t->is_hidden()) {
@@ -3623,16 +3751,22 @@ PropEnded MagicSearching::on_actor_turn()
             const auto& p = actor->m_pos;
 
             if (actor::is_player(actor) ||
-                !actor::is_alive(*actor) ||
-                (king_dist(map::g_player->m_pos, p) > m_range)) {
+                !actor->is_alive() ||
+                (king_dist(map::g_player->m_pos, p) > range)) {
                 continue;
             }
 
-            actor->make_player_aware_of_me(det_mon_multiplier);
+            actor::make_player_aware_of_mon(*actor, det_mon_multiplier);
         }
     }
+}
 
-    return PropEnded::no;
+void Clairvoyance::on_more(const Prop& new_prop)
+{
+    auto new_effect = static_cast<const Clairvoyance&>(new_prop);
+
+    m_allow_reveal_items = m_allow_reveal_items || new_effect.m_allow_reveal_items;
+    m_allow_reveal_creatures = m_allow_reveal_creatures || new_effect.m_allow_reveal_creatures;
 }
 
 bool CannotReadCurse::allow_read_absolute(const Verbose verbose) const
@@ -3646,7 +3780,7 @@ bool CannotReadCurse::allow_read_absolute(const Verbose verbose) const
 
 PropActResult FrenziesSelf::on_act()
 {
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return {};
     }
 
@@ -3660,7 +3794,7 @@ PropActResult FrenziesSelf::on_act()
         return {};
     }
 
-    const bool is_low_hp = (m_owner->m_hp <= (actor::max_hp(*m_owner) / 2));
+    const bool is_low_hp = (m_owner->m_hp <= (m_owner->max_hp() / 2));
 
     if (!is_low_hp) {
         return {};
@@ -3679,7 +3813,7 @@ PropActResult FrenziesSelf::on_act()
 
 PropActResult FrenziesFollowers::on_act()
 {
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return {};
     }
 
@@ -3730,7 +3864,7 @@ PropActResult FrenziesFollowers::on_act()
     snd.run();
 
     if (actor::can_player_see_actor(*m_owner)) {
-        const std::string name = text_format::first_to_upper(actor::name_the(*m_owner));
+        const std::string name = text_format::first_to_upper(m_owner->name_the());
 
         msg_log::add(name + " stirs up a great frenzy!");
     }
@@ -3757,9 +3891,9 @@ PropActResult FrenziesFollowers::on_act()
 
 PropActResult SummonsLocusts::on_act()
 {
-    if (!actor::is_alive(*m_owner) ||
+    if (!m_owner->is_alive() ||
         m_has_summoned ||
-        !actor::is_aware_of_player(*m_owner)) {
+        !m_owner->is_aware_of_player()) {
         return {};
     }
 
@@ -3775,11 +3909,11 @@ PropActResult SummonsLocusts::on_act()
     }
 
     if (actor::can_player_see_actor(*m_owner)) {
-        const std::string name = text_format::first_to_upper(actor::name_the(*m_owner));
+        const std::string name = text_format::first_to_upper(m_owner->name_the());
 
         msg_log::add(name + " calls a plague of Locusts!");
 
-        map::g_player->incr_shock(12.0, ShockSrc::misc);
+        actor::incr_player_shock(12.0, ShockSrc::misc);
     }
 
     actor::Actor* const leader_of_spawned_mon =
@@ -3822,93 +3956,6 @@ PropActResult SummonsLocusts::on_act()
     return result;
 }
 
-SpectralWpn::SpectralWpn() :
-    Prop(prop::Id::spectral_wpn) {}
-
-void SpectralWpn::on_death()
-{
-    // Remove the item from the inventory to avoid dropping it on the floor
-    // (but do not yet delete the item, in case it's still being used in the
-    // the call stack)
-    item::Item* const item =
-        m_owner->m_inv.remove_item_in_slot(
-            SlotId::wpn,
-            false);  // Do not delete the item
-
-    m_discarded_item.reset(item);
-}
-
-std::string SpectralWpn::get_weapon_name() const
-{
-    item::Item* item = m_owner->m_inv.item_in_slot(SlotId::wpn);
-
-    ASSERT(item);
-
-    std::string name =
-        item->name(
-            ItemNameType::plain,
-            ItemNameInfo::yes,
-            ItemNameAttackInfo::none);
-
-    // HACK: Remove all characters from the first comma. This is intended to
-    // give unique weapons a more sensible name - e.g. "Spectral Gahana",
-    // instead of "Spectral Gahana, The Black Dagger".
-    const size_t comma_pos = name.find_first_of(',');
-
-    if (comma_pos != std::string::npos) {
-        name.erase(comma_pos, name.size());
-    }
-
-    return name;
-}
-
-std::optional<std::string> SpectralWpn::override_actor_name_the() const
-{
-    return "The Spectral " + get_weapon_name();
-}
-
-std::optional<std::string> SpectralWpn::override_actor_name_a() const
-{
-    return "A Spectral " + get_weapon_name();
-}
-
-std::optional<char> SpectralWpn::override_actor_character() const
-{
-    item::Item* item = m_owner->m_inv.item_in_slot(SlotId::wpn);
-
-    ASSERT(item);
-
-    return item->character();
-}
-
-std::optional<gfx::TileId> SpectralWpn::override_actor_tile() const
-{
-    item::Item* item = m_owner->m_inv.item_in_slot(SlotId::wpn);
-
-    ASSERT(item);
-
-    return item->tile();
-}
-
-std::optional<std::string> SpectralWpn::override_actor_descr() const
-{
-    item::Item* item = m_owner->m_inv.item_in_slot(SlotId::wpn);
-
-    ASSERT(item);
-
-    std::string str =
-        item->name(
-            ItemNameType::a,
-            ItemNameInfo::yes,
-            ItemNameAttackInfo::none);
-
-    str = text_format::first_to_upper(str);
-
-    str += ", floating through the air as if wielded by an invisible hand.";
-
-    return str;
-}
-
 void Thorns::save() const
 {
     saving::put_int(m_dmg);
@@ -3931,7 +3978,7 @@ PropEnded Thorns::on_hit(
         return PropEnded::no;
     }
 
-    if (!actor::is_alive(*m_owner)) {
+    if (!m_owner->is_alive()) {
         return PropEnded::no;
     }
 
@@ -3995,7 +4042,7 @@ void Thorns::print_msg_player_retaliate_mon(
     std::string target_name;
 
     if (player_see_target) {
-        target_name = actor::name_the(target);
+        target_name = target.name_the();
     }
     else {
         target_name = "it";
@@ -4014,7 +4061,7 @@ void Thorns::print_msg_mon_retaliate_player() const
     std::string retaliator_name;
 
     if (player_see_retaliator) {
-        retaliator_name = actor::name_the(*m_owner);
+        retaliator_name = m_owner->name_the();
     }
     else {
         retaliator_name = "it";
@@ -4043,14 +4090,14 @@ void Thorns::print_msg_mon_retaliate_mon(
     if (player_see_retaliator) {
         retaliator_name =
             text_format::first_to_upper(
-                actor::name_the(*m_owner));
+                m_owner->name_the());
     }
     else {
         retaliator_name = "It";
     }
 
     if (player_see_target) {
-        target_name = actor::name_the(target);
+        target_name = target.name_the();
     }
     else {
         target_name = "it";

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -205,12 +205,12 @@ HighscoreEntry make_entry_from_current_session(
 
     e.game_summary_file_path = game_summary_file_path;
     e.date = current_time().time_str(TimeType::day, true);
-    e.name = actor::name_a(*map::g_player);
+    e.name = map::g_player->name_a();
     e.xp = game::xp_accumulated();
     e.lvl = game::clvl();
     e.dlvl = map::g_dlvl;
     e.turn_count = game_time::turn_nr();
-    e.ins = map::g_player->insanity();
+    e.ins = actor::player_insanity();
     e.is_win = game::is_win();
     e.bg = player_bon::bg();
 

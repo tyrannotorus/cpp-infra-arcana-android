@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -25,7 +25,6 @@ namespace actor
 class Actor;
 
 enum class SpawnScattered;
-
 enum class AllowSpawnAdjToCurrentActors;
 
 }  // namespace actor
@@ -43,11 +42,11 @@ namespace prop
 {
 enum class PropSrc
 {
-    // Properties applied by potions, spells, etc, or "natural" properties
-    // for monsters (e.g. flying), or player properties gained by traits
+    // Properties applied by potions, spells, etc, or "natural" properties for monsters
+    // (e.g. flying), or player properties gained by traits.
     intr,
 
-    // Properties applied by items carried in inventory
+    // Properties applied by items carried in inventory.
     inv,
 
     END
@@ -83,6 +82,8 @@ struct PropActResult
 extern const std::string g_property_ending_suffix;
 
 void run_alter_env_effect(const P& origin, int change_pos_one_in_n = 6);
+
+void stop_gripping_player(const actor::Actor& actor);
 
 class Prop
 {
@@ -455,11 +456,17 @@ public:
         return colors::orange();
     }
 
+    void save() const override;
+    void load() override;
+
     PropEnded on_actor_turn() override;
     void on_applied() override;
+    void on_more(const Prop& new_prop) override;
 
 private:
-    bool has_warned {false};
+    void handle_warn_player();
+
+    bool m_has_warned {false};
 };
 
 class Diseased : public Prop
@@ -697,20 +704,20 @@ public:
     int ability_mod(AbilityId ability) const override;
 };
 
-class MagicSearching : public Prop
+class Clairvoyance : public Prop
 {
 public:
-    MagicSearching() :
-        Prop(Id::magic_searching) {}
+    Clairvoyance() :
+        Prop(Id::clairvoyance) {}
 
     void save() const override;
     void load() override;
+
     PropEnded on_actor_turn() override;
 
-    void set_range(const int range)
-    {
-        m_range = range;
-    }
+    void on_applied() override;
+
+    void on_more(const Prop& new_prop) override;
 
     void set_allow_reveal_items()
     {
@@ -723,7 +730,8 @@ public:
     }
 
 private:
-    int m_range {1};
+    void run_detection() const;
+
     bool m_allow_reveal_items {false};
     bool m_allow_reveal_creatures {false};
 };
@@ -862,6 +870,25 @@ public:
 
 private:
     int m_nr_spikes {1};
+};
+
+class Gripped : public Prop
+{
+public:
+    Gripped() :
+        Prop(Id::gripped) {}
+
+    PropEnded affect_move_dir(Dir& dir) override;
+    PropEnded on_actor_turn() override;
+    int ability_mod(AbilityId ability) const override;
+    void add_actor_gripping(const actor::Actor& actor);
+    void remove_actor_gripping(const actor::Actor& actor);
+    bool is_actor_gripping(const actor::Actor& actor) const;
+
+private:
+    void end_gripping();
+
+    std::vector<const actor::Actor*> m_actors_gripping {};
 };
 
 class Wound : public Prop
@@ -1134,6 +1161,15 @@ public:
     void on_applied() override;
 };
 
+class Ethereal : public Prop
+{
+public:
+    Ethereal() :
+        Prop(Id::ethereal) {}
+
+    int ability_mod(AbilityId ability) const override;
+};
+
 class Undead : public Prop
 {
 public:
@@ -1157,8 +1193,6 @@ class Summoned : public Prop
 public:
     Summoned() :
         Prop(Id::summoned) {}
-
-    PropEnded affect_move_dir(Dir& dir) override;
 
     void on_end() override;
 };
@@ -1507,18 +1541,6 @@ protected:
     int max_dist() const override;
 };
 
-class VomitsOoze : public Prop
-{
-public:
-    VomitsOoze() :
-        Prop(Id::vomits_ooze) {}
-
-    void on_std_turn() override;
-
-private:
-    bool m_has_triggered_before {false};
-};
-
 class ConfusesAdjacent : public Prop
 {
 public:
@@ -1671,23 +1693,6 @@ public:
 
 private:
     bool m_has_summoned {false};
-};
-
-class SpectralWpn : public Prop
-{
-public:
-    SpectralWpn();
-
-    void on_death() override;
-    std::optional<std::string> override_actor_name_the() const override;
-    std::optional<std::string> override_actor_name_a() const override;
-    std::optional<gfx::TileId> override_actor_tile() const override;
-    std::optional<char> override_actor_character() const override;
-    std::optional<std::string> override_actor_descr() const override;
-
-private:
-    std::unique_ptr<item::Item> m_discarded_item;
-    std::string get_weapon_name() const;
 };
 
 class Thorns : public Prop

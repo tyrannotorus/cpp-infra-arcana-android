@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -51,7 +51,7 @@
 // -----------------------------------------------------------------------------
 static bool is_player_stagger_from_carry_weight()
 {
-    return (map::g_player->enc_percent() >= 100);
+    return (actor::player_enc_percent() >= 100);
 }
 
 static void handle_warn_player_encumbered()
@@ -91,7 +91,7 @@ static bool is_hostile_living_mon(const actor::Actor& actor)
         return false;
     }
 
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         return false;
     }
 
@@ -126,7 +126,7 @@ static Array2<int> calc_player_vigilant_flood()
 static bool should_burning_terrain_interrupt_player()
 {
     const bool should_interrupt =
-        map::g_player->is_busy() &&
+        actor::is_player_busy() &&
         actor::is_player_seeing_burning_terrain();
 
     return should_interrupt;
@@ -196,7 +196,7 @@ static void make_aware_of_unseeable_mon_by_vigilant(actor::Actor& mon)
 {
     const bool is_cell_seen = map::g_seen.at(mon.m_pos);
 
-    if (!actor::is_player_aware_of_me(mon)) {
+    if (!mon.is_player_aware_of_me()) {
         if (is_cell_seen) {
             // The cell is seen - the monster must be invisible
             ASSERT(
@@ -213,14 +213,14 @@ static void make_aware_of_unseeable_mon_by_vigilant(actor::Actor& mon)
         }
     }
 
-    mon.make_player_aware_of_me();
+    actor::make_player_aware_of_mon(mon);
 }
 
 static void on_player_spot_sneaking_mon(actor::Actor& mon)
 {
-    mon.make_player_aware_of_me();
+    actor::make_player_aware_of_mon(mon);
 
-    const std::string mon_name = actor::name_a(mon);
+    const std::string mon_name = mon.name_a();
 
     msg_log::add(
         "I spot " + mon_name + "!",
@@ -264,21 +264,21 @@ static bool player_try_spot_sneaking_mon(
 
 static void warn_player_about_mon(const actor::Actor& actor)
 {
-    // NOTE: To avoid redundant messages, a message is only printed if the
-    // message log is empty, otherwise only a "more" prompt is added.
+    // NOTE: We try to only print a message if necessary, to avoid spamming the player.
 
-    const bool is_busy = map::g_player->is_busy_queryable_action();
+    actor::interrupt_player_auto_repeated_commands();
 
-    if (msg_log::is_empty() || is_busy) {
-        // The message log is empty, or player is busy with an action,
-        // print a warning with a message.
+    const bool is_busy_queryable_action = actor::is_player_busy_queryable_action();
 
-        const auto name_a = text_format::first_to_upper(actor::name_a(actor));
+    if (msg_log::is_empty() || is_busy_queryable_action) {
+        // The message log is empty, or player is busy with an action, print a warning message.
 
-        // If the player is busy, there is no need for a "more" prompt,
-        // since the player will be queried to abort anyway.
-        const auto add_more_prompt =
-            is_busy
+        const std::string name_a = text_format::first_to_upper(actor.name_a());
+
+        // If the player is busy with an action that will yield a question, there is no need for a
+        // "more" prompt, since the player will be queried to abort anyway.
+        const MorePromptOnMsg add_more_prompt =
+            is_busy_queryable_action
             ? MorePromptOnMsg::no
             : MorePromptOnMsg::yes;
 
@@ -289,8 +289,8 @@ static void warn_player_about_mon(const actor::Actor& actor)
             add_more_prompt);
     }
     else {
-        // The message log contains messages, and player is not busy,
-        // just run a "more" prompt.
+        // The message log contains messages, and player is not busy with an action that we should
+        // ask about, just run a "more" prompt.
         msg_log::more_prompt();
     }
 }
@@ -304,7 +304,7 @@ static void update_player_seen_monster(actor::Actor& mon)
     mon.m_mon_aware_state.is_msg_mon_in_view_printed = true;
 
     const bool should_warn =
-        map::g_player->is_busy() ||
+        actor::is_player_busy() ||
         (config::always_warn_new_mon() &&
          actor::player_state::g_allow_print_mon_warning);
 
@@ -312,8 +312,8 @@ static void update_player_seen_monster(actor::Actor& mon)
         actor::player_state::g_seen_mon_to_warn_about = &mon;
     }
     else {
-        // If we should not warn about this seen monster, it means we
-        // should not warn about any seen monster.
+        // If we should not warn about this seen monster, it means we should not warn about any seen
+        // monster.
         actor::player_state::g_seen_mon_to_warn_about = nullptr;
     }
 
@@ -324,7 +324,7 @@ static void update_player_unseen_monster(
     actor::Actor& mon,
     const Array2<int>& vigilant_flood)
 {
-    if (!actor::is_player_aware_of_me(mon)) {
+    if (!mon.is_player_aware_of_me()) {
         mon.m_mon_aware_state.is_msg_mon_in_view_printed = false;
     }
 
@@ -338,7 +338,7 @@ static void update_player_unseen_monster(
         // Monster is seeable (in a seen cell and not invisible), or not
         // detectable due to Vigilant.
         const bool is_spotting_sneaking =
-            mon.is_sneaking() &&
+            actor::is_sneaking(mon) &&
             player_try_spot_sneaking_mon(mon, vigilant_flood);
 
         if (is_spotting_sneaking) {
@@ -401,7 +401,7 @@ static void on_player_shock_over_limit()
         // Time to go crazy!
         actor::player_state::g_nr_turns_until_insanity = -1;
 
-        player.incr_insanity();
+        actor::incr_player_insanity();
     }
 }
 
@@ -414,7 +414,7 @@ static void player_incr_passive_shock()
             passive_shock_taken *= 0.75;
         }
 
-        map::g_player->incr_shock(passive_shock_taken, ShockSrc::time);
+        actor::incr_player_shock(passive_shock_taken, ShockSrc::time);
     }
 }
 
@@ -458,7 +458,7 @@ static void player_try_spot_hidden_terrain()
     }
 
     // NOTE: Skill value retrieved here is always at least 1
-    const int player_search_skill = actor::ability(*map::g_player, AbilityId::searching);
+    const int player_search_skill = map::g_player->ability(AbilityId::searching);
 
     const size_t nr_positions = map::nr_positions();
     for (size_t i = 0; i < nr_positions; ++i) {
@@ -547,7 +547,7 @@ static void player_start_turn()
     actor::Actor& player = *map::g_player;
 
     // Set current temporary shock from darkness etc
-    player.update_tmp_shock();
+    actor::update_player_tmp_shock();
 
     if (should_burning_terrain_interrupt_player()) {
         interrupt_player_burning_terrain();
@@ -558,7 +558,7 @@ static void player_start_turn()
     // Handle monsters coming into vision, detect sneaking monsters, ...
     update_player_monster_detection();
 
-    player.mon_feeling();
+    actor::player_mon_feeling();
 
     const std::vector<actor::Actor*> player_seen_actors = actor::seen_actors(player);
 
@@ -568,7 +568,7 @@ static void player_start_turn()
         actor->m_properties.on_player_see();
     }
 
-    player.add_shock_from_seen_monsters();
+    actor::add_player_shock_from_seen_monsters();
 
     player_incr_passive_shock();
 
@@ -584,15 +584,15 @@ static void player_start_turn()
         hints::display(hints::Id::unload_weapons);
     }
 
-    if (player.enc_percent() >= 100) {
+    if (actor::player_enc_percent() >= 100) {
         hints::display(hints::Id::overburdened);
     }
 
-    if (player.shock_tot() >= 100) {
+    if (actor::player_shock_tot() >= 100) {
         // NOTE: This may kill the player
         on_player_shock_over_limit();
 
-        if (!actor::is_alive(player)) {
+        if (!player.is_alive()) {
             return;
         }
     }
@@ -614,7 +614,7 @@ static void player_start_turn()
 
 static void mon_start_turn(actor::Actor& mon)
 {
-    if (actor::is_aware_of_player(mon)) {
+    if (mon.is_aware_of_player()) {
         --mon.m_mon_aware_state.aware_counter;
         --mon.m_mon_aware_state.wary_counter;
     }

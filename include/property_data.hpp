@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -28,8 +28,8 @@ enum class Id
     r_breath,
     r_disease,
     r_shock,
-    // NOTE: The purpose of this is only to prevent blindness for "eyeless" monsters, and is
-    // only intended as a natural property - not for e.g. gas masks.
+    // NOTE: The purpose of this is only to prevent blindness for "eyeless" monsters, and is only
+    // intended as a natural property - not for e.g. gas masks.
     //
     // TODO: It would probably be better if this was "eyeless".
     //
@@ -69,11 +69,10 @@ enum class Id
     doomed,
     premonition,
     erudition,
-    magic_searching,
+    clairvoyance,
     entangled,
     stuck,
     tele_ctrl,
-    spell_reflect,
     conflict,
     vortex,  // Vortex monsters pulling the player
     explodes_on_death,
@@ -89,7 +88,6 @@ enum class Id
     spawns_zombie_parts_on_destroyed,
     breeds,
     breeds_scattered,       // Mold
-    vomits_ooze,            // Gla'Suu
     confuses_adjacent,      // "Strange color" confusing player when seen
     frenzy_player_on_seen,  // Ghastly Light
     aura_of_decay,          // Damages adjacent hostile creatures
@@ -135,9 +133,9 @@ enum class Id
     zealot_stop,        // The Zealot pauses and "gropes about"
     major_clapham_summon,
     allies_ghoul_player,
-    spectral_wpn,
     aiming,
     nailed,
+    gripped,
     wound,
     hit_chance_penalty_curse,
     increased_shock_curse,

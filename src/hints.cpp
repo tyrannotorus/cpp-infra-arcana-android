@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -261,7 +261,7 @@ void display(const Id id)
         return;
     }
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return;
     }
 

@@ -1,50 +1,98 @@
 ============================================================
-= v23.1.0 (WORK IN PROGRESS)
+= v24.0.0 (December 06, 2026)
 ============================================================
 ##############################
 # Gameplay
 ##############################
 # Spells
 - Reworked the spell domains, the domains are now: Channeling, Corruption, Illusion, Mind, Time, Warding and Blood.
-- Added new spells, and made some previous monster-only spells available to the player.
+- Added many new spells, and made some previous monster-only spells available to the player. Some of the new spells are also available to various monsters.
+- The Spectral Weapons spell is changed to Projected Strike, and simply performs melee attacks with the carried weapons, instead of summoning floating weapons.
 - Some spells that previously were noisy can now be cast silently.
-- Some spells no longer automatically makes the target creature aware of the caster - i.e. unless a spell casting sound is heard, they can be cast on a target without them becoming aware.
+- Some spells no longer automatically make the target creature aware of the caster - i.e. unless a spell casting sound is heard, they can be cast on a target without them becoming aware.
 - The Terrify spell also has a chance to make the victims faint.
-- Made monster and player spell casting consistent regarding noise; monsters also cast silent spells without makings sounds. If a casting is seen and not heard, a "visual" message is printed instead (e.g. "The Cultist makes gestures in the air").
+- Made monster and player spell casting consistent regarding noise; monsters also cast silent spells without making sounds. If a casting is seen and not heard, a "visual" message is printed instead (e.g. "The Cultist makes gestures in the air").
 - Spell shock cost is now shown in the spell casting menu.
+- Status effects like confusion or burning no longer prevent casting Crimson Passage to end the effect.
+- The Purge spell (that Exorcists start with) now also targets Outer Beings (new concept) in addition to Undead creatures.
+- Failing to concentrate when casting a spell (e.g. while burning or doomed) no longer costs any spirit or health, it only spends a turn.
+- Failing to concentrate when reading a manuscript no longer destroys the manuscript, it only spends a turn.
+
+# Backgrounds (classes), traits
+- Occultists can pick traits to improve spell domains again, instead of getting automatic spell upgrades. This is a reversion to how it worked prior to v20.0, but the spell domain traits now also have level requirements (4 and 8 for "lesser" and "greater" casting, respectively).
+- Occultists can still choose a spell domain at start, but this only affects starting spells.
+- The previous Clairvoyant ability to see hidden things is now available as a "tenebrous" spell instead (temporarily forgotten when cast).
+- Occultists also start with the Cool-headed trait.
+- Meditative now requires Strong Spirit instead of Stout Spirit (in addition to Cool-headed).
+- Sage now reduces spirit cost to zero when casting in focused state, instead of increasing skill level.
+- The focused state from Meditative now prevents failing to concentrate when casting spells or reading manuscripts.
+- Most Exorcist spell traits now provide or upgrade multiple spells.
+- Exorcists only get extra traits at levels 2 and 6 (instead of 2, 4 and 6).
+- Exorcists start with a Heavy Coat (2 armor).
+- Reworked Bane of the Undead into "Eldritch Undoing": Physical damage attacks against Outer Beings (new concept) and Undead creatures have a 25% chance of dealing double damage as pure irresistible damage, +20% hit chance against such creatures.
 
 # Status effects
 - "Doomed" is now considered an upgrade of "Cursed", a creature cannot be both cursed and doomed simultaneously.
 - Removed the health/spirit/mind "sap" status effects. The Mind Leech monster now (again) just directly causes shock when it attacks, and the "sapping" magical traps have been removed.
+- Removed all sources of temporary disease (monster disease spell, disease from fountains and tombs); now only infections cause disease, which is permanent. (It was strange that some things only caused a tiny disease, while infections caused a super serious permanent DISEASE.)
+- Getting infected again while already infected now reduces the remaining time until the infection turns into disease by 25% (previously repeated infections had very little effect).
 - Poisoning no longer lowers evasion (only melee damage and melee hit chance).
+- Clairvoyance (now a spell, see above) also detects inscribed terrain.
+- Hallucination duration now stacks when more is applied (similar to poison).
+- Being terrified now only gives +10% evasion instead of +20%.
+- Added a "gripped" status (one or several monsters are gripping the player).
+
+# Insanity events
+- Added hallucination insanity event.
+
+# Items
+- Reworked the Talisman of Reflection into the Talisman of Arcane Void. Instead of reflecting spells it doubles the spirit points granted by the absorption trait (as well as halving the number of turns to regain spell resistance, as before).
+- The +200% dagger backstab damage bonus no longer applies against creatures resistant to piercing damage.
 
 # Traps
 - Renamed "Magic traps" to "Sigils" and made more diverse behavior possible. For example "triggering" them can happen in other ways than by stepping on them, and they may not just have a one-time effect.
 - "Mechanical traps" (e.g. spear traps) now (again) always trigger immediately instead of having a delay.
-- Removed the fire trap and the magical traps that "sapped" hit points or spirit points.
+- Removed the fire trap and removed the magical traps that "sapped" hit points or spirit points.
 
-# Backgrounds (classes) and traits
-- Occultists can pick traits to improve spell domains again, instead of getting automatic spell upgrades. This is a reversion to how it worked prior to v20.0, but the spell domain traits now also have level requirements (4 and 8 for "lesser" and "greater" casting, respectively).
-- Occultists can still choose a spell domain at start, but this only affects starting spells.
-- The previous Clairvoyant ability to see hidden things is now instead granted by the Mind spell traits.
-- Occultists also start with the Cool-headed trait.
-- Meditative now requires Strong Spirit instead of Stout Spirit (in addition to Cool-headed).
-
-# Convenience / quality of life features
-- Status effects from worn items (e.g. Asbestos Suite) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
-
-# Other gameplay changes
+# Monsters
+- Some monsters can now grip the player.
+- Reduced attack damage of Shadow Spiders from 4 to 3.
+- Slightly reduced burning duration from the Fire Hound/Beast fire breath attacks.
+- Winged Corpses now have a melee attack cooldown period, similar to Ravens.
 - All monsters (except Ghouls) now very slowly regenerate hit points.
+- Added more monsters and reworked some existing monsters.
+
+# Map generation
+- Added inscribed terrain (urns, pillars) to the special levels.
+
+# Terrain objects
+- Braziers crashing (e.g. when kicked) now have "loud" in-game sound reach (like firing a gun).
+- Warded doors can no longer be jammed (by iron spikes or the Control Object spell). Jamming an unwarded door (i.e. its ward has been removed) turns it into a regular jammed wooden door.
+- Trying to close or jam something in a position that cannot be seen (e.g. while blind) now always spends a turn, and any closed door found this way is remembered on the map.
+- Inscriptions (on inscribed objects and Monoliths) cannot be read while standing in darkness (unless having darkvision), or while unable to read for other reasons (e.g. confusion or the "cannot read" curse), similar to reading manuscripts.
+
+# Misc balancing
+- Reduced chance of recalling forgotten spells when studying inscriptions.
+- Reduced shock from studying inscribed terrain objects by half.
+- The Spiked Mace is now a blunt weapon instead of piercing (so that it's not ineffective against pierce resistant monsters like Worm Masses).
 
 ##############################
 # User interface
 ##############################
 # Design
 - Replaced the main menu logo with a new one.
+- Added brazier crashing audio.
 
 # Convenience / quality of life features
+- In the spell casting menu, fully affordable spells are now shown as green, otherwise gray (or magenta if forgotten).
+- In the spell casting menu, abbreviated spell domain is shown on each line.
 - All "y/n" prompts can now also be accepted with the enter key.
-- There is also a Controller Support mode, which can be enabled in the options menu. This mode is intended for cases such as binding a controller stick to the numpad's eight directional keys. In this mode, you must press the [Enter] key while holding a direction in order to execute a move.
+- Status effects from worn items (e.g. Asbestos Suit) are now displayed within asterisks in the player stats panel (e.g. "*Fire Res*"), and with "(from item)" clarified in the player character description page (e.g. "Fire Resistance (from item)").
+- Added a Controller Support mode, which can be enabled in the options menu. This mode is intended for cases such as binding a controller stick to the numpad's eight directional keys. In this mode, you must press the [Enter] key while holding a direction in order to execute a move.
+
+# Other user interface changes
+- Unified the animation delay option to just a single "base delay" option. Also tweaked the default animation delay value and various factors used in different places for nicer animations (in particular, the Tommy Gun animation could previously be almost invisible).
+- Improved window and fullscreen handling.
 
 ##############################
 # Fixes
@@ -52,14 +100,15 @@
 - Sneak chance was calculated wrong - only the sneak chance of the hiding actor had any effect, but search skill of the searching actor, distance, light and darkness were also supposed to affect the chance. The values presented when viewing monsters were correct, but the ACTUAL chances when rolling for success were wrong. This bug has existed since v21.0.0.
 - Animations for ranged attacks and spells now only appear when there is something indicating why it happened (for example the player character saw or heard the source).
 - Some sound effects may not have played due to unsupported sample rate. Fixed by normalizing all audio files to 44100 Hz.
+- Failing to read a Manuscript due to things like being on fire did not spend a turn.
+- In some situations where monsters appeared, player actions were not interrupted (one result of this was that a normal speed monster could sometimes step around the corner and attack the player, while auto waiting with 's').
+- It was possible to probe for doors (including secret doors) without spending turns by attempting to jam them, especially while blind or without iron spikes.
+- And more bug fixes...
 
 ##############################
 # Modability, game data
 ##############################
-
-##############################
-# Other
-##############################
+- Added data/monster_types.xml with base monster types, which monster definitions in monsters.xml can build on. This avoids lots of duplicated data, and common data for a monster type can be changed in one place.
 
 ============================================================
 = v23.0.0 (May 18, 2025)

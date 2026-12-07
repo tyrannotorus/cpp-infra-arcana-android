@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -30,7 +30,7 @@ static std::string calc_game_summary_file_path()
         game::start_time().time_str(TimeType::second, false);
 
     const std::string game_summary_filename =
-        actor::name_a(*map::g_player) +
+        map::g_player->name_a() +
         "_" +
         game_summary_time_stamp +
         ".txt";

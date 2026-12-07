@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -19,11 +19,13 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "draw_box.hpp"
 #include "game.hpp"
 #include "game_summary_data.hpp"
 #include "global.hpp"
+#include "graphics_cycle.hpp"
 #include "init.hpp"
 #include "inventory_handling.hpp"
 #include "io.hpp"
@@ -586,7 +588,8 @@ void PickTraitState::draw_page_content()
 
     if ((prereq_data.bg != Bg::END) ||
         (prereq_data.clvl > 0) ||
-        !prereq_data.traits.empty()) {
+        !prereq_data.traits.empty() ||
+        prereq_data.special) {
         if (!is_idx_unavail(idx_marked)) {
             lines.emplace_back();
 
@@ -629,6 +632,15 @@ void PickTraitState::draw_page_content()
             lines.push_back(
                 {{player_bon::trait_title(prereq_trait),
                   color}});
+        }
+
+        if (prereq_data.special) {
+            const auto& color =
+                prereq_data.special->req()
+                ? clr_prereq_ok
+                : clr_prereq_not_ok;
+
+            lines.push_back({{prereq_data.special->descr, color}});
         }
     }
 
@@ -860,7 +872,7 @@ void EnterNameState::draw()
     // being resized for it (centering on the whole screen would leave
     // the field half behind the keyboard)
     const int free_px_h =
-        io::panel_px_h(Panel::screen) -
+        coords::panel_px_h(Panel::screen) -
         io::screen_keyboard_covered_px_h();
 
     const R box_area = panels::screen_box_area();
@@ -873,7 +885,7 @@ void EnterNameState::draw()
 
     const bool is_cursor_shown =
         (m_current_str.size() < g_player_name_max_len) &&
-        ((io::graphics_cycle_nr(io::GraphicsCycle::fast) % 2) == 0);
+        ((graphics_cycle::nr(GraphicsCycle::fast) % 2) == 0);
 
     // The cursor cell is always part of the string - blanking it out
     // instead of dropping it keeps the name from shifting sideways as

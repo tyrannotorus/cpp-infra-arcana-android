@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -20,6 +20,7 @@
 #include "config.hpp"
 #include "debug.hpp"
 #include "draw_box.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
 #include "menu_page.hpp"
@@ -708,7 +709,7 @@ void NumberQueryPopupState::update_input_str()
     }
 
     if (m_has_player_entered_value &&
-        ((io::graphics_cycle_nr(io::GraphicsCycle::fast) % 2) == 0)) {
+        ((graphics_cycle::nr(GraphicsCycle::fast) % 2) == 0)) {
         m_input_str += "_";
     }
 }

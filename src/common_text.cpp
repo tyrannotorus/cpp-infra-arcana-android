@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -75,6 +75,12 @@ const std::string g_miscast_player =
 
 const std::string g_miscast_mon =
     "fails to concentrate.";
+
+const std::string g_player_magic_identify =
+    "I feel insightful.";
+
+const std::string g_player_magic_heal_no_effect =
+    "I feel fine.";
 
 const std::vector<std::string> g_exorcist_purge_phrases = {
     "This place feels more serene now.",

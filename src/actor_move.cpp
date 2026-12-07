@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -57,7 +57,7 @@ static void player_bump_known_hostile_mon(actor::Actor& mon)
     item::Item* wpn_item = player.m_inv.item_in_slot(SlotId::wpn);
 
     if (!wpn_item) {
-        wpn_item = &player.unarmed_wpn();
+        wpn_item = &actor::player_unarmed_wpn();
     }
 
     auto& wpn = static_cast<item::Wpn&>(*wpn_item);
@@ -87,17 +87,17 @@ static void player_bump_unkown_hostile_mon(actor::Actor& mon)
 {
     actor::print_player_aware_invis_mon_msg(mon);
 
-    mon.make_player_aware_of_me();
+    actor::make_player_aware_of_mon(mon);
 
     map::update_vision();
 }
 
 static void player_displace_allied_mon(actor::Actor& mon, const P& new_mon_pos)
 {
-    if (actor::is_player_aware_of_me(mon)) {
+    if (mon.is_player_aware_of_me()) {
         std::string mon_name =
             can_player_see_actor(mon)
-            ? actor::name_a(mon)
+            ? mon.name_a()
             : "it";
 
         msg_log::add("I displace " + mon_name + ".");
@@ -148,7 +148,7 @@ static void print_ooze_enter_terrain_msg(
     const actor::Actor& actor,
     const terrain::Terrain& terrain)
 {
-    const auto mon_name = text_format::first_to_upper(actor::name_the(actor));
+    const auto mon_name = text_format::first_to_upper(actor.name_the());
     const auto ter_name = terrain.name(Article::the);
 
     std::string preposition = "through";
@@ -175,7 +175,7 @@ static void print_small_creature_enter_terrain_msg(
     const actor::Actor& actor,
     const terrain::Terrain& terrain)
 {
-    const auto mon_name = text_format::first_to_upper(actor::name_the(actor));
+    const auto mon_name = text_format::first_to_upper(actor.name_the());
     const auto ter_name = terrain.name(Article::the);
 
     msg_log::add(mon_name + " squirms through " + ter_name + ".");
@@ -246,7 +246,7 @@ static void on_player_waiting()
 
 static bool should_player_be_immobile()
 {
-    return map::g_player->enc_percent() >= g_enc_immobile_lvl;
+    return actor::player_enc_percent() >= g_enc_immobile_lvl;
 }
 
 static bool is_player_staggering_from_wounds()
@@ -270,7 +270,7 @@ static bool is_player_staggering_from_wounds()
 
 static bool is_player_stagger_from_carry_weight()
 {
-    return (map::g_player->enc_percent() >= 100);
+    return (actor::player_enc_percent() >= 100);
 }
 
 static bool is_player_torture_collared()
@@ -333,7 +333,7 @@ static void move_player_non_center_direction(const P& target)
 
     actor::Actor* const mon = map::living_actor_at(target);
 
-    const bool is_aware_of_mon = (mon && actor::is_player_aware_of_me(*mon));
+    const bool is_aware_of_mon = (mon && mon->is_player_aware_of_me());
 
     if (mon && !player.is_leader_of(mon) && is_aware_of_mon) {
         player_bump_known_hostile_mon(*mon);
@@ -390,7 +390,7 @@ static void do_move_action_player(Dir dir)
 {
     actor::Actor& player = *map::g_player;
 
-    if (!actor::is_alive(player)) {
+    if (!player.is_alive()) {
         return;
     }
 
@@ -456,7 +456,7 @@ static void sanity_check_mon_direction(const actor::Actor& mon, const Dir dir)
     TRACE
         << "Illegal direction parameter "
         << "'" << (int)dir << "' "
-        << "given for monster '" << actor::name_a(mon) + "'"
+        << "given for monster '" << mon.name_a() + "'"
         << "\n";
     PANIC;
 }
@@ -470,7 +470,7 @@ static void sanity_check_mon_not_outside_map(const actor::Actor& mon)
     }
 
     TRACE
-        << "Monster '" << actor::name_a(mon) << "' "
+        << "Monster '" << mon.name_a() << "' "
         << "outside map, at "
         << mon.m_pos.x << "," << mon.m_pos.y
         << "\n";
@@ -491,7 +491,7 @@ static void sanity_check_mon_can_move_into_terrain(
         return;
     }
 
-    const std::string mon_name = actor::name_a(mon);
+    const std::string mon_name = mon.name_a();
 
     const std::string terrain_name =
         map::g_terrain.at(target_pos)->name(Article::a);
@@ -530,8 +530,8 @@ static void sanity_check_no_living_actor_at_target_pos(
         return;
     }
 
-    const std::string mon_name_1 = actor::name_a(mon);
-    const std::string mon_name_2 = actor::name_a(*mon_2);
+    const std::string mon_name_1 = mon.name_a();
+    const std::string mon_name_2 = mon_2->name_a();
 
     TRACE
         << "Monster '" << mon_name_1 << "' "

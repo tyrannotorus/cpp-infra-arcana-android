@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -217,7 +217,7 @@ static void bot_act()
 
         ASSERT(map::is_pos_inside_map(actor->m_pos));
 
-        if (!actor::is_alive(*actor)) {
+        if (!actor->is_alive()) {
             continue;
         }
 
@@ -227,7 +227,7 @@ static void bot_act()
             const auto* const other_actor =
                 game_time::g_actors[inner_idx];
 
-            if ((outer_idx == inner_idx) || !actor::is_alive(*other_actor)) {
+            if ((outer_idx == inner_idx) || !other_actor->is_alive()) {
                 continue;
             }
 
@@ -383,7 +383,7 @@ static void bot_act()
 
     // Cause shock spikes (code exercise).
     if (rnd::one_in(100)) {
-        map::g_player->incr_shock(200.0, ShockSrc::misc);
+        actor::incr_player_shock(200.0, ShockSrc::misc);
 
         return;
     }

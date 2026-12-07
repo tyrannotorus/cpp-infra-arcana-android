@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -21,10 +21,7 @@
 #include "property.hpp"
 #include "property_data.hpp"
 
-namespace io
-{
 enum class GraphicsCycle;
-}  // namespace io
 
 namespace item
 {
@@ -120,6 +117,8 @@ public:
 
     Prop* prop(Id id) const;
 
+    bool has_temporary(Id id) const;
+
     // NOTE: These only ever ends INTRINSIC properties (never properties from worn items for
     // example).
     bool end_prop(Id id, const PropEndConfig& config = {});
@@ -184,7 +183,7 @@ public:
 
     int ability_mod(AbilityId ability) const;
 
-    void cycle_graphics(io::GraphicsCycle cycle) const;
+    void cycle_graphics(GraphicsCycle cycle) const;
 
     // TODO: Ensure all of these are used:
     std::optional<std::string> override_actor_name_the() const;
@@ -219,6 +218,10 @@ public:
     void on_player_see();
 
     bool is_resisting_dmg(DmgType dmg_type, Verbose verbose) const;
+
+    // Guaranteed resistance granted by another property (e.g. fire resistance against burning).
+    // Random resistance chances are not considered.
+    bool is_resisting_prop(Id id) const;
 
 private:
     template <typename Pred>

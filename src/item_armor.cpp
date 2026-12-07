@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -7,6 +7,7 @@
 #include "item_armor.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "actor.hpp"
 #include "debug.hpp"
@@ -21,6 +22,29 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+static int calc_durability_dmg(
+    const int dmg,
+    const item::ItemData& armor_data,
+    const actor::Actor& actor_carrying)
+{
+    // Damage factor
+    const auto dmg_db = double(dmg);
+
+    // Armor durability factor
+    const double df = armor_data.armor.dmg_to_durability_factor;
+
+    // Scaling factor
+    const double k = 1.6;
+
+    // Armor lasts twice as long for War Vets
+    double war_vet_k = 1.0;
+
+    if (actor::is_player(&actor_carrying) && player_bon::is_bg(Bg::war_vet)) {
+        war_vet_k = 0.5;
+    }
+
+    return (int)round(dmg_db * df * k * war_vet_k);
+}
 
 // -----------------------------------------------------------------------------
 // item
@@ -34,37 +58,18 @@ void Armor::hit(const int dmg)
 {
     const int ap_before = armor_points();
 
-    // Damage factor
-    const auto dmg_db = double(dmg);
-
-    // Armor durability factor
-    const double df = m_data->armor.dmg_to_durability_factor;
-
-    // Scaling factor
-    const double k = 2.0;
-
-    // Armor lasts twice as long for War Vets
-    double war_vet_k = 1.0;
-
     ASSERT(m_actor_carrying);
 
-    if (actor::is_player(m_actor_carrying) && player_bon::is_bg(Bg::war_vet)) {
-        war_vet_k = 0.5;
-    }
-
-    m_durability -= (int)(dmg_db * df * k * war_vet_k);
+    m_durability -= calc_durability_dmg(dmg, *m_data, *m_actor_carrying);
 
     m_durability = std::max(0, m_durability);
 
     const int ap_after = armor_points();
 
-    if ((ap_after < ap_before) &&
-        (ap_after != 0)) {
+    if ((ap_after < ap_before) && (ap_after != 0)) {
         const std::string armor_name = name(ItemNameType::plain);
 
-        msg_log::add(
-            "My " + armor_name + " is damaged!",
-            colors::msg_note());
+        msg_log::add("My " + armor_name + " is damaged!", colors::msg_note());
     }
 }
 
@@ -107,7 +112,7 @@ void ArmorMiGo::on_equip_hook(const Verbose verbose)
             MsgInterruptPlayer::no,
             MorePromptOnMsg::yes);
 
-        map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+        actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
     }
 }
 

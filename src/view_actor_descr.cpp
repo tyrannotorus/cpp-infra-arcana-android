@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -109,6 +109,7 @@ static const PropTextData s_prop_text_data[] = {
         PropTextCategory::can,
         {
             {prop::Id::darkvision, "see in darkness"},
+            {prop::Id::see_invis, "see invisible creatures"},
         },
     },
 
@@ -168,6 +169,25 @@ static std::string prop_text_category_prefix_str(PropTextCategory category)
     return "";
 }
 
+static std::string conjuction_str(PropTextCategory category)
+{
+    switch (category) {
+    case PropTextCategory::cannot_be_harmed_by:
+        return "or";
+    case PropTextCategory::unaffected_by:
+        return "or";
+    case PropTextCategory::cannot_be:
+        return "or";
+    case PropTextCategory::cannot:
+        return "or";
+    case PropTextCategory::can:
+        return "and";
+    case PropTextCategory::custom:
+        return "";
+    }
+    return "";
+}
+
 struct MonShockStrings
 {
     std::string color_fmt_str;
@@ -185,7 +205,7 @@ static std::string get_mon_memory_turns_descr(
         return "";
     }
 
-    const std::string name_a = text_format::first_to_upper(actor::name_a(actor));
+    const std::string name_a = text_format::first_to_upper(actor.name_a());
 
     if (nr_turns_aware < 50) {
         const std::string nr_turns_aware_str =
@@ -239,7 +259,7 @@ static std::string get_mon_speed_descr(
 
     if (actor_data.is_unique) {
         return (
-            actor::name_the(actor) +
+            actor.name_the() +
             " appears to move{_}" +
             speed_type_str +
             ".");
@@ -258,13 +278,13 @@ static MonShockStrings mon_shock_lvl_to_strings(const MonShockLvl shock_lvl)
 
     switch (shock_lvl) {
     case MonShockLvl::unsettling:
-        result.color_fmt_str = "{COLOR_DARK_BROWN}";
+        result.color_fmt_str = "{COLOR_GRAY}";
         result.shock_str = "unsettling";
         result.punct_str = ".";
         break;
 
     case MonShockLvl::frightening:
-        result.color_fmt_str = "{COLOR_GRAY}";
+        result.color_fmt_str = "{COLOR_DARK_BROWN}";
         result.shock_str = "frightening";
         result.punct_str = ".";
         break;
@@ -301,7 +321,7 @@ static std::string get_mon_shock_descr(
 
     const std::string prefix_str =
         actor_data.is_unique
-        ? (actor::name_the(actor) + " is ")
+        ? (actor.name_the() + " is ")
         : ("They are ");
 
     return (
@@ -325,7 +345,7 @@ static std::string get_mon_wielded_wpn_str(
 
     const std::string pronoun_str =
         actor_data.is_unique
-        ? actor::name_the(actor)
+        ? actor.name_the()
         : "It";
 
     const std::string wpn_name_a =
@@ -339,7 +359,7 @@ static std::string get_mon_wielded_wpn_str(
 
 static std::string get_mon_current_health_descr(const actor::Actor& actor)
 {
-    int hp_pct = ((actor.m_hp * 100) / actor::max_hp(actor));
+    int hp_pct = ((actor.m_hp * 100) / actor.max_hp());
 
     hp_pct = std::max(1, hp_pct);
 
@@ -358,7 +378,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
     const item::Wpn* const wpn =
         wielded_item
         ? static_cast<const item::Wpn*>(wielded_item)
-        : &map::g_player->unarmed_wpn();
+        : &actor::player_unarmed_wpn();
 
     if (!wpn) {
         ASSERT(false);
@@ -366,7 +386,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
         return "";
     }
 
-    const std::unique_ptr<item::Wpn> kick(map::g_player->make_kick_wpn(actor));
+    const std::unique_ptr<item::Wpn> kick(actor::make_player_kick_wpn(actor));
 
     const MeleeAttData wpn_att_data(map::g_player, actor, *wpn);
 
@@ -385,7 +405,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
     if (wpn_hit_chance == kick_hit_chance) {
         descr =
             "The chance to hit " +
-            actor::name_the(actor) +
+            actor.name_the() +
             " with a melee attack or kicking is currently{_}{COLOR_LIGHT_GREEN}" +
             std::to_string(wpn_hit_chance) +
             "%{reset_color}";
@@ -393,7 +413,7 @@ static std::string get_melee_hit_chance_descr(actor::Actor& actor)
     else {
         descr =
             "The chance to hit " +
-            actor::name_the(actor) +
+            actor.name_the() +
             " with a melee attack is currently{_}{COLOR_LIGHT_GREEN}" +
             std::to_string(wpn_hit_chance) +
             "%{reset_color}" +
@@ -423,7 +443,7 @@ static std::string get_sneak_chance_descr(actor::Actor& actor)
 
     std::string descr =
         "The chance to remain undetected by " +
-        actor::name_the(actor) +
+        actor.name_the() +
         " is currently{_}{COLOR_LIGHT_GREEN}" +
         std::to_string(tot_value) +
         "%{reset_color}.";
@@ -438,11 +458,14 @@ static bool has_natural_property(
     return actor_data.natural_props[(size_t)id];
 }
 
-// Adds strings "foo", "bar", "baz" to "base string" as "base string foo, bar, or baz". Used for
-// building sentences like "[...] cannot be harmed by fire or poison".
-static void append_list_joined_with_or(
+// Adds strings "foo", "bar", "baz" to "base string" as "base string foo, bar, [and/or] baz".
+//
+// Used for building sentences like "[...] cannot be harmed by fire or poison".
+//
+static void append_list_joined_with_conjunction(
     std::string& base_str,
-    const std::vector<std::string>& strings)
+    const std::vector<std::string>& strings,
+    const std::string& conjunction)
 {
     // This function should only ever be used to append to things with an actual base string
     // (e.g. "They cannot be harmed by"):
@@ -458,7 +481,7 @@ static void append_list_joined_with_or(
         base_str += " ";
 
         if ((nr_strings >= 2) && (i == (nr_strings - 1))) {
-            base_str += "or ";
+            base_str += conjunction + " ";
         }
 
         base_str += strings[i];
@@ -486,13 +509,13 @@ static std::string get_mon_natural_properties_descr(const actor::ActorData& acto
                 }
             }
             else {
-                const std::string prefix =
-                    prop_text_category_prefix_str(
-                        prop_text_data.category);
+                const std::string prefix = prop_text_category_prefix_str(prop_text_data.category);
 
                 text_format::append_with_space(descr, prefix);
 
-                append_list_joined_with_or(descr, applicable_strings);
+                const std::string conjuction = conjuction_str(prop_text_data.category);
+
+                append_list_joined_with_conjunction(descr, applicable_strings, conjuction);
 
                 descr += ".";
             }
@@ -518,7 +541,7 @@ static std::string auto_description_str(actor::Actor& actor)
     const bool* ai = actor_data->ai;
     const bool looks = ai[(size_t)actor::AiId::looks];
 
-    if (!actor::is_aware_of_player(actor) &&
+    if (!actor.is_aware_of_player() &&
         !actor.is_actor_my_leader(map::g_player) &&
         looks) {
         text_format::append_with_space(str, get_sneak_chance_descr(actor));
@@ -654,7 +677,7 @@ StateId ViewActorDescr::id() const
 
 std::string ViewActorDescr::page_title() const
 {
-    return text_format::first_to_upper(actor::name_a(m_actor));
+    return text_format::first_to_upper(m_actor.name_a());
 }
 
 std::string ViewActorDescr::page_text() const
@@ -675,7 +698,7 @@ std::string ViewActorDescr::page_text() const
     };
 
     // Fixed decription
-    add_section(actor::descr(m_actor));
+    add_section(m_actor.descr());
 
     // An allied mirror image would report what it can detect
     if ((m_actor.m_data->id != "MON_MIRROR_IMAGE") ||

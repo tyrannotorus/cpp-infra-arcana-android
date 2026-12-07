@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -26,6 +26,7 @@
 #include "debug.hpp"
 #include "direction.hpp"
 #include "explosion.hpp"
+#include "flash.hpp"
 #include "game.hpp"
 #include "game_time.hpp"
 #include "inventory.hpp"
@@ -105,7 +106,7 @@ static void communicate_sigil_trigger(const terrain::Trap& trap, const actor::Ac
         if (can_player_see_actor || can_player_see_trap) {
             const std::string actor_name =
                 can_player_see_actor
-                ? actor::name_the(actor)
+                ? actor.name_the()
                 : "it";
 
             msg_log::add("A beam of light shoots out under " + actor_name + ".");
@@ -126,7 +127,7 @@ static void communicate_sigil_trigger(const terrain::Trap& trap, const actor::Ac
     if (can_player_see_trap) {
         const int flash_speed_pct = 15;
 
-        io::flash_at(trap.pos(), colors::yellow(), flash_speed_pct);
+        flash::at(trap.pos(), colors::yellow(), flash_speed_pct);
     }
 
     if (actor::is_player(&actor)) {
@@ -170,7 +171,7 @@ static void communicate_sigil_destroyed(const terrain::Trap& trap)
 
         const int flash_speed_pct = 50;
 
-        io::flash_at(trap.pos(), colors::gray(), flash_speed_pct);
+        flash::at(trap.pos(), colors::gray(), flash_speed_pct);
 
         msg_log::add(sigil_fade_msg(trap));
     }
@@ -449,6 +450,7 @@ bool Trap::is_sigil() const
 
 void Trap::on_new_turn_hook()
 {
+    m_trap_impl->on_new_turn();
 }
 
 AllowAction Trap::pre_bump(actor::Actor& actor_bumping)
@@ -702,7 +704,7 @@ void MechTrapImpl::on_bumped(actor::Actor& actor_bumping)
         //
         const bool allow_monster_trigger =
             actor_bumping.m_ai_state.is_target_seen &&
-            actor::is_aware_of_player(actor_bumping) &&
+            actor_bumping.is_aware_of_player() &&
             !m_base_trap->is_hidden();
 
         if (!allow_monster_trigger) {
@@ -1278,7 +1280,7 @@ void TrapWeb::run_trigger_effect(const WasKnownBeforeTrigger was_known_before)
         if (actor::can_player_see_actor(*actor_here)) {
             const std::string actor_name =
                 text_format::first_to_upper(
-                    actor::name_the(*actor_here));
+                    actor_here->name_the());
 
             msg_log::add(actor_name + " is entangled in a huge spider web!");
         }
@@ -1301,7 +1303,7 @@ void TrapWeb::run_trigger_effect(const WasKnownBeforeTrigger was_known_before)
                 // Double duration.
                 const int factor = 2;
 
-                actor->become_aware_player(actor::AwareSource::other, factor);
+                actor::become_aware_player(*actor, actor::AwareSource::other, factor);
             }
         }
     }
@@ -1395,11 +1397,11 @@ void TrapSummonMon::on_bumped(actor::Actor& actor_bumping)
                 if (actor::can_player_see_actor(*mon)) {
                     states::draw();
 
-                    const std::string name_a =
-                        text_format::first_to_upper(
-                            actor::name_a(*mon));
+                    const std::string summon_msg = mon->summoned_msg();
 
-                    msg_log::add(name_a + " appears!");
+                    msg_log::add(summon_msg);
+
+                    actor::make_player_aware_mon(*mon);
                 }
             });
     }
@@ -1618,7 +1620,7 @@ void TrapUnlearnSpell::try_unlearn_for_monster(actor::Actor& actor) const
     if (player_sees_actor) {
         const std::string actor_name =
             text_format::first_to_upper(
-                actor::name_the(actor));
+                actor.name_the());
 
         msg_log::add("A misty haze surrounds " + actor_name + ".");
     }
@@ -1651,14 +1653,47 @@ Color TrapBoundary::color() const
 
 int TrapBoundary::fade_chance_pct() const
 {
-    return m_pct_chance_fade;
+    // Should never be called, as strain() is overridden.
+    ASSERT(false);
+
+    return 100;
 }
 
-void TrapBoundary::set_fade_chance_pct(const int value)
+void TrapBoundary::set_nr_actions_to_prevent(const int nr)
 {
-    ASSERT((value >= 0) && (value <= 100));
+    ASSERT(nr > 0);
 
-    m_pct_chance_fade = value;
+    m_nr_actions_countdown = nr;
+}
+
+void TrapBoundary::strain()
+{
+    --m_nr_actions_countdown;
+
+    if (m_nr_actions_countdown <= 0) {
+        destroy();
+    }
+    else {
+        communicate_sigil_strained(*m_base_trap);
+    }
+}
+
+void TrapBoundary::on_new_turn()
+{
+    const int destroy_one_in_n = 200;
+
+    if (rnd::one_in(destroy_one_in_n)) {
+        destroy();
+    }
+}
+
+void TrapBoundary::destroy()
+{
+    communicate_sigil_destroyed(*m_base_trap);
+
+    m_base_trap->destroy();
+
+    map::update_vision();
 }
 
 }  // namespace terrain

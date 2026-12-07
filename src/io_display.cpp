@@ -17,6 +17,7 @@
 #include "colors.hpp"
 #include "config.hpp"
 #include "context_pins.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "dpad.hpp"
 #include "easing.hpp"
@@ -1190,9 +1191,9 @@ R panel_logical_px_rect(const Panel panel)
 {
     const auto area = panels::area(panel);
 
-    const P p0 = gui_to_px_coords(area.p0);
+    const P p0 = coords::gui_to_px(area.p0);
 
-    const P p1 = gui_to_px_coords(area.p1 + 1) - 1;
+    const P p1 = coords::gui_to_px(area.p1 + 1) - 1;
 
     return {p0, p1};
 }
@@ -1265,7 +1266,7 @@ void run_side_panel_slide_animation()
 
     const int side_start = old_side_x0 - new_side_rect.p0.x;
 
-    const int screen_px_w = panel_px_w(Panel::screen);
+    const int screen_px_w = coords::panel_px_w(Panel::screen);
 
     const int side_px_w = new_side_rect.w();
 

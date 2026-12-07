@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -56,7 +56,7 @@ static void save_modules()
 
     ASSERT(s_lines.empty());
 
-    saving::put_str(actor::name_a(*map::g_player));
+    saving::put_str(map::g_player->name_a());
 
     game::save();
     scroll::save();
@@ -66,7 +66,7 @@ static void save_modules()
     item_curse::save();
     terrain::pylon::save();
     map::g_player->m_inv.save();
-    map::g_player->save();
+    actor::save_player();
     insanity::save();
     player_bon::save();
     map_travel::save();
@@ -103,7 +103,7 @@ static void load_modules()
     item_curse::load();
     terrain::pylon::load();
     map::g_player->m_inv.load();
-    map::g_player->load();
+    actor::load_player();
     insanity::load();
     player_bon::load();
     map_travel::load();

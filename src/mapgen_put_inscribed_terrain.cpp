@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -196,11 +196,10 @@ void put_inscribed_terrain()
         return;
     }
 
-    // Prioritize inscribing existing terrain. Second, if there was not enough existing terrain
-    // to inscribe, try to put new inscribed terrain instead.
+    // Prioritize inscribing existing terrain. Second, if there was not enough existing terrain to
+    // inscribe, try to put new inscribed terrain instead.
 
-    const int nr_existing_inscribed =
-        try_inscribe_existing_terrain(nr_inscribed_terrains_to_try);
+    const int nr_existing_inscribed = try_inscribe_existing_terrain(nr_inscribed_terrains_to_try);
 
     nr_inscribed_terrains_to_try -= nr_existing_inscribed;
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -188,7 +188,7 @@ bool BlocksWalking::parse_mob(const terrain::Terrain& f) const
 
 bool BlocksWalking::parse_actor(const actor::Actor& a) const
 {
-    return actor::is_alive(a);
+    return a.is_alive();
 }
 
 bool BlocksActor::parse_terrain(
@@ -207,7 +207,7 @@ bool BlocksActor::parse_mob(const terrain::Terrain& f) const
 
 bool BlocksActor::parse_actor(const actor::Actor& a) const
 {
-    return actor::is_alive(a);
+    return a.is_alive();
 }
 
 bool BlocksProjectiles::parse_terrain(
@@ -240,7 +240,7 @@ bool BlocksSound::parse_mob(const terrain::Terrain& f) const
 
 bool LivingActorsAdjToPos::parse_actor(const actor::Actor& a) const
 {
-    if (!actor::is_alive(a)) {
+    if (!a.is_alive()) {
         return false;
     }
 

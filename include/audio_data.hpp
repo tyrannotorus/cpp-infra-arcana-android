@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -29,8 +29,12 @@ enum class SfxId
     bookshelf_rummage,
     boss_voice1,
     boss_voice2,
+    brazier_crash,
+    brilliance,
     cabinet_open,
+    cancellation,
     chains,
+    colossal_spawn,
     crystal_key_disable,
     curse_spell,
     darkbolt_impact,
@@ -50,6 +54,7 @@ enum class SfxId
     door_open_gate,
     door_open_metal,
     earth_breath,
+    eldritch_undoing_hit,
     electric_gun,
     electric_lantern,
     explosion,
@@ -74,8 +79,6 @@ enum class SfxId
     lightning_breath,
     machine_gun_fire,
     machine_gun_reload,
-    sigil_fade,
-    sigil_trigger,
     mechanical_trap_trigger,
     menu_browse,
     menu_select,
@@ -87,6 +90,8 @@ enum class SfxId
     monolith,
     morphic_blaster,
     ooze_gurgle,
+    outer_shriek_1,
+    outer_shriek_2,
     pickup,
     pistol_fire,
     pistol_reload,
@@ -100,6 +105,8 @@ enum class SfxId
     shotgun_pump_fire,
     shotgun_reload,
     shotgun_sawed_off_fire,
+    sigil_fade,
+    sigil_trigger,
     spell_shield_break,
     spike_gun,
     statue_crash,

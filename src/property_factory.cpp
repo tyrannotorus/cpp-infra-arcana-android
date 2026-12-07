@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -139,8 +139,8 @@ Prop* make(const prop::Id id)
     case prop::Id::erudition:
         return new Erudition();
 
-    case prop::Id::magic_searching:
-        return new MagicSearching();
+    case prop::Id::clairvoyance:
+        return new Clairvoyance();
 
     case prop::Id::entangled:
         return new Entangled();
@@ -190,9 +190,6 @@ Prop* make(const prop::Id id)
     case prop::Id::shapeshifts:
         return new Shapeshifts();
 
-    case prop::Id::spectral_wpn:
-        return new SpectralWpn();
-
     case prop::Id::zealot_stop:
         return new ZealotStop();
 
@@ -209,7 +206,7 @@ Prop* make(const prop::Id id)
         return new Prop(id);
 
     case prop::Id::ethereal:
-        return new Prop(id);
+        return new Ethereal();
 
     case prop::Id::ooze:
         return new Prop(id);
@@ -251,9 +248,6 @@ Prop* make(const prop::Id id)
         return new RShock();
 
     case prop::Id::tele_ctrl:
-        return new Prop(id);
-
-    case prop::Id::spell_reflect:
         return new Prop(id);
 
     case prop::Id::conflict:
@@ -309,9 +303,6 @@ Prop* make(const prop::Id id)
 
     case prop::Id::others_terrified_on_death:
         return new OthersTerrifiedOnDeath();
-
-    case prop::Id::vomits_ooze:
-        return new VomitsOoze();
 
     case prop::Id::confuses_adjacent:
         return new ConfusesAdjacent();
@@ -375,6 +366,9 @@ Prop* make(const prop::Id id)
 
     case prop::Id::temporal_echo:
         return new TemporalEcho();
+
+    case prop::Id::gripped:
+        return new Gripped();
 
     case prop::Id::END:
         break;

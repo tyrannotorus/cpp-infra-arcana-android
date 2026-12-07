@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -206,14 +206,14 @@ ConsumeItem Rod::activate(actor::Actor* const actor)
     }
 
     if (m_data->is_identified) {
-        map::g_player->incr_shock(8.0, ShockSrc::use_strange_item);
+        actor::incr_player_shock(8.0, ShockSrc::use_strange_item);
     }
     else {
         // Not identified
         msg_log::add("Nothing happens.");
     }
 
-    if (actor::is_alive(*map::g_player)) {
+    if (map::g_player->is_alive()) {
         game_time::tick();
     }
 
@@ -297,8 +297,7 @@ std::string Opening::descr_identified() const
 {
     return (
         "When activated, this device opens all locks, lids and "
-        "doors in the surrounding area (except heavy doors "
-        "operated externally by a switch).");
+        "doors in the surrounding area.");
 }
 
 void Opening::run_effect()
@@ -390,22 +389,29 @@ void Shockwave::run_effect()
         terrain->hit(DmgType::explosion, nullptr);
     }
 
-    for (actor::Actor* actor : game_time::g_actors) {
-        if (actor::is_player(actor) || !actor::is_alive(*actor)) {
-            continue;
+    // NOTE: The targets must be collected before hitting them, since killing a
+    // monster may spawn new actors (e.g. splitting on death), which modifies
+    // the actor vector.
+    std::vector<actor::Actor*> targets;
+
+    for (actor::Actor* const actor : game_time::g_actors) {
+        if (!actor::is_player(actor) &&
+            actor->is_alive() &&
+            is_pos_adj(player_pos, actor->m_pos, false)) {
+            targets.push_back(actor);
         }
+    }
 
-        const P& other_pos = actor->m_pos;
-
-        const bool is_adj = is_pos_adj(player_pos, other_pos, false);
-
-        if (!is_adj) {
+    for (actor::Actor* const actor : targets) {
+        // The actor may have been killed by the effects of hitting a previous
+        // target (e.g. an explosion on death)
+        if (!actor->is_alive()) {
             continue;
         }
 
         if (actor::can_player_see_actor(*actor)) {
             std::string msg =
-                text_format::first_to_upper(actor::name_the(*actor)) +
+                text_format::first_to_upper(actor->name_the()) +
                 " is hit!";
 
             msg = text_format::first_to_upper(msg);
@@ -420,7 +426,7 @@ void Shockwave::run_effect()
             map::g_player);
 
         // Surived the damage? Knock the monster back.
-        if (actor::is_alive(*actor)) {
+        if (actor->is_alive()) {
             knockback::run(
                 *actor,
                 player_pos,
@@ -430,7 +436,14 @@ void Shockwave::run_effect()
         }
     }
 
-    Snd snd("", audio::SfxId::END, IgnoreMsgIfOriginSeen::yes, player_pos, map::g_player, SndVol::high, AlertsMon::yes);
+    Snd snd(
+        "",
+        audio::SfxId::END,
+        IgnoreMsgIfOriginSeen::yes,
+        player_pos,
+        map::g_player,
+        SndVol::high,
+        AlertsMon::yes);
 
     snd.run();
 
@@ -457,7 +470,7 @@ void Deafening::run_effect()
 
     for (actor::Actor* const actor : game_time::g_actors) {
         if (actor::is_player(actor) ||
-            !actor::is_alive(*actor) ||
+            !actor->is_alive() ||
             (king_dist(map::g_player->m_pos, actor->m_pos) > max_dist)) {
             continue;
         }
@@ -538,16 +551,17 @@ std::string Unbinding::descr_identified() const
 {
     return (
         "When activated, this device breaks the user free from any bonds "
-        "(entangled, stuck, nailed), and ends slowing.");
+        "(entangled, stuck, gripped, nailed), and ends slowing.");
 }
 
 void Unbinding::run_effect()
 {
     std::vector<prop::Id> props_ended = {
-        prop::Id::slowed,
         prop::Id::entangled,
-        prop::Id::stuck,
+        prop::Id::gripped,
         prop::Id::nailed,
+        prop::Id::stuck,
+        prop::Id::slowed,
     };
 
     const bool is_identified = map::g_player->m_properties.has_any(props_ended);
@@ -586,12 +600,12 @@ void Mist::run_effect()
     identify(Verbose::yes);
 }
 
-std::string MiGoHypno::real_name() const
+std::string Hypno::real_name() const
 {
     return "Sleep";
 }
 
-std::string MiGoHypno::descr_identified() const
+std::string Hypno::descr_identified() const
 {
     return (
         "When activated, this device selects a single nearby seen creature, "
@@ -599,7 +613,7 @@ std::string MiGoHypno::descr_identified() const
         "It is unknown how the target selection works.");
 }
 
-void MiGoHypno::run_effect()
+void Hypno::run_effect()
 {
     const int max_dist = g_fov_radi_int;
 
@@ -609,7 +623,7 @@ void MiGoHypno::run_effect()
 
     for (actor::Actor* const actor : seen_foes) {
         if (actor::is_player(actor) ||
-            !actor::is_alive(*actor) ||
+            !actor->is_alive() ||
             (king_dist(map::g_player->m_pos, actor->m_pos) > max_dist)) {
             continue;
         }
@@ -623,7 +637,7 @@ void MiGoHypno::run_effect()
 
     actor::Actor* const target = rnd::element(target_bucket);
 
-    spells::run_mi_go_hypno_effect(*target);
+    spells::run_hypno_spell_effect(*target, SpellSkill::expert);
 
     if (actor::can_player_see_actor(*target)) {
         identify(Verbose::yes);

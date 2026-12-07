@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -21,8 +21,8 @@
 #include "debug.hpp"
 #include "game.hpp"
 #include "gfx.hpp"
+#include "graphics_cycle.hpp"
 #include "hints.hpp"
-#include "io.hpp"
 #include "map.hpp"
 #include "msg_log.hpp"
 #include "player_bon.hpp"
@@ -146,19 +146,6 @@ static int longest_turns_active(const prop::Prop& prop_1, const prop::Prop& prop
     return std::max(prop_1.nr_turns_active(), prop_2.nr_turns_active());
 }
 
-// Replaces "{}" with the actor name.
-// TODO: This can be removed if something like fmt is used.
-static void format_string_with_actor_name(std::string& str, const std::string& actor_name)
-{
-    const std::string token = "{}";
-
-    size_t pos = str.find(token);
-
-    if (pos != std::string::npos) {
-        str.replace(pos, token.size(), actor_name);
-    }
-}
-
 // -----------------------------------------------------------------------------
 // prop
 // -----------------------------------------------------------------------------
@@ -277,15 +264,8 @@ void PropHandler::handle_resistance_trait_reducing_duration(Prop& prop) const
 
 bool PropHandler::handle_resisting_prop(const Prop& prop, const Verbose verbose) const
 {
-    bool is_resisting = false;
-
     // Check for guaranteed ("simple") resistance due to another property.
-    for (const auto& current_prop : m_props) {
-        if (current_prop->is_resisting_other_prop(prop.m_id)) {
-            is_resisting = true;
-            break;
-        }
-    }
+    bool is_resisting = is_resisting_prop(prop.m_id);
 
     if (!is_resisting) {
         // Check percent based resist chance.
@@ -305,7 +285,7 @@ bool PropHandler::handle_resisting_prop(const Prop& prop, const Verbose verbose)
     }
 
     if (is_resisting) {
-        if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+        if ((verbose == Verbose::yes) && m_owner->is_alive()) {
             print_resist_msg(prop);
         }
     }
@@ -368,7 +348,7 @@ void PropHandler::apply(
 
     // The property should be applied individually.
 
-    if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+    if ((verbose == Verbose::yes) && m_owner->is_alive()) {
         print_start_msg(*prop);
     }
 
@@ -380,7 +360,7 @@ void PropHandler::apply(
 
     incr_prop_count(prop->m_id);
 
-    if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+    if ((verbose == Verbose::yes) && m_owner->is_alive()) {
         if (prop->should_update_vision_on_toggled()) {
             map::update_vision();
             actor::make_player_aware_seen_monsters();
@@ -404,7 +384,7 @@ void PropHandler::apply(
 
     if (actor::is_player(m_owner) &&
         prop->m_data->force_interrupt_player_on_start) {
-        map::g_player->interrupt_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
     if (verbose == Verbose::yes) {
@@ -432,9 +412,9 @@ void PropHandler::print_resist_msg(const Prop& prop) const
             if (!msg.empty()) {
                 const std::string monster_name =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
-                format_string_with_actor_name(msg, monster_name);
+                msg = text_format::replace_all(msg, "{}", monster_name);
 
                 msg_log::add(msg);
             }
@@ -466,9 +446,9 @@ void PropHandler::print_start_msg(const Prop& prop) const
             if (!msg.empty()) {
                 const std::string actor_name_the =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
-                format_string_with_actor_name(msg, actor_name_the);
+                msg = text_format::replace_all(msg, "{}", actor_name_the);
 
                 msg_log::add(msg);
             }
@@ -607,7 +587,7 @@ bool PropHandler::handle_apply_more_on_existing_intr_prop(
         old_prop->m_duration_mode ==
         PropDurationMode::indefinite;
 
-    if ((verbose == Verbose::yes) && actor::is_alive(*m_owner)) {
+    if ((verbose == Verbose::yes) && m_owner->is_alive()) {
         print_start_msg(*old_prop);
     }
 
@@ -624,7 +604,7 @@ bool PropHandler::handle_apply_more_on_existing_intr_prop(
     }
 
     if (actor::is_player(m_owner) && old_prop->m_data->force_interrupt_player_on_start) {
-        map::g_player->interrupt_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
     return true;
@@ -669,6 +649,19 @@ Prop* PropHandler::prop(const Id id) const
     }
 
     return nullptr;
+}
+
+bool PropHandler::has_temporary(Id id) const
+{
+    if (has(id)) {
+        for (const auto& prop : m_props) {
+            if ((prop->m_id) == id && (prop->duration_mode() != PropDurationMode::indefinite)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 void PropHandler::remove_props_for_item(const item::Item* const item)
@@ -755,9 +748,9 @@ void PropHandler::on_prop_end(
             if (!msg.empty()) {
                 const std::string actor_name_the =
                     text_format::first_to_upper(
-                        actor::name_the(*m_owner));
+                        m_owner->name_the());
 
-                format_string_with_actor_name(msg, actor_name_the);
+                msg = text_format::replace_all(msg, "{}", actor_name_the);
 
                 msg_log::add(msg);
             }
@@ -825,8 +818,9 @@ bool PropHandler::end_temporary_prop(
         id,
         prop_end_config,
         [](const Prop& prop) {
-            return (prop.m_src == PropSrc::intr) &&
-                (prop.duration_mode() != PropDurationMode::indefinite);
+            return (
+                (prop.m_src == PropSrc::intr) &&
+                (prop.duration_mode() != PropDurationMode::indefinite));
         });
 }
 
@@ -835,7 +829,7 @@ void PropHandler::on_placed()
     for (auto& prop : m_props) {
         prop->on_placed();
 
-        if (!actor::is_alive(*m_owner)) {
+        if (!m_owner->is_alive()) {
             break;
         }
     }
@@ -1100,6 +1094,16 @@ std::vector<PropListEntry> PropHandler::property_names_and_descr() const
     return list;
 }
 
+bool PropHandler::is_resisting_prop(const Id id) const
+{
+    return std::any_of(
+        std::cbegin(m_props),
+        std::cend(m_props),
+        [id](const auto& current_prop) {
+            return current_prop->is_resisting_other_prop(id);
+        });
+}
+
 bool PropHandler::is_resisting_dmg(
     const DmgType dmg_type,
     const Verbose verbose) const
@@ -1120,18 +1124,18 @@ bool PropHandler::is_resisting_dmg(
         }
         else {
             // Is monster
-            if (actor::is_player_aware_of_me(*m_owner)) {
+            if (m_owner->is_player_aware_of_me()) {
                 const bool can_player_see_mon =
                     actor::can_player_see_actor(*m_owner);
 
                 const std::string mon_name =
                     can_player_see_mon
-                    ? text_format::first_to_upper(actor::name_the(*m_owner))
+                    ? text_format::first_to_upper(m_owner->name_the())
                     : "It";
 
                 std::string msg = res_data.msg_resist_mon;
 
-                format_string_with_actor_name(msg, mon_name);
+                msg = text_format::replace_all(msg, "{}", mon_name);
 
                 msg_log::add(msg);
             }
@@ -1450,9 +1454,9 @@ int PropHandler::ability_mod(const AbilityId ability) const
     return modifier;
 }
 
-void PropHandler::cycle_graphics(io::GraphicsCycle cycle) const
+void PropHandler::cycle_graphics(GraphicsCycle cycle) const
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         for (const auto& prop : m_props) {
             prop->cycle_graphics();
         }

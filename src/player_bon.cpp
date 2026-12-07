@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <functional>
 #include <iterator>
 #include <memory>
 
@@ -45,6 +44,7 @@ struct TraitData
     std::function<void()> on_picked {};
     std::function<void()> on_removed {};
     std::vector<TraitId> trait_prereqs {};
+    std::optional<player_bon::SpecialReq> special_prereq {};
     Bg bg_prereq {Bg::END};
     int clvl_prereq {0};
     std::vector<Bg> blocked_for_bgs {};
@@ -52,10 +52,10 @@ struct TraitData
 
 static TraitData s_trait_data[(size_t)TraitId::END];
 
-// NOTE: This is stored separately from the trait data since we sometimes need
-// to update the trait data (e.g. to update trait descriptions containing
-// information on the player's current spirit for spell traits). Bundling the
-// picked state with the other trait data would be confusing and inconvenient.
+// NOTE: This is stored separately from the trait data since we sometimes need to update the trait
+// data (e.g. to update trait descriptions containing information on the player's current spirit for
+// spell traits). Bundling the picked state with the other trait data would be confusing and
+// inconvenient.
 static bool s_traits_picked[(size_t)TraitId::END];
 
 static std::vector<player_bon::TraitLogEntry> s_trait_log;
@@ -66,47 +66,36 @@ static auto s_player_occultist_domain = SpellDomain::END;
 static const int s_occultist_spell_upgrade_lvl_1 = 4;
 static const int s_occultist_spell_upgrade_lvl_2 = 8;
 
-static const int s_exorcist_bon_trait_lvl_1 = 2;
-static const int s_exorcist_bon_trait_lvl_2 = 4;
-static const int s_exorcist_bon_trait_lvl_3 = 6;
+static std::vector<int> s_exorcist_extra_trait_lvls = {2, 6};
 
 static const int s_flagellant_spell_upgrade_lvl_1 = 4;
 static const int s_flagellant_spell_upgrade_lvl_2 = 8;
 
-static std::string trait_descr_for_spell(
-    const SpellId spell_id,
+static std::string trait_descr_for_spells(
+    const std::vector<SpellId>& spell_ids,
     const SpellSkill skill)
 {
-    std::unique_ptr<Spell> spell(spells::make(spell_id));
+    std::string str = "Gain the ability to cast ";
 
-    std::string str =
-        "Gain the ability to cast \"" +
-        spell->name() +
-        "\"";
+    std::vector<std::string> spell_strings;
 
-    if (spell->can_be_improved_with_skill()) {
-        str +=
-            " at " +
-            spells::skill_to_str(skill) +
-            " level";
-    }
-
-    str += " -";
-
-    const auto descr = spell->descr_specific(skill);
-
-    for (const auto& line : descr) {
-        str += " " + line;
-    }
-
-    // Assert that the player character has been initialized, as it is used
-    // below, and also spell costs might be affected by whether the caster
-    // is the player or not.
+    // Assert that the player character has been initialized as it is used below - also, spell
+    // costs might be affected by whether the caster is the player or not.
     ASSERT(actor::is_player(map::g_player));
 
-    const auto cost_str = spell->cost_range(skill, map::g_player).str();
+    for (const SpellId id : spell_ids) {
+        std::unique_ptr<Spell> spell(spells::make(id));
 
-    str += (" This spell costs " + cost_str + " spirit to cast.");
+        const std::string name = spell->name();
+
+        const auto cost_str = spell->cost_range(skill, map::g_player).str();
+
+        spell_strings.emplace_back(name + " (" + cost_str + " spirit)");
+    }
+
+    str += text_format::make_comma_and_str(spell_strings);
+
+    str += " at " + spells::skill_to_str(skill) + " level.";
 
     return str;
 }
@@ -114,7 +103,7 @@ static std::string trait_descr_for_spell(
 static std::string get_player_available_sp_str()
 {
     const std::string sp_str = std::to_string(map::g_player->m_sp);
-    const std::string max_sp_str = std::to_string(actor::max_sp(*map::g_player));
+    const std::string max_sp_str = std::to_string(map::g_player->max_sp());
 
     std::string descr = "You currently have " + sp_str + "/" + max_sp_str + " spirit";
 
@@ -122,12 +111,34 @@ static std::string get_player_available_sp_str()
         const std::string fp_str = std::to_string(actor::player_state::g_exorcist_fervor);
         const std::string max_fp_str = std::to_string(actor::player_exorcist_max_fervor());
 
-        descr += " and " + fp_str + "/" + max_fp_str + " fervor";
+        descr += " + " + fp_str + "/" + max_fp_str + " fervor";
     }
 
     descr += ".";
 
     return descr;
+}
+
+static std::string exorcist_extra_traits_descr()
+{
+    std::string str = "Gains a bonus trait at character ";
+
+    str +=
+        (s_exorcist_extra_trait_lvls.size() == 1)
+        ? "level"
+        : "levels";
+
+    std::vector<std::string> number_strings;
+
+    number_strings.reserve(s_exorcist_extra_trait_lvls.size());
+
+    for (int lvl : s_exorcist_extra_trait_lvls) {
+        number_strings.push_back(std::to_string(lvl));
+    }
+
+    str += " " + text_format::make_comma_and_str(number_strings) + ".";
+
+    return str;
 }
 
 static void incr_spell_skills(const SpellDomain spell_domain)
@@ -139,6 +150,19 @@ static void incr_spell_skills(const SpellDomain spell_domain)
 
         if (spell->domain() == spell_domain) {
             player_spells::incr_spell_skill(id, Verbose::yes);
+        }
+    }
+}
+
+static void decr_spell_skills(const SpellDomain spell_domain)
+{
+    for (int i = 0; i < (int)SpellId::END; ++i) {
+        const auto id = (SpellId)i;
+
+        const std::unique_ptr<Spell> spell(spells::make(id));
+
+        if (spell->domain() == spell_domain) {
+            player_spells::decr_spell_skill(id, Verbose::yes);
         }
     }
 }
@@ -157,6 +181,23 @@ static void set_trait_data(TraitData& d)
     s_trait_data[(size_t)d.id] = d;
 
     d = {};
+}
+
+static bool knows_spell_with_domain(const SpellDomain domain)
+{
+    for (int i = 0; i < (int)SpellId::END; ++i) {
+        const auto spell_id = (SpellId)i;
+
+        if (player_spells::is_spell_learned(spell_id)) {
+            const std::unique_ptr<Spell> tmp_spell(spells::make(spell_id));
+
+            if (tmp_spell->domain() == domain) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 static void update_trait_data()
@@ -178,7 +219,6 @@ static void update_trait_data()
     d.id = TraitId::expert_melee;
     d.title = "Expert Melee Fighter";
     d.trait_prereqs = {TraitId::adept_melee};
-    d.blocked_for_bgs = {Bg::exorcist};
     set_trait_data(d);
 
     // --- Master Melee Fighter ---
@@ -192,9 +232,7 @@ static void update_trait_data()
     // --- Adept Marksman ---
     d.id = TraitId::adept_marksman;
     d.title = "Adept Marksman";
-    d.descr = (
-        "+10% hit chance and +1 minimum damage with firearms and thrown weapons "
-        "(cannot raise maximum damage)");
+    d.descr = "+10% hit chance and +1 minimum damage with firearms and thrown weapons";
     d.blocked_for_bgs = {Bg::ghoul};
     set_trait_data(d);
 
@@ -203,7 +241,7 @@ static void update_trait_data()
     d.id = TraitId::expert_marksman;
     d.title = "Expert Marksman";
     d.trait_prereqs = {TraitId::adept_marksman};
-    d.blocked_for_bgs = {Bg::ghoul, Bg::exorcist};
+    d.blocked_for_bgs = {Bg::ghoul};
     set_trait_data(d);
 
     // --- Master Marksman ---
@@ -245,7 +283,8 @@ static void update_trait_data()
     d.title = "Crippling Strikes";
     d.descr =
         "Your melee attacks have 60% chance to weaken the target "
-        "creature for 2-3 turns (reducing their melee damage by half)";
+        "creature for 2-3 turns, reducing their melee damage by half "
+        "(does not work on Outer Beings due to their otherwordly anatomy)";
     d.trait_prereqs = {TraitId::dexterous, TraitId::adept_melee};
     d.bg_prereq = Bg::rogue;
     set_trait_data(d);
@@ -259,11 +298,7 @@ static void update_trait_data()
 
         prop->set_indefinite();
 
-        map::g_player->m_properties.apply(
-            prop,
-            prop::PropSrc::intr,
-            true,
-            Verbose::no);
+        map::g_player->m_properties.apply(prop, prop::PropSrc::intr, true, Verbose::no);
     };
     d.on_removed = []() {
         map::g_player->m_properties.end_prop(prop::Id::r_fear);
@@ -299,9 +334,6 @@ static void update_trait_data()
     d.id = TraitId::vigilant;
     d.title = "Vigilant";
     d.descr = "You are always aware of nearby creatures";
-    // Blocked for Occultists, since they have access to Clairvoyance (a strictly much better
-    // version of Vigilant when fully upgraded).
-    d.blocked_for_bgs = {Bg::occultist};
     set_trait_data(d);
 
     // --- Treasure Hunter ---
@@ -391,24 +423,13 @@ static void update_trait_data()
 
         prop->set_indefinite();
 
-        map::g_player->m_properties.apply(
-            prop,
-            prop::PropSrc::intr,
-            true,
-            Verbose::no);
+        map::g_player->m_properties.apply(prop, prop::PropSrc::intr, true, Verbose::no);
 
         const int spi_incr = 2;
 
-        actor::change_max_sp(
-            *map::g_player,
-            spi_incr,
-            Verbose::no);
+        actor::change_max_sp(*map::g_player, spi_incr, Verbose::no);
 
-        actor::restore_sp(
-            *map::g_player,
-            spi_incr,
-            actor::AllowRestoreAboveMax::no,
-            Verbose::no);
+        actor::restore_sp(*map::g_player, spi_incr, actor::AllowRestoreAboveMax::no, Verbose::no);
     };
     d.on_removed = []() {
         actor::change_max_sp(*map::g_player, -2, Verbose::no);
@@ -442,9 +463,10 @@ static void update_trait_data()
     d.title = "Meditative";
     d.descr =
         "Applies a focused state which allows the next spell to be "
-        "cast without spending a turn, and with the casting cost "
-        "reduced by 1 point - it takes 125-150 turns to regain this "
-        "state after a spell is cast";
+        "cast without spending a turn, without any chance of failing "
+        "to concentrate, and with the casting cost reduced by 1 point "
+        "- it takes 125-150 turns to regain this state after a spell "
+        "is cast";
     d.on_picked = []() {
         prop::Prop* prop = prop::make(prop::Id::meditative_focused);
 
@@ -464,14 +486,11 @@ static void update_trait_data()
     d.id = TraitId::sage;
     d.title = "Sage";
     d.descr =
-        "When focused, spells are also cast at a higher skill level, "
+        "When focused, spells are cast without spending spirit points, "
         "and the duration to regain the focused state is reduced to "
         "75-100 turns";
     d.trait_prereqs = {TraitId::meditative};
     d.blocked_for_bgs = trait_data(TraitId::meditative).blocked_for_bgs;
-    // TODO: Consider allowing it for Exorcists (and have third level spells for them, probably
-    // also traits for the third level spells).
-    d.blocked_for_bgs.push_back(Bg::exorcist);
     d.blocked_for_bgs.push_back(Bg::flagellant);
     set_trait_data(d);
 
@@ -556,13 +575,14 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::tough};
     set_trait_data(d);
 
-    // --- Bane of the Undead ---
-    d.id = TraitId::undead_bane;
-    d.title = "Bane of the Undead";
+    // --- Eldritch Undoing ---
+    d.id = TraitId::eldritch_undoing;
+    d.title = "Eldritch Undoing";
     d.descr =
-        "+2 melee and ranged attack damage against all undead "
-        "monsters, +50% hit chance against ethereal undead monsters";
-    d.trait_prereqs = {TraitId::tough, TraitId::fearless, TraitId::stout_spirit};
+        "Physical damage attacks against Outer Beings and Undead creatures "
+        "have a 25% chance of dealing double damage as pure irresistible damage, "
+        "+20% hit chance against such creatures.";
+    d.trait_prereqs = {TraitId::fearless, TraitId::stout_spirit};
     set_trait_data(d);
 
     // --- Electrically Inclined ---
@@ -583,7 +603,11 @@ static void update_trait_data()
         "Channeling spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::channeling); },
+        "Know any channeling spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::channeling); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::channeling); };
     set_trait_data(d);
 
     // -- Master of Channeling ---
@@ -596,6 +620,7 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::adept_of_channeling};
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_2;
     d.on_picked = []() { incr_spell_skills(SpellDomain::channeling); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::channeling); };
     set_trait_data(d);
 
     // -- Adept of Corruption ---
@@ -606,7 +631,11 @@ static void update_trait_data()
         "Corruption spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::corruption); },
+        "Know any corruption spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::corruption); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::corruption); };
     set_trait_data(d);
 
     // -- Master of Corruption ---
@@ -619,6 +648,7 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::adept_of_corruption};
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_2;
     d.on_picked = []() { incr_spell_skills(SpellDomain::corruption); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::corruption); };
     set_trait_data(d);
 
     // -- Adept of Illusion ---
@@ -629,7 +659,11 @@ static void update_trait_data()
         "Illusion spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::illusion); },
+        "Know any illusion spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::illusion); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::illusion); };
     set_trait_data(d);
 
     // -- Master of Illusion ---
@@ -642,6 +676,7 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::adept_of_illusion};
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_2;
     d.on_picked = []() { incr_spell_skills(SpellDomain::illusion); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::illusion); };
     set_trait_data(d);
 
     // -- Adept of The_mind ---
@@ -649,30 +684,14 @@ static void update_trait_data()
     d.title = "Adept of the Mind";
     d.descr =
         "Specialize in knowledge, foresight, and will. "
-        "Mind spells are cast at a higher skill level, "
-        "and you gain an intrinsic ability to sense "
-        "doors, traps, stairs, "
-        "and other locations of interest nearby.";
+        "Mind spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
-    d.on_picked = []() {
-        incr_spell_skills(SpellDomain::mind);
-
-        auto* searching =
-            static_cast<prop::MagicSearching*>(
-                prop::make(
-                    prop::Id::magic_searching));
-
-        searching->set_indefinite();
-
-        searching->set_range(g_fov_radi_int);
-
-        map::g_player->m_properties.apply(
-            searching,
-            prop::PropSrc::intr,
-            true,
-            Verbose::no);
-    };
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::mind); },
+        "Know any mind spell"};
+    d.on_picked = []() { incr_spell_skills(SpellDomain::mind); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::mind); };
     set_trait_data(d);
 
     // -- Master of The_mind ---
@@ -685,20 +704,8 @@ static void update_trait_data()
     d.bg_prereq = Bg::occultist;
     d.trait_prereqs = {TraitId::adept_of_the_mind};
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_2;
-    d.on_picked = []() {
-        incr_spell_skills(SpellDomain::mind);
-
-        prop::Prop* const prop =
-            map::g_player->m_properties.prop(
-                prop::Id::magic_searching);
-
-        ASSERT(prop);
-
-        auto* const searching = static_cast<prop::MagicSearching*>(prop);
-
-        searching->set_allow_reveal_items();
-        searching->set_allow_reveal_creatures();
-    };
+    d.on_picked = []() { incr_spell_skills(SpellDomain::mind); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::mind); };
     set_trait_data(d);
 
     // -- Adept of Time ---
@@ -709,7 +716,11 @@ static void update_trait_data()
         "Time spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::time); },
+        "Know any time spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::time); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::time); };
     set_trait_data(d);
 
     // -- Master of Time ---
@@ -722,6 +733,7 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::adept_of_time};
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_2;
     d.on_picked = []() { incr_spell_skills(SpellDomain::time); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::time); };
     set_trait_data(d);
 
     // -- Adept of Warding ---
@@ -732,7 +744,11 @@ static void update_trait_data()
         "Warding spells are cast at a higher skill level.";
     d.bg_prereq = Bg::occultist;
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_1;
+    d.special_prereq = {
+        []() { return knows_spell_with_domain(SpellDomain::warding); },
+        "Know any warding spell"};
     d.on_picked = []() { incr_spell_skills(SpellDomain::warding); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::warding); };
     set_trait_data(d);
 
     // -- Master of Warding ---
@@ -745,41 +761,60 @@ static void update_trait_data()
     d.trait_prereqs = {TraitId::adept_of_warding};
     d.clvl_prereq = s_occultist_spell_upgrade_lvl_2;
     d.on_picked = []() { incr_spell_skills(SpellDomain::warding); };
+    d.on_removed = []() { decr_spell_skills(SpellDomain::warding); };
     set_trait_data(d);
 
-    // --- Cast Bless ---
-    d.id = TraitId::cast_bless_i;
-    d.title = "Cast Bless";
-    d.descr = trait_descr_for_spell(SpellId::bless, SpellSkill::basic);
+    // -- Benediction I --
+    d.id = TraitId::benediction_i;
+    d.title = "Benediction I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::bless,
+            SpellId::heal,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
         player_spells::learn_spell(SpellId::bless, Verbose::no);
+        player_spells::learn_spell(SpellId::heal, Verbose::no);
     };
     d.on_removed = []() {
         player_spells::remove_learned_spell(SpellId::bless);
+        player_spells::remove_learned_spell(SpellId::heal);
     };
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Bless II ---
-    d.id = TraitId::cast_bless_ii;
-    d.title = "Cast Bless II";
-    d.descr = trait_descr_for_spell(SpellId::bless, SpellSkill::expert);
+    // -- Benediction II --
+    d.id = TraitId::benediction_ii;
+    d.title = "Benediction II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::bless,
+            SpellId::heal,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
         player_spells::incr_spell_skill(SpellId::bless, Verbose::no);
+        player_spells::incr_spell_skill(SpellId::heal, Verbose::no);
     };
     d.on_removed = []() {
         player_spells::set_spell_skill(SpellId::bless, SpellSkill::basic);
+        player_spells::set_spell_skill(SpellId::heal, SpellSkill::basic);
     };
-    d.trait_prereqs = {TraitId::cast_bless_i};
+    d.trait_prereqs = {TraitId::benediction_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Cleansing Fire ---
-    d.id = TraitId::cast_cleansing_fire_i;
-    d.title = "Cast Cleansing Fire";
-    d.descr = trait_descr_for_spell(SpellId::cleansing_fire, SpellSkill::basic);
+    // -- Judgment I --
+    d.id = TraitId::judgment_i;
+    d.title = "Judgment I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cleansing_fire,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
         player_spells::learn_spell(SpellId::cleansing_fire, Verbose::no);
@@ -790,10 +825,14 @@ static void update_trait_data()
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Cleansing Fire II ---
-    d.id = TraitId::cast_cleansing_fire_ii;
-    d.title = "Cast Cleansing Fire II";
-    d.descr = trait_descr_for_spell(SpellId::cleansing_fire, SpellSkill::expert);
+    // -- Judgment II --
+    d.id = TraitId::judgment_ii;
+    d.title = "Judgment II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cleansing_fire,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
         player_spells::incr_spell_skill(SpellId::cleansing_fire, Verbose::no);
@@ -801,141 +840,113 @@ static void update_trait_data()
     d.on_removed = []() {
         player_spells::set_spell_skill(SpellId::cleansing_fire, SpellSkill::basic);
     };
-    d.trait_prereqs = {TraitId::cast_cleansing_fire_i};
+    d.trait_prereqs = {TraitId::judgment_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast Heal ---
-    d.id = TraitId::cast_heal_i;
-    d.title = "Cast Heal";
-    d.descr = trait_descr_for_spell(SpellId::heal, SpellSkill::basic);
+    // -- Light I --
+    d.id = TraitId::light_i;
+    d.title = "Light I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::brilliance,
+            SpellId::light,
+            SpellId::see_invis,
+        },
+        SpellSkill::basic);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
-        player_spells::learn_spell(SpellId::heal, Verbose::no);
-    };
-    d.on_removed = []() {
-        player_spells::remove_learned_spell(SpellId::heal);
-    };
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Heal II ---
-    d.id = TraitId::cast_heal_ii;
-    d.title = "Cast Heal II";
-    d.descr = trait_descr_for_spell(SpellId::heal, SpellSkill::expert);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() {
-        player_spells::incr_spell_skill(SpellId::heal, Verbose::no);
-    };
-    d.on_removed = []() {
-        player_spells::set_spell_skill(SpellId::heal, SpellSkill::basic);
-    };
-    d.trait_prereqs = {TraitId::cast_heal_i};
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Light ---
-    d.id = TraitId::cast_light_i;
-    d.title = "Cast Light";
-    d.descr = trait_descr_for_spell(SpellId::light, SpellSkill::basic);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() {
+        player_spells::learn_spell(SpellId::brilliance, Verbose::no);
         player_spells::learn_spell(SpellId::light, Verbose::no);
-    };
-    d.on_removed = []() {
-        player_spells::remove_learned_spell(SpellId::light);
-    };
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Light II ---
-    d.id = TraitId::cast_light_ii;
-    d.title = "Cast Light II";
-    d.descr = trait_descr_for_spell(SpellId::light, SpellSkill::expert);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() {
-        player_spells::incr_spell_skill(SpellId::light, Verbose::no);
-    };
-    d.on_removed = []() {
-        player_spells::set_spell_skill(SpellId::light, SpellSkill::basic);
-    };
-    d.trait_prereqs = {TraitId::cast_light_i};
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Sanctuary ---
-    d.id = TraitId::cast_sanctuary_i;
-    d.title = "Cast Sanctuary";
-    d.descr = trait_descr_for_spell(SpellId::sanctuary, SpellSkill::basic);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() {
-        player_spells::learn_spell(SpellId::sanctuary, Verbose::no);
-    };
-    d.on_removed = []() {
-        player_spells::remove_learned_spell(SpellId::sanctuary);
-    };
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast Sanctuary II ---
-    d.id = TraitId::cast_sanctuary_ii;
-    d.title = "Cast Sanctuary II";
-    d.descr = trait_descr_for_spell(SpellId::sanctuary, SpellSkill::expert);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() {
-        player_spells::incr_spell_skill(SpellId::sanctuary, Verbose::no);
-    };
-    d.on_removed = []() {
-        player_spells::set_spell_skill(SpellId::sanctuary, SpellSkill::basic);
-    };
-    d.trait_prereqs = {TraitId::cast_sanctuary_i};
-    d.bg_prereq = Bg::exorcist;
-    set_trait_data(d);
-
-    // --- Cast See Invisible ---
-    d.id = TraitId::cast_see_invisible_i;
-    d.title = "Cast See Invisible";
-    d.descr = trait_descr_for_spell(SpellId::see_invis, SpellSkill::basic);
-    d.extra_descr_when_picking = get_player_available_sp_str();
-    d.on_picked = []() {
         player_spells::learn_spell(SpellId::see_invis, Verbose::no);
     };
     d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::brilliance);
+        player_spells::remove_learned_spell(SpellId::light);
         player_spells::remove_learned_spell(SpellId::see_invis);
     };
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
-    // --- Cast See Invisible II ---
-    d.id = TraitId::cast_see_invisible_ii;
-    d.title = "Cast See Invisible II";
-    d.descr = trait_descr_for_spell(SpellId::see_invis, SpellSkill::expert);
+    // -- Light II --
+    d.id = TraitId::light_ii;
+    d.title = "Light II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::brilliance,
+            SpellId::light,
+            SpellId::see_invis,
+        },
+        SpellSkill::expert);
     d.extra_descr_when_picking = get_player_available_sp_str();
     d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::brilliance, Verbose::no);
+        player_spells::incr_spell_skill(SpellId::light, Verbose::no);
         player_spells::incr_spell_skill(SpellId::see_invis, Verbose::no);
     };
     d.on_removed = []() {
+        player_spells::set_spell_skill(SpellId::brilliance, SpellSkill::basic);
+        player_spells::set_spell_skill(SpellId::light, SpellSkill::basic);
         player_spells::set_spell_skill(SpellId::see_invis, SpellSkill::basic);
     };
-    d.trait_prereqs = {TraitId::cast_see_invisible_i};
+    d.trait_prereqs = {TraitId::light_i};
+    d.bg_prereq = Bg::exorcist;
+    set_trait_data(d);
+
+    // -- Sanctity I --
+    d.id = TraitId::sanctity_i;
+    d.title = "Sanctity I";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cancellation,
+            SpellId::sanctuary,
+        },
+        SpellSkill::basic);
+    d.extra_descr_when_picking = get_player_available_sp_str();
+    d.on_picked = []() {
+        player_spells::learn_spell(SpellId::cancellation, Verbose::no);
+        player_spells::learn_spell(SpellId::sanctuary, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::remove_learned_spell(SpellId::cancellation);
+        player_spells::remove_learned_spell(SpellId::sanctuary);
+    };
+    d.bg_prereq = Bg::exorcist;
+    set_trait_data(d);
+
+    // -- Sanctity II --
+    d.id = TraitId::sanctity_ii;
+    d.title = "Sanctity II";
+    d.descr = trait_descr_for_spells(
+        {
+            SpellId::cancellation,
+            SpellId::sanctuary,
+        },
+        SpellSkill::expert);
+    d.extra_descr_when_picking = get_player_available_sp_str();
+    d.on_picked = []() {
+        player_spells::incr_spell_skill(SpellId::cancellation, Verbose::no);
+        player_spells::incr_spell_skill(SpellId::sanctuary, Verbose::no);
+    };
+    d.on_removed = []() {
+        player_spells::set_spell_skill(SpellId::cancellation, SpellSkill::basic);
+        player_spells::set_spell_skill(SpellId::sanctuary, SpellSkill::basic);
+    };
+    d.trait_prereqs = {TraitId::sanctity_i};
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
     // --- Prolonged Life ---
     d.id = TraitId::prolonged_life;
     d.title = "Prolonged Life";
-    d.descr =
-        "Any fatal damage received is instead drained fom your "
-        "fervor points";
+    d.descr = "Any fatal damage received is instead drained from your fervor points";
     d.bg_prereq = Bg::exorcist;
     set_trait_data(d);
 
     // --- Ravenous ---
     d.id = TraitId::ravenous;
     d.title = "Ravenous";
-    d.descr =
-        "You occasionally feed on living victims when attacking "
-        "with claws";
+    d.descr = "You occasionally feed on living victims when attacking with claws";
     d.trait_prereqs = {TraitId::adept_melee};
     d.bg_prereq = Bg::ghoul;
     set_trait_data(d);
@@ -977,9 +988,7 @@ static void update_trait_data()
     // --- Indomitable Fury ---
     d.id = TraitId::indomitable_fury;
     d.title = "Indomitable Fury";
-    d.descr =
-        "While frenzied, you are immune to wounds, and your claw "
-        "attacks cause fear";
+    d.descr = "While frenzied, you are immune to wounds, and your claw attacks cause fear";
     d.trait_prereqs = {TraitId::adept_melee, TraitId::tough};
     d.bg_prereq = Bg::ghoul;
     set_trait_data(d);
@@ -987,9 +996,7 @@ static void update_trait_data()
     // --- Elusive ---
     d.id = TraitId::elusive;
     d.title = "Elusive";
-    d.descr =
-        "Creatures only remember you for half the normal duration "
-        "(rounded up).";
+    d.descr = "Creatures only remember you for half the normal duration (rounded up).";
     d.bg_prereq = Bg::rogue;
     set_trait_data(d);
 
@@ -1031,8 +1038,7 @@ static void update_trait_data()
 
     d.id = TraitId::enthusiasm;
     d.title = "Enthusiasm";
-    d.descr =
-        "Doubles all bonuses for the moribund effect";
+    d.descr = "Doubles all bonuses for the moribund effect";
     d.bg_prereq = Bg::flagellant;
     set_trait_data(d);
 
@@ -1193,17 +1199,11 @@ std::vector<ColoredString> bg_descr(const Bg id)
             "spirit points and grant resistance against "
             "mental shock and fear.");
         put("");
-        put("Gains a bonus trait at character levels " +
-            std::to_string(s_exorcist_bon_trait_lvl_1) +
-            ", " +
-            std::to_string(s_exorcist_bon_trait_lvl_2) +
-            ", and " +
-            std::to_string(s_exorcist_bon_trait_lvl_3) +
-            ".");
+        put(exorcist_extra_traits_descr());
         put("");
         put_trait(TraitId::stout_spirit);
         put("");
-        put_trait(TraitId::undead_bane);
+        put_trait(TraitId::eldritch_undoing);
         break;
 
     case Bg::flagellant:
@@ -1274,9 +1274,7 @@ std::vector<ColoredString> bg_descr(const Bg id)
         put("+3 spirit points (in addition to \"Stout Spirit\").");
         put("");
         put("Starts with several Bone Charms, that can be used for "
-            "gaining spell resistance or dispelling sigils "
-            ""
-            "(\"strange shape\" on the floor).");
+            "gaining spell resistance or dispelling sigils.");
 
         put("");
         put_trait(TraitId::stout_spirit);
@@ -1332,11 +1330,9 @@ std::string occultist_domain_descr(const SpellDomain domain)
     std::vector<std::string> spell_names;
 
     for (const SpellId id : spell_ids) {
-        const Spell* const tmp_spell = spells::make(id);
+        const std::unique_ptr<Spell> tmp_spell(spells::make(id));
 
         spell_names.push_back(tmp_spell->name());
-
-        delete tmp_spell;
     }
 
     const std::string spell_list_str = text_format::make_comma_and_str(spell_names);
@@ -1397,13 +1393,13 @@ std::vector<SpellId> occultist_domian_starting_spells(const SpellDomain domain)
         return {SpellId::darkbolt, SpellId::gnawing_torrent};
 
     case SpellDomain::corruption:
-        return {SpellId::aura_of_decay, SpellId::curse};
+        return {SpellId::enfeeble, SpellId::aura_of_decay};
 
     case SpellDomain::illusion:
         return {SpellId::mirror_images, SpellId::terrify};
 
     case SpellDomain::mind:
-        return {SpellId::premonition, SpellId::control_object};
+        return {SpellId::premonition, SpellId::clairvoyance};
 
     case SpellDomain::time:
         return {SpellId::temporal_echo, SpellId::expulsion};
@@ -1439,6 +1435,7 @@ TraitPrereqData trait_prereqs(const TraitId trait, const Bg bg)
     result.clvl = d.clvl_prereq;
     result.traits = d.trait_prereqs;
     result.bg = d.bg_prereq;
+    result.special = d.special_prereq;
 
     // Remove traits which are blocked for this background (prerequisites are considered
     // fulfilled).
@@ -1573,16 +1570,16 @@ UnpickedTraitsData unpicked_traits(const Bg bg)
 
         const bool is_clvl_ok = game::clvl() >= prereq_data.clvl;
 
-        bool is_trait_prereqs_ok = true;
+        const bool is_trait_prereqs_ok = std::all_of(
+            std::begin(prereq_data.traits),
+            std::end(prereq_data.traits),
+            [](TraitId prereq_id) { return s_traits_picked[(size_t)prereq_id]; });
 
-        for (const TraitId& prereq : prereq_data.traits) {
-            if (!s_traits_picked[(size_t)prereq]) {
-                is_trait_prereqs_ok = false;
-                break;
-            }
-        }
+        const bool is_special_req_ok =
+            !prereq_data.special ||
+            prereq_data.special.value().req();
 
-        if (is_clvl_ok && is_trait_prereqs_ok) {
+        if (is_clvl_ok && is_trait_prereqs_ok && is_special_req_ok) {
             result.traits_can_be_picked.push_back(d.id);
         }
         else {
@@ -1664,7 +1661,7 @@ void pick_bg(const Bg bg)
     switch (s_player_bg) {
     case Bg::exorcist: {
         pick_trait(TraitId::stout_spirit);
-        pick_trait(TraitId::undead_bane);
+        pick_trait(TraitId::eldritch_undoing);
 
         // Mark all scrolls as found, so that they do not yield XP.
         for (auto& d : item::g_data) {
@@ -1755,9 +1752,10 @@ void on_player_gained_lvl(const int new_lvl)
     switch (s_player_bg) {
     case Bg::exorcist: {
         const bool is_exorcist_extra_trait =
-            (new_lvl == s_exorcist_bon_trait_lvl_1) ||
-            (new_lvl == s_exorcist_bon_trait_lvl_2) ||
-            (new_lvl == s_exorcist_bon_trait_lvl_3);
+            std::find(
+                std::begin(s_exorcist_extra_trait_lvls),
+                std::end(s_exorcist_extra_trait_lvls),
+                new_lvl) != std::end(s_exorcist_extra_trait_lvls);
 
         if (is_exorcist_extra_trait) {
             states::push(

@@ -8,11 +8,7 @@ and whether any significant changes have been made).
 
 Most of the audio files have been downloaded from freesound.org. For
 these files, the author and license is specified according to the
-information found on the Freesound web page. If you know that this
-information is wrong (for example due to a false claim by a user on
-Freesound that they are the original author of a sound), please notify
-me at email address m.tornq@gmail.com, so that I can take action such as
-updating the attribution or removing the audio file.
+information found on the Freesound web page.
 
 LICENSES USED
 
@@ -389,12 +385,26 @@ Original title:      Gingerly rummaging through an old box of papers – Bluebir
 License:             Attribution 3.0 Unported (CC BY 3.0)
 Changes made:        Clip
 
+File:                sfx_brilliance.ogg
+Source:              https://freesound.org/people/EminYILDIRIM/sounds/668246/
+Author:              EminYILDIRIM (username on freesound.org)
+Original title:      Holy Light Impact
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Cut most of the sound, various effects
+
 File:                sfx_cabinet_open.ogg
 Source:              https://freesound.org/people/kyles/sounds/629942/
 Author:              kyles (username on freesound.org)
 Original title:      wood creaks heavy deep old armoir wardrobe closet door open close.wav
 License:             CC0 1.0 Universal (CC0 1.0)
 Changes made:        Clip
+
+File:                sfx_cancellation.ogg
+Source:              https://freesound.org/people/mikiko850/sounds/849378/
+Author:              mikiko850 (username on freesound.org)
+Original title:      High Pitch Magic Spells and Shimmers
+License:             Attribution 4.0 International (CC BY 4.0)
+Changes made:        Cut most of the sound, various effects
 
 File:                sfx_boss_voice1.ogg
 Source:              Created for Infra Arcana
@@ -424,7 +434,7 @@ File:                sfx_aza_gaze.ogg
 Source (1):          https://freesound.org/people/scrbun/sounds/583402/
 Author (1):          scrbun (username on freesound.org)
 Original title (1):  edsscreamr.mp3
-License (1)          CC0 1.0 Universal (CC0 1.0)
+License (1):         CC0 1.0 Universal (CC0 1.0)
 Source (2):          https://freesound.org/people/Wakerone/sounds/513821/
 Author (2):          Wakerone (username on freesound.org)
 Original title (2):  Free Demon Ghost Sounds.mp3
@@ -647,7 +657,7 @@ File:                sfx_hit_whip_scourge.ogg
 Source (1):          https://freesound.org/people/qubodup/sounds/182577/
 Author (1):          qubodup (username on freesound.org)
 Original title (1):  WHIP.flac
-License (1)          CC0 1.0 Universal (CC0 1.0)
+License (1):         CC0 1.0 Universal (CC0 1.0)
 Source (2):          https://freesound.org/people/magnuswaker/sounds/522091/
 Author (2):          magnuswaker (username on freesound.org)
 Original title (2):  Pound of Flesh 1
@@ -994,6 +1004,38 @@ Author:              trader_one (username on freesound.org)
 License:             CC0 1.0 Universal (CC0 1.0)
 Original title:      Distant waterfall
 Changes made:        Cut most of the sound, changed speed etc.
+
+File:                sfx_outer_shriek.ogg
+Source:              https://freesound.org/people/Darsycho/sounds/442564/
+Author:              Darsycho (username on freesound.org)
+License:             CC0 1.0 Universal (CC0 1.0)
+Original title:      monster shriek.ogg
+Changes made:        Cut parts of the sound.
+
+File:                sfx_colossal_spawn.ogg
+Source:              https://freesound.org/people/jkerman/sounds/648480/
+Author:              jkerman (username on freesound.org)
+License:             Attribution 4.0 International (CC BY 4.0)
+Original title:      Ancient Roar of Death
+Changes made:        Cut must of the sound, applied effects.
+
+File:                sfx_eldritch_undoing_hit.ogg
+Source:              https://freesound.org/people/Bertsz/sounds/524305/
+Author:              Bertsz (username on freesound.org)
+License:             CC0 1.0 Universal (CC0 1.0)
+Original title:      Wet Spell shoot
+Changes made:        Cut parts of the sound
+
+File:                sfx_brazier_crash.ogg
+Source (1):          https://freesound.org/people/xkeril/sounds/703247/
+Author (1):          xkeril (username on freesound.org)
+Original title (1):  Big falling debris (crash)
+License (1):         CC0 1.0 Universal (CC0 1.0)
+Source (2):          https://freesound.org/people/hykenfreak/sounds/331621/
+Author (2):          hykenfreak (username on freesound.org)
+Original title (2):  Flame Ignition
+License (2):         Attribution 4.0 International (CC BY 4.0)
+Changes made:        Mixed parts of files 1 and 2 above, changed treble/bass
 
 File:                musica_cthulhiana_fragment_madness.ogg
 Source:              Track "Madness" from music album "Fragment" (2010, Prowler/Ghost Records)

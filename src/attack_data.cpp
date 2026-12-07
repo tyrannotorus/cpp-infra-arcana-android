@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -16,6 +16,7 @@
 #include "actor_player_state.hpp"
 #include "actor_see.hpp"
 #include "array2.hpp"
+#include "attack.hpp"
 #include "config.hpp"
 #include "debug.hpp"
 #include "fov.hpp"
@@ -35,6 +36,8 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+static const int s_eldritch_undoing_hit_chance_bon = 20;
+
 static bool is_defender_aware_of_attack(
     const actor::Actor* const attacker,
     const actor::Actor& defender)
@@ -44,34 +47,32 @@ static bool is_defender_aware_of_attack(
     }
     else if (actor::is_player(&defender)) {
         // Monster attacking player
-        return actor::is_player_aware_of_me(*attacker);
+        return attacker->is_player_aware_of_me();
     }
     else if (actor::is_player(attacker)) {
         // Player attacking monster
         return (
-            actor::is_aware_of_player(defender) ||
+            defender.is_aware_of_player() ||
             defender.is_actor_my_leader(map::g_player));
     }
     else if (defender.is_actor_my_leader(map::g_player)) {
         // Hostile monster attacking player-allied monster
 
-        // The player-allied monster is considered aware, if the player
-        // is aware of the attacker.
-        return actor::is_player_aware_of_me(*attacker);
+        // The player-allied monster is considered aware, if the player is aware of the attacker.
+        return attacker->is_player_aware_of_me();
     }
     else {
         // Player-allied monster attacking hostile monster
 
-        // The hostile monster is considererd aware, if it is aware of
-        // the player.
-        return actor::is_aware_of_player(defender);
+        // The hostile monster is considered aware, if it is aware of the player.
+        return defender.is_aware_of_player();
     }
 }
 
 static int get_attacker_melee_skill(const actor::Actor* const attacker)
 {
     if (attacker) {
-        return actor::ability(*attacker, AbilityId::melee);
+        return attacker->ability(AbilityId::melee);
     }
     else {
         // No attacker (e.g. trap), use default value
@@ -82,7 +83,7 @@ static int get_attacker_melee_skill(const actor::Actor* const attacker)
 static int get_attacker_ranged_skill(const actor::Actor* const attacker)
 {
     if (attacker) {
-        return actor::ability(*attacker, AbilityId::ranged);
+        return attacker->ability(AbilityId::ranged);
     }
     else {
         // No attacker (e.g. trap), use default value
@@ -124,16 +125,6 @@ static int calc_ranged_dist_hit_mod(const int dist, const Range& effective_range
     }
 }
 
-static bool is_player_undead_bane_bon(
-    const actor::Actor* const attacker,
-    const actor::Actor& defender)
-{
-    return (
-        actor::is_player(attacker) &&
-        player_bon::has_trait(TraitId::undead_bane) &&
-        defender.m_properties.has(prop::Id::undead));
-}
-
 static bool is_reduced_pierce_dmg(const DmgType dmg_type, const actor::Actor& defender)
 {
     return (
@@ -145,8 +136,91 @@ static bool is_player_handling_equipment()
 {
     return (
         (actor::player_state::g_equip_armor_countdown > 0) ||
-        (actor::player_state::g_remove_armor_countdown) ||
+        (actor::player_state::g_remove_armor_countdown > 0) ||
         (actor::player_state::g_active_medical_bag));
+}
+
+// Attacker hit chance modifiers against the defender (e.g. due to the defender's dodging and
+// awareness), common to all attack types.
+static int calc_hit_chance_mod_vs_defender(
+    const actor::Actor* const attacker,
+    const actor::Actor& defender,
+    const bool is_defender_aware)
+{
+    int mod = 0;
+
+    const bool is_defender_handling_equipment =
+        actor::is_player(&defender) &&
+        is_player_handling_equipment();
+
+    const bool allow_positive_dodge = is_defender_aware && !is_defender_handling_equipment;
+
+    const int dodging_ability = defender.ability(AbilityId::dodging);
+
+    if (allow_positive_dodge || (dodging_ability < 0)) {
+        mod -= dodging_ability;
+    }
+
+    if (is_defender_handling_equipment) {
+        mod += 20;
+    }
+
+    if (!is_defender_aware) {
+        mod += 25;
+    }
+
+    if (attack::allow_apply_eldritch_undoing_bon(defender, attacker)) {
+        mod += s_eldritch_undoing_hit_chance_bon;
+    }
+
+    return mod;
+}
+
+// Attacker damage percent modifiers against the defender (e.g. due to the defender's
+// resistances), common to all attack types.
+static int calc_dmg_pct_mod_vs_defender(
+    const actor::Actor* const attacker,
+    const actor::Actor& defender,
+    const DmgType dmg_type)
+{
+    int mod = 0;
+
+    if (is_reduced_pierce_dmg(dmg_type, defender)) {
+        mod -= 75;
+    }
+
+    if (config::is_gj_mode() && attacker && actor::is_player(&defender)) {
+        mod += 100;
+    }
+
+    return mod;
+}
+
+static int roll_ranged_or_thrown_dmg(
+    WpnDmg wpn_dmg,
+    const actor::Actor* const attacker,
+    const actor::Actor& defender,
+    const int dist,
+    const Range& effective_range,
+    const DmgType dmg_type)
+{
+    const bool is_player_with_aiming_prop =
+        actor::is_player(attacker) &&
+        attacker->m_properties.has(prop::Id::aiming);
+
+    if (is_player_with_aiming_prop) {
+        wpn_dmg.set_base_min(wpn_dmg.base_max());
+    }
+
+    int dmg_pct = 100;
+
+    if (!effective_range.is_in_range(dist)) {
+        dmg_pct -= 50;
+    }
+
+    dmg_pct += calc_dmg_pct_mod_vs_defender(attacker, defender, dmg_type);
+
+    return wpn_dmg.roll_scaled(dmg_pct);
 }
 
 // -----------------------------------------------------------------------------
@@ -173,66 +247,27 @@ MeleeAttData::MeleeAttData(
     const bool is_defender_aware = is_defender_aware_of_attack(attacker, *defender);
 
     const int skill_mod = get_attacker_melee_skill(attacker);
-    const int wpn_mod = wpn.data().melee.hit_chance_mod;
-
-    int dodging_mod = 0;
-
-    const bool is_defender_handling_equipment =
-        actor::is_player(defender) &&
-        is_player_handling_equipment();
-
-    const bool allow_positive_doge = is_defender_aware && !is_defender_handling_equipment;
-
-    const int dodging_ability = actor::ability(*defender, AbilityId::dodging);
-
-    if (allow_positive_doge || (dodging_ability < 0)) {
-        dodging_mod -= dodging_ability;
-    }
-
-    if (is_defender_handling_equipment) {
-        dodging_mod += 20;
-    }
-
-    int state_mod = 0;
+    const int wpn_mod = wpn.m_melee_hit_chance_mod;
+    const int vs_defender_mod =
+        calc_hit_chance_mod_vs_defender(attacker, *defender, is_defender_aware);
 
     // Attacker gets a penalty against unseen targets
 
-    // NOTE: The AI never melee attacks unseen targets, so in the case of a
-    // monster attacker, we can assume the target is seen. We only need to
-    // check if target is seen when player is attacking.
-    bool can_attacker_see_tgt = true;
+    // NOTE: The AI never melee attacks unseen targets, so in the case of a monster attacker, we can
+    // assume the target is seen. We only need to check if target is seen when player is attacking.
+    int unseen_mod = 0;
 
-    if (actor::is_player(attacker)) {
-        can_attacker_see_tgt = can_player_see_actor(*defender);
+    if (actor::is_player(attacker) && !can_player_see_actor(*defender)) {
+        unseen_mod -= g_hit_chance_pen_vs_unseen;
     }
 
-    if (!can_attacker_see_tgt) {
-        state_mod -= g_hit_chance_pen_vs_unseen;
-    }
-
-    if (!is_defender_aware) {
-        state_mod += 25;
-    }
-
-    const bool apply_undead_bane_bon = is_player_undead_bane_bon(attacker, *defender);
-
-    const bool apply_ethereal_defender_pen =
-        defender->m_properties.has(prop::Id::ethereal) &&
-        !apply_undead_bane_bon;
-
-    if (apply_ethereal_defender_pen) {
-        state_mod -= 50;
-    }
-
-    hit_chance_tot = skill_mod + wpn_mod + dodging_mod + state_mod;
+    hit_chance_tot = skill_mod + wpn_mod + vs_defender_mod + unseen_mod;
 
     hit_chance_tot = std::clamp(hit_chance_tot, 5, 99);
 
-    WpnDmg wpn_dmg = wpn.melee_dmg(attacker);
+    is_weak_attack = attacker && attacker->m_properties.has(prop::Id::weakened);
 
-    if (apply_undead_bane_bon) {
-        wpn_dmg.set_plus(wpn_dmg.plus() + 2);
-    }
+    const WpnDmg wpn_dmg = wpn.melee_dmg(attacker);
 
     int dmg_pct = 100;
 
@@ -242,7 +277,7 @@ MeleeAttData::MeleeAttData(
     }
 
     // Apply backstab if non-weakened attacker, and defender is not aware.
-    if (attacker && !attacker->m_properties.has(prop::Id::weakened) && !is_defender_aware) {
+    if (attacker && !is_weak_attack && !is_defender_aware) {
         // The attack is a backstab.
         dmg_pct += 50;
 
@@ -257,24 +292,19 @@ MeleeAttData::MeleeAttData(
             }
         }
 
-        // +200% damage if attacking with a dagger.
-        const item::Id id = wpn.data().id;
+        // +200% damage if attacking with a dagger (not against pierce resistant defenders).
+        if (!is_reduced_pierce_dmg(wpn.data().melee.dmg_type, *defender)) {
+            const item::Id id = wpn.data().id;
 
-        if ((id == item::Id::dagger) ||
-            (id == item::Id::shadow_dagger)) {
-            dmg_pct += 200;
+            if ((id == item::Id::dagger) || (id == item::Id::shadow_dagger)) {
+                dmg_pct += 200;
+            }
         }
 
         is_backstab = true;
     }
 
-    if (is_reduced_pierce_dmg(wpn.data().melee.dmg_type, *defender)) {
-        dmg_pct -= 75;
-    }
-
-    if (config::is_gj_mode() && attacker && actor::is_player(defender)) {
-        dmg_pct += 100;
-    }
+    dmg_pct += calc_dmg_pct_mod_vs_defender(attacker, *defender, wpn.data().melee.dmg_type);
 
     dmg = wpn_dmg.roll_scaled(dmg_pct);
 }
@@ -294,9 +324,9 @@ RangedAttData::RangedAttData(
         aim_lvl = aim_lvl_override.value();
     }
     else {
-        // Aim level not overriden by caller
+        // Aim level not overridden by caller
 
-        // This weapon always aim at the floor
+        // This weapon always aims at the floor
         if (wpn.id() == item::Id::morphic_blaster) {
             aim_lvl = actor::Size::floor;
         }
@@ -308,31 +338,18 @@ RangedAttData::RangedAttData(
     defender = map::living_actor_at(current_pos);
 
     if (!defender || (defender == attacker)) {
+        // NOTE: The attacker should never be at the current position, this is just for robustness.
+        defender = nullptr;
+
         return;
     }
 
-    const int skill_mod = get_attacker_ranged_skill(attacker);
-    const int wpn_mod = wpn.data().ranged.hit_chance_mod;
-
     const bool is_defender_aware = is_defender_aware_of_attack(attacker, *defender);
 
-    int dodging_mod = 0;
-
-    const bool is_defender_handling_equipment =
-        actor::is_player(defender) &&
-        is_player_handling_equipment();
-
-    const bool allow_positive_doge = is_defender_aware && !is_defender_handling_equipment;
-
-    const int dodging_ability = actor::ability(*defender, AbilityId::dodging);
-
-    if (allow_positive_doge || (dodging_ability < 0)) {
-        dodging_mod = -dodging_ability;
-    }
-
-    if (is_defender_handling_equipment) {
-        dodging_mod += 20;
-    }
+    const int skill_mod = get_attacker_ranged_skill(attacker);
+    const int wpn_mod = wpn.m_ranged_hit_chance_mod;
+    const int vs_defender_mod =
+        calc_hit_chance_mod_vs_defender(attacker, *defender, is_defender_aware);
 
     const int dist = king_dist(attacker_origin, current_pos);
 
@@ -342,9 +359,9 @@ RangedAttData::RangedAttData(
 
     defender_size = defender->m_data->actor_size;
 
-    int state_mod = 0;
+    int unseen_mod = 0;
 
-    // Lower hit chance if attacker cannot see target (e.g.  attacking invisible creature).
+    // Lower hit chance if attacker cannot see target (e.g. attacking invisible creature).
     if (attacker) {
         bool can_attacker_see_tgt = true;
 
@@ -371,29 +388,15 @@ RangedAttData::RangedAttData(
         }
 
         if (!can_attacker_see_tgt) {
-            state_mod -= g_hit_chance_pen_vs_unseen;
+            unseen_mod -= g_hit_chance_pen_vs_unseen;
         }
     }
 
-    if (!is_defender_aware) {
-        state_mod += 25;
-    }
+    hit_chance_tot = skill_mod + wpn_mod + vs_defender_mod + dist_mod + unseen_mod;
 
-    const bool apply_undead_bane_bon = is_player_undead_bane_bon(attacker, *defender);
-
-    const bool apply_ethereal_defender_pen =
-        defender->m_properties.has(prop::Id::ethereal) &&
-        !apply_undead_bane_bon;
-
-    if (apply_ethereal_defender_pen) {
-        state_mod -= 50;
-    }
-
-    hit_chance_tot = skill_mod + wpn_mod + dodging_mod + dist_mod + state_mod;
-
-    // The Morphic Blaster should have a minimum chance to hit unintended
-    // targets (otherwise it would be annoying that higher ranged skill
-    // level *increases* the chance to accidentally hit something).
+    // The Morphic Blaster should have a minimum chance to hit unintended targets (otherwise it
+    // would be annoying that higher ranged skill level *increases* the chance to accidentally hit
+    // something).
     if ((wpn.id() == item::Id::morphic_blaster) && (current_pos != aim_pos)) {
         TRACE
             << wpn.name(ItemNameType::plain, ItemNameInfo::none)
@@ -405,35 +408,13 @@ RangedAttData::RangedAttData(
 
     hit_chance_tot = std::clamp(hit_chance_tot, 5, 99);
 
-    WpnDmg wpn_dmg = wpn.ranged_dmg(attacker);
-
-    if (apply_undead_bane_bon) {
-        wpn_dmg.set_plus(wpn_dmg.plus() + 2);
-    }
-
-    const bool is_player_with_aiming_prop =
-        actor::is_player(attacker) &&
-        attacker->m_properties.has(prop::Id::aiming);
-
-    if (is_player_with_aiming_prop) {
-        wpn_dmg.set_base_min(wpn_dmg.base_max());
-    }
-
-    int dmg_pct = 100;
-
-    if (!effective_range.is_in_range(dist)) {
-        dmg_pct -= 50;
-    }
-
-    if (is_reduced_pierce_dmg(wpn.data().ranged.dmg_type, *defender)) {
-        dmg_pct -= 75;
-    }
-
-    if (config::is_gj_mode() && attacker && actor::is_player(defender)) {
-        dmg_pct += 100;
-    }
-
-    dmg = wpn_dmg.roll_scaled(dmg_pct);
+    dmg = roll_ranged_or_thrown_dmg(
+        wpn.ranged_dmg(attacker),
+        attacker,
+        *defender,
+        dist,
+        effective_range,
+        wpn.data().ranged.dmg_type);
 }
 
 ThrowAttData::ThrowAttData(
@@ -455,33 +436,18 @@ ThrowAttData::ThrowAttData(
     defender = map::living_actor_at(current_pos);
 
     if (!defender || (defender == attacker)) {
+        // NOTE: The attacker should never be at the current position, this is just for robustness.
+        defender = nullptr;
+
         return;
     }
 
-    const int skill_mod = get_attacker_ranged_skill(attacker);
-    const int wpn_mod = item.data().ranged.throw_hit_chance_mod;
-
     const bool is_defender_aware = is_defender_aware_of_attack(attacker, *defender);
 
-    int dodging_mod = 0;
-
-    const bool is_defender_handling_equipment =
-        actor::is_player(defender) &&
-        is_player_handling_equipment();
-
-    const bool allow_positive_doge =
-        is_defender_aware &&
-        !is_defender_handling_equipment;
-
-    const int dodging_ability = actor::ability(*defender, AbilityId::dodging);
-
-    if (allow_positive_doge || (dodging_ability < 0)) {
-        dodging_mod = -dodging_ability;
-    }
-
-    if (is_defender_handling_equipment) {
-        dodging_mod += 20;
-    }
+    const int skill_mod = get_attacker_ranged_skill(attacker);
+    const int wpn_mod = item.m_thrown_hit_chance_mod;
+    const int vs_defender_mod =
+        calc_hit_chance_mod_vs_defender(attacker, *defender, is_defender_aware);
 
     const int dist = king_dist(attacker_origin, current_pos);
 
@@ -491,63 +457,23 @@ ThrowAttData::ThrowAttData(
 
     defender_size = defender->m_data->actor_size;
 
-    int state_mod = 0;
+    // NOTE: Only the player can throw items, so we only need to check if the player can see the
+    // target.
+    int unseen_mod = 0;
 
-    bool can_attacker_see_tgt = true;
-
-    if (actor::is_player(attacker)) {
-        can_attacker_see_tgt = can_player_see_actor(*defender);
+    if (actor::is_player(attacker) && !can_player_see_actor(*defender)) {
+        unseen_mod -= g_hit_chance_pen_vs_unseen;
     }
 
-    if (!can_attacker_see_tgt) {
-        state_mod -= g_hit_chance_pen_vs_unseen;
-    }
-
-    if (!is_defender_aware) {
-        state_mod += 25;
-    }
-
-    const bool apply_undead_bane_bon = is_player_undead_bane_bon(attacker, *defender);
-
-    const bool apply_ethereal_defender_pen =
-        defender->m_properties.has(prop::Id::ethereal) &&
-        !apply_undead_bane_bon;
-
-    if (apply_ethereal_defender_pen) {
-        state_mod -= 50;
-    }
-
-    hit_chance_tot = skill_mod + wpn_mod + dodging_mod + dist_mod + state_mod;
+    hit_chance_tot = skill_mod + wpn_mod + vs_defender_mod + dist_mod + unseen_mod;
 
     hit_chance_tot = std::clamp(hit_chance_tot, 5, 99);
 
-    WpnDmg wpn_dmg = item.thrown_dmg(attacker);
-
-    if (apply_undead_bane_bon) {
-        wpn_dmg.set_plus(wpn_dmg.plus() + 2);
-    }
-
-    const bool is_player_with_aiming_prop =
-        actor::is_player(attacker) &&
-        attacker->m_properties.has(prop::Id::aiming);
-
-    if (is_player_with_aiming_prop) {
-        wpn_dmg.set_base_min(wpn_dmg.base_max());
-    }
-
-    int dmg_pct = 100;
-
-    if (!effective_range.is_in_range(dist)) {
-        dmg_pct -= 50;
-    }
-
-    if (is_reduced_pierce_dmg(item.data().ranged.dmg_type, *defender)) {
-        dmg_pct -= 75;
-    }
-
-    if (config::is_gj_mode() && attacker && actor::is_player(defender)) {
-        dmg_pct += 100;
-    }
-
-    dmg = wpn_dmg.roll_scaled(dmg_pct);
+    dmg = roll_ranged_or_thrown_dmg(
+        item.thrown_dmg(attacker),
+        attacker,
+        *defender,
+        dist,
+        effective_range,
+        item.data().ranged.dmg_type);
 }

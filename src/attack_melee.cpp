@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -22,6 +22,7 @@
 #include "bash.hpp"
 #include "colors.hpp"
 #include "debug.hpp"
+#include "flash.hpp"
 #include "game_time.hpp"
 #include "global.hpp"
 #include "io.hpp"
@@ -48,6 +49,16 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+
+// Properties on the attacked creature preventing crippling strikes (from the trait).
+static const std::vector<prop::Id> s_props_prevent_crippling_strikes = {
+    prop::Id::ethereal,
+    prop::Id::ooze,
+    prop::Id::outer_being,
+    prop::Id::small_crawling,
+    prop::Id::tiny_flying,
+};
+
 static void print_player_melee_miss_actor_msg()
 {
     msg_log::add("I miss.");
@@ -61,14 +72,9 @@ static void print_mon_melee_miss_actor_msg(const MeleeAttData& att_data)
         return;
     }
 
-    const bool is_player_defender =
-        actor::is_player(att_data.defender);
-
-    const bool is_player_seeing_attacker =
-        can_player_see_actor(*att_data.attacker);
-
-    const bool is_player_seeing_defender =
-        can_player_see_actor(*att_data.defender);
+    const bool is_player_defender = actor::is_player(att_data.defender);
+    const bool is_player_seeing_attacker = can_player_see_actor(*att_data.attacker);
+    const bool is_player_seeing_defender = can_player_see_actor(*att_data.defender);
 
     const bool is_unseen_monsters_fighting =
         !is_player_defender &&
@@ -82,9 +88,7 @@ static void print_mon_melee_miss_actor_msg(const MeleeAttData& att_data)
     std::string attacker_name;
 
     if (is_player_seeing_attacker) {
-        attacker_name =
-            text_format::first_to_upper(
-                actor::name_the(*att_data.attacker));
+        attacker_name = text_format::first_to_upper(att_data.attacker->name_the());
     }
     else {
         attacker_name = "It";
@@ -97,7 +101,7 @@ static void print_mon_melee_miss_actor_msg(const MeleeAttData& att_data)
     }
     else {
         if (is_player_seeing_defender) {
-            defender_name = actor::name_the(*att_data.defender);
+            defender_name = att_data.defender->name_the();
         }
         else {
             defender_name = "it";
@@ -122,13 +126,12 @@ static void print_player_melee_hit_actor_msg(
     const int dmg,
     const MeleeAttData& att_data)
 {
-    const std::string wpn_verb =
-        att_data.att_item->data().melee.attack_msgs.player;
+    const std::string wpn_verb = att_data.att_item->data().melee.attack_msgs.player;
 
     std::string other_name;
 
     if (can_player_see_actor(*att_data.defender)) {
-        other_name = actor::name_the(*att_data.defender);
+        other_name = att_data.defender->name_the();
     }
     else {
         // Player cannot see defender
@@ -138,10 +141,7 @@ static void print_player_melee_hit_actor_msg(
     const std::string dmg_punct = hit_size_punctuation_str(attack::relative_hit_size(dmg));
 
     if (att_data.is_intrinsic_att) {
-        const std::string att_mod_str =
-            att_data.is_weak_attack
-            ? " feebly"
-            : "";
+        const std::string att_mod_str = att_data.is_weak_attack ? " feebly" : "";
 
         msg_log::add(
             std::string(
@@ -170,9 +170,7 @@ static void print_player_melee_hit_actor_msg(
             : colors::msg_good();
 
         const std::string wpn_name_a =
-            att_data.att_item->name(
-                ItemNameType::a,
-                ItemNameInfo::none);
+            att_data.att_item->name(ItemNameType::a, ItemNameInfo::none);
 
         msg_log::add(
             std::string(
@@ -197,14 +195,9 @@ static void print_mon_melee_hit_actor_msg(const int dmg, const MeleeAttData& att
         return;
     }
 
-    const bool is_player_defender =
-        actor::is_player(att_data.defender);
-
-    const bool is_player_seeing_attacker =
-        can_player_see_actor(*att_data.attacker);
-
-    const bool is_player_seeing_defender =
-        can_player_see_actor(*att_data.defender);
+    const bool is_player_defender = actor::is_player(att_data.defender);
+    const bool is_player_seeing_attacker = can_player_see_actor(*att_data.attacker);
+    const bool is_player_seeing_defender = can_player_see_actor(*att_data.defender);
 
     const bool is_unseen_monsters_fighting =
         !is_player_defender &&
@@ -220,14 +213,13 @@ static void print_mon_melee_hit_actor_msg(const int dmg, const MeleeAttData& att
     if (is_player_seeing_attacker) {
         attacker_name =
             text_format::first_to_upper(
-                actor::name_the(*att_data.attacker));
+                att_data.attacker->name_the());
     }
     else {
         attacker_name = "It";
     }
 
-    std::string wpn_verb =
-        att_data.att_item->data().melee.attack_msgs.other;
+    std::string wpn_verb = att_data.att_item->data().melee.attack_msgs.other;
 
     std::string defender_name;
 
@@ -236,7 +228,7 @@ static void print_mon_melee_hit_actor_msg(const int dmg, const MeleeAttData& att
     }
     else {
         if (is_player_seeing_defender) {
-            defender_name = actor::name_the(*att_data.defender);
+            defender_name = att_data.defender->name_the();
         }
         else {
             defender_name = "it";
@@ -247,9 +239,7 @@ static void print_mon_melee_hit_actor_msg(const int dmg, const MeleeAttData& att
 
     std::string used_wpn_str;
 
-    if (!att_data.att_item->data().is_intr &&
-        // TODO: This is hacky
-        (actor::id(*att_data.attacker) != "MON_SPECTRAL_WPN")) {
+    if (!att_data.att_item->data().is_intr) {
         const std::string wpn_name_a =
             att_data.att_item->name(
                 ItemNameType::a,
@@ -293,14 +283,13 @@ static void print_no_attacker_hit_mon_melee_msg(
 {
     const std::string other_name =
         text_format::first_to_upper(
-            actor::name_the(*att_data.defender));
+            att_data.defender->name_the());
 
     Color msg_color = colors::msg_good();
 
     if (map::g_player->is_leader_of(att_data.defender)) {
-        // Monster is allied to player, use a neutral color
-        // instead (we do not use red color here, since that
-        // is reserved for player taking damage).
+        // Monster is allied to player, use a neutral color instead (we do not use red color here,
+        // since that is reserved for player taking damage).
         msg_color = colors::white();
     }
 
@@ -315,11 +304,6 @@ static void print_no_attacker_hit_mon_melee_msg(
 static void print_melee_miss_actor_msg(const MeleeAttData& att_data)
 {
     if (!att_data.attacker) {
-        // TODO: It can happen that there is no actor attacking due to
-        // traps (e.g. spear trap), but this should probably still print
-        // some message? See also "print_melee_hit_msg", that case is
-        // actually handling the lack of an attacker.
-
         return;
     }
 
@@ -363,14 +347,9 @@ static audio::SfxId melee_hit_sfx(const int dmg, const MeleeAttData& att_data)
     const attack::HitSize hit_size = attack::relative_hit_size(dmg);
 
     switch (hit_size) {
-    case attack::HitSize::minor:
-        return att_data.att_item->data().melee.hit_small_sfx;
-
-    case attack::HitSize::medium:
-        return att_data.att_item->data().melee.hit_medium_sfx;
-
-    case attack::HitSize::major:
-        return att_data.att_item->data().melee.hit_hard_sfx;
+    case attack::HitSize::minor:  return att_data.att_item->data().melee.hit_small_sfx;
+    case attack::HitSize::medium: return att_data.att_item->data().melee.hit_medium_sfx;
+    case attack::HitSize::major:  return att_data.att_item->data().melee.hit_hard_sfx;
     }
 
     return audio::SfxId::END;
@@ -418,8 +397,7 @@ static std::string melee_snd_msg(const MeleeAttData& att_data)
     std::string snd_msg;
 
     // Only print a message if player is not involved
-    if (!actor::is_player(att_data.defender) &&
-        !actor::is_player(att_data.attacker)) {
+    if (!actor::is_player(att_data.defender) && !actor::is_player(att_data.attacker)) {
         snd_msg = "I hear fighting.";
     }
 
@@ -467,14 +445,9 @@ static void emit_melee_snd(
     auto ignore_msg_if_origin_seeen = IgnoreMsgIfOriginSeen::yes;
 
     if (att_data.attacker) {
-        const bool is_player_defender =
-            actor::is_player(att_data.defender);
-
-        const bool is_player_seeing_defender =
-            can_player_see_actor(*att_data.defender);
-
-        const bool is_player_seeing_attacker =
-            can_player_see_actor(*att_data.attacker);
+        const bool is_player_defender = actor::is_player(att_data.defender);
+        const bool is_player_seeing_defender = can_player_see_actor(*att_data.defender);
+        const bool is_player_seeing_attacker = can_player_see_actor(*att_data.attacker);
 
         const bool is_unseen_monsters_fighting =
             !is_player_defender &&
@@ -511,26 +484,24 @@ static void apply_melee_attack_props(
         attack::try_apply_attack_property_on_actor(
             att_prop,
             defender,
-            wpn.data().melee.dmg_type);
+            wpn.data().melee.dmg_type,
+            attacker);
     }
 
-    // NOTE: The 'can_bleed' flag is used as a condition here for
-    // which monsters can be weakened by crippling strikes - it
-    // should be a good enough rule so that crippling strikes can
-    // only be applied against monsters where it makes sense.
     if (actor::is_player(attacker) &&
         player_bon::has_trait(TraitId::crippling_strikes) &&
-        defender.m_data->can_bleed &&
-        // TODO: This prevents applying on Worm Masses, but it's
-        // hacky, and only makes sense *right now*, there should be
-        // some better attribute to control this.
-        !defender.m_properties.has(prop::Id::splits_on_death) &&
         rnd::percent(60)) {
-        prop::Prop* weak = prop::make(prop::Id::weakened);
+        const bool allow_crippling_strikes_on_defender =
+            defender.m_data->can_bleed &&
+            !defender.m_properties.has_any(s_props_prevent_crippling_strikes);
 
-        weak->set_duration(rnd::range(2, 3));
+        if (allow_crippling_strikes_on_defender) {
+            prop::Prop* weak = prop::make(prop::Id::weakened);
 
-        defender.m_properties.apply(weak);
+            weak->set_duration(rnd::range(2, 3));
+
+            defender.m_properties.apply(weak);
+        }
     }
 }
 
@@ -561,12 +532,17 @@ static void melee_hit_actor(
     const DmgType dmg_type = wpn.data().melee.dmg_type;
 
     if (dmg > 0) {
-        actor::hit(
-            defender,
-            dmg,
-            dmg_type,
-            attacker,
-            allow_wound);
+        const bool do_eldritch_undoing_dmg =
+            is_physical_dmg_type(dmg_type) &&
+            attack::allow_apply_eldritch_undoing_bon(defender, attacker) &&
+            rnd::percent(attack::g_pct_chance_eldritch_undoing_double_dmg);
+
+        if (do_eldritch_undoing_dmg) {
+            attack::dmg_unnatural_creature(defender, attacker, dmg * 2);
+        }
+        else {
+            actor::hit(defender, dmg, dmg_type, attacker, allow_wound);
+        }
 
         if (defender.m_data->can_bleed &&
             (is_physical_dmg_type(dmg_type) ||
@@ -578,7 +554,7 @@ static void melee_hit_actor(
 
     wpn.on_melee_hit(defender, dmg);
 
-    if (actor::is_alive(defender)) {
+    if (defender.is_alive()) {
         apply_melee_attack_props(defender, attacker, wpn);
 
         if (wpn.data().melee.knocks_back) {
@@ -600,7 +576,7 @@ static void bump_awareness_after_melee_attack(
 
     if (defender_is_player) {
         // A monster attacked the player.
-        attacker.make_player_aware_of_me();
+        actor::make_player_aware_of_mon(attacker);
     }
     else {
         // A monster was attacked (by player or another monster).
@@ -608,12 +584,12 @@ static void bump_awareness_after_melee_attack(
             attacker.is_actor_my_leader(map::g_player)) {
             // The player (or a monster allied to the player) attacked a monster. Make
             // the defender monster aware of the player.
-            defender.become_aware_player(actor::AwareSource::attacked);
+            actor::become_aware_player(defender, actor::AwareSource::attacked);
         }
 
         if (attacker_is_player) {
             // Player attacked monster, make player aware of the monster.
-            defender.make_player_aware_of_me();
+            actor::make_player_aware_of_mon(defender);
         }
         else {
             // A monster attacked a monster.
@@ -622,8 +598,8 @@ static void bump_awareness_after_melee_attack(
                 (actor::can_player_see_actor(defender))) {
                 // Player saw either the attacker or the defender. Bump player
                 // awareness of both monsters.
-                attacker.make_player_aware_of_me();
-                defender.make_player_aware_of_me();
+                actor::make_player_aware_of_mon(attacker);
+                actor::make_player_aware_of_mon(defender);
             }
         }
     }
@@ -631,13 +607,11 @@ static void bump_awareness_after_melee_attack(
 
 static terrain::Terrain* get_blocking_terrain_on_path_to_target(const P& origin, const P& target)
 {
-    // Terrain on the path to the target is considered blocking if it blocks
-    // projectiles.
+    // Terrain on the path to the target is considered blocking if it blocks projectiles.
     //
-    // Rationale: We do not want to check for "open terrain" (floor-like
-    // terrain) here, since the player should be able to attack through some
-    // non-open terrain such as barred gate. It is probably a good enough
-    // approximation that you can attack with a long reach weapon through
+    // Rationale: We do not want to check for "open terrain" (floor-like terrain) here, since the
+    // player should be able to attack through some non-open terrain such as barred gate. It is
+    // probably a good enough approximation that you can attack with a long reach weapon through
     // terrain that you can also shoot through.
     //
 
@@ -655,9 +629,8 @@ static terrain::Terrain* get_blocking_terrain_on_path_to_target(const P& origin,
 
     for (const P& p : line) {
         if (p == origin) {
-            // If the attacker is standing inside blocking terrain
-            // for some reason, this terrain should not be hit or
-            // block the attack.
+            // If the attacker is standing inside blocking terrain for some reason, this terrain
+            // should not be hit or block the attack.
             continue;
         }
 
@@ -695,7 +668,8 @@ static void attack_actor(
     actor::Actor* const attacker,
     const P& origin,
     actor::Actor& defender,
-    item::Wpn& wpn)
+    item::Wpn& wpn,
+    const attack::AttackSource attack_source)
 {
     const MeleeAttData att_data(attacker, defender, wpn);
     const ActionResult att_result = ability_roll::roll(att_data.hit_chance_tot);
@@ -706,7 +680,7 @@ static void attack_actor(
 
     if (att_result >= ActionResult::success) {
         if (actor::can_player_see_actor(defender)) {
-            io::flash_at_actor(defender, colors::light_red());
+            flash::at_actor(defender, colors::light_red());
         }
 
         melee_hit_actor(att_data.dmg, defender, attacker, origin, wpn);
@@ -715,13 +689,20 @@ static void attack_actor(
     if (attacker) {
         bump_awareness_after_melee_attack(*attacker, defender);
 
-        // Attacking ends cloaking and sanctuary.
+        // HACK: Attacking ends cloaking and sanctuary.
         attacker->m_properties.end_prop(prop::Id::cloaked);
         attacker->m_properties.end_prop(prop::Id::sanctuary);
 
         attacker->m_properties.on_melee_attack();
 
-        game_time::tick();
+        // HACK: If attacking another creature than the player, stop gripping the player.
+        if (!actor::is_player(&defender)) {
+            prop::stop_gripping_player(*attacker);
+        }
+
+        if (attack_source == attack::AttackSource::normal) {
+            game_time::tick();
+        }
     }
 }
 
@@ -729,7 +710,8 @@ static void do_melee_player_attacker(
     actor::Actor* const attacker,
     const P& origin,
     const P& aim_pos,
-    item::Wpn& wpn)
+    item::Wpn& wpn,
+    const attack::AttackSource attack_source)
 {
     map::update_vision();
 
@@ -760,13 +742,13 @@ static void do_melee_player_attacker(
     }
 
     // --- Attack known actor? ---
-    if (defender && actor::is_player_aware_of_me(*defender)) {
+    if (defender && defender->is_player_aware_of_me()) {
         const bool is_melee_allowed =
-            map::g_player->m_properties.allow_attack_melee(
-                Verbose::yes);
+            (attack_source != attack::AttackSource::normal) ||
+            map::g_player->m_properties.allow_attack_melee(Verbose::yes);
 
         if (is_melee_allowed) {
-            attack_actor(attacker, origin, *defender, wpn);
+            attack_actor(attacker, origin, *defender, wpn, attack_source);
         }
 
         return;
@@ -792,22 +774,21 @@ static void do_melee_player_attacker(
 
     // --- Attack living actor that the player is UNAWARE of? ---
 
-    // NOTE: This is only allowed on some terrain, and only if the creature
-    // is at least humanoid size - the player cannot melee attack a monster
-    // on the floor that they are unaware of (it is assumed that the player
-    // attacks into the air, not down at the floor - except possibly when
-    // bashing a corpse, but supporting bashing a corpse and accidentally
-    // hitting a creature on the floor doesn't really seem necessary).
+    // NOTE: This is only allowed on some terrain, and only if the creature is at least humanoid
+    // size - the player cannot melee attack a monster on the floor that they are unaware of (it is
+    // assumed that the player attacks into the air, not down at the floor - except possibly when
+    // bashing a corpse, but supporting bashing a corpse and accidentally hitting a creature on the
+    // floor doesn't really seem necessary).
 
     if (defender &&
         (defender->m_data->actor_size >= actor::Size::humanoid) &&
         bash::is_open_terrain(*terrain_at_aim_pos)) {
         const bool is_melee_allowed =
-            map::g_player->m_properties.allow_attack_melee(
-                Verbose::no);
+            (attack_source != attack::AttackSource::normal) ||
+            map::g_player->m_properties.allow_attack_melee(Verbose::no);
 
         if (is_melee_allowed) {
-            attack_actor(attacker, origin, *defender, wpn);
+            attack_actor(attacker, origin, *defender, wpn, attack_source);
 
             return;
         }
@@ -873,10 +854,10 @@ static bool handle_boundary_sigil_stops_attack(
 
     bump_awareness_after_melee_attack(*attacker, *defender);
 
-    if (actor::is_player_aware_of_me(*attacker)) {
+    if (attacker->is_player_aware_of_me()) {
         const std::string name =
             actor::can_player_see_actor(*attacker)
-            ? text_format::first_to_upper(actor::name_the(*attacker))
+            ? text_format::first_to_upper(attacker->name_the())
             : "It";
 
         msg_log::add(name + " is stopped at the boundary.");
@@ -900,11 +881,12 @@ static void do_melee_non_player_attacker(
     actor::Actor* const attacker,
     const P& origin,
     const P& aim_pos,
-    item::Wpn& wpn)
+    item::Wpn& wpn,
+    const attack::AttackSource attack_source)
 {
     if (attacker) {
         // A monster is attacking, bump monster awareness.
-        attacker->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*attacker, actor::AwareSource::other);
     }
 
     actor::Actor* const defender = map::living_actor_at(aim_pos);
@@ -925,7 +907,7 @@ static void do_melee_non_player_attacker(
         return;
     }
 
-    attack_actor(attacker, origin, *defender, wpn);
+    attack_actor(attacker, origin, *defender, wpn, attack_source);
 }
 
 // -----------------------------------------------------------------------------
@@ -937,13 +919,14 @@ void melee(
     actor::Actor* const attacker,
     const P& origin,
     const P& aim_pos,
-    item::Wpn& wpn)
+    item::Wpn& wpn,
+    const AttackSource attack_source)
 {
     if (actor::is_player(attacker)) {
-        do_melee_player_attacker(attacker, origin, aim_pos, wpn);
+        do_melee_player_attacker(attacker, origin, aim_pos, wpn, attack_source);
     }
     else {
-        do_melee_non_player_attacker(attacker, origin, aim_pos, wpn);
+        do_melee_non_player_attacker(attacker, origin, aim_pos, wpn, attack_source);
     }
 }
 

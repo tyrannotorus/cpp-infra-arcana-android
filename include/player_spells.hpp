@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -34,6 +34,7 @@ bool recall_spell(SpellId id);
 bool recall_all_spells();
 
 void incr_spell_skill(SpellId id, Verbose verbose);
+void decr_spell_skill(SpellId id, Verbose verbose);
 SpellSkill spell_skill(SpellId id);
 void set_spell_skill(SpellId id, SpellSkill val);
 
@@ -59,11 +60,8 @@ public:
     BrowseSpell() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
-
     StateId id() const override;
 
     void disable_allow_cast()

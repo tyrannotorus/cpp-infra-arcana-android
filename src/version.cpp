@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -13,11 +13,10 @@
 
 namespace version_info
 {
-// The upstream Infra Arcana core version - LOCKED to the vendored v23.0.0
-// until (if ever) the port updates from upstream. NOTE: Also used for the
-// user data directory (io::sdl_pref_dir) - never append the Android build
-// number to this string.
-const std::string g_version_str = "v23.0.0";
+// The upstream Infra Arcana core version. NOTE: Also used for the user data
+// directory (io::sdl_pref_dir) - never append the Android build number to
+// this string.
+const std::string g_version_str = "v24.0.0";
 
 // The displayed version: the core version plus our own Android port build
 // increment (Brogue-style major.minor.patch.build). The release workflow
@@ -26,7 +25,7 @@ const std::string g_version_str = "v23.0.0";
 // local builds. The "-alpha" phase suffix is manual - dropping it when
 // the port leaves alpha is a deliberate decision, not a tag format.
 const std::string g_build_version_str = g_version_str + ".10-alpha";
-const std::string g_copyright_str = "(c) 2011-2025 Martin Tornqvist";
+const std::string g_copyright_str = "(c) 2011-2026 Martin Tornqvist";
 const std::string g_license_str = "Infra Arcana is free software, see LICENSE.txt.";
 
 // NOTE: No build date string here. __DATE__ bakes the build day into

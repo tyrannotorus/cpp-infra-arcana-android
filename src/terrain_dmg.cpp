@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -53,7 +53,7 @@ void destr_stone_wall(const P p)
 {
     map::update_terrain(terrain::make(terrain::Id::rubble_low, p));
 
-    if (rnd::one_in(4)) {
+    if (rnd::one_in(3)) {
         item::make_item_on_floor(item::Id::rock, p);
     }
 }

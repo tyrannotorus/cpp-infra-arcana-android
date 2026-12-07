@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -28,9 +28,6 @@ class Spell;
 
 namespace scroll
 {
-inline constexpr int g_low_spawn_chance = 10;
-inline constexpr int g_high_spawn_chance = 40;
-
 void init();
 
 void save();

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -18,7 +18,10 @@
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
+#include "flash.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "io_internal.hpp"
 #include "pos.hpp"
@@ -579,9 +582,9 @@ static void toggle_screen_keyboard()
 // Logical pixel rectangle fully covering a rectangle of screen gui cells
 static R gui_area_to_logical_px_rect(const R& gui_area)
 {
-    const P p0 = io::gui_to_px_coords(gui_area.p0);
+    const P p0 = coords::gui_to_px(gui_area.p0);
 
-    const P p1 = io::gui_to_px_coords(gui_area.p1 + 1) - 1;
+    const P p1 = coords::gui_to_px(gui_area.p1 + 1) - 1;
 
     return {p0, p1};
 }
@@ -1947,7 +1950,7 @@ void hide_screen_keyboard()
 
 int screen_keyboard_covered_px_h()
 {
-    const int screen_px_h = panel_px_h(Panel::screen);
+    const int screen_px_h = coords::panel_px_h(Panel::screen);
 
     // The inset is authoritative when it is there (it also tracks the
     // keyboard's open/close animation)
@@ -2025,10 +2028,10 @@ InputData read_input()
         // the animation itself and would leave it stepping instead
         // of moving. Tile animation just waits those moments out.
         if ((s_last_window_resize_ms == 0) && !is_map_animating) {
-            should_redraw_cycling = step_graphics_cycling();
+            should_redraw_cycling = graphics_cycle::step();
         }
 
-        bool should_redraw_flash = step_flash_animations();
+        bool should_redraw_flash = flash::step();
 
         if (should_redraw_cycling || should_redraw_flash) {
             // Both of these only change map content - the tile

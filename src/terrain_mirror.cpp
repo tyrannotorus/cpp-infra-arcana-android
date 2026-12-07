@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -195,7 +195,7 @@ void Mirror::bump(actor::Actor& actor_bumping)
 
         m_is_activated = true;
 
-        map::g_player->incr_shock(8.0, ShockSrc::misc);
+        actor::incr_player_shock(8.0, ShockSrc::misc);
 
         map::memorize_terrain_at(m_pos);
         map::update_vision();

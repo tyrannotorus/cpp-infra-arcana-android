@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -227,7 +227,7 @@ void Curse::on_new_turn(const item::Item& item)
 
             print_trigger_msg(item);
 
-            map::g_player->incr_shock(
+            actor::incr_player_shock(
                 4.0,
                 ShockSrc::use_strange_item);
 
@@ -245,7 +245,7 @@ void Curse::on_new_turn(const item::Item& item)
             // Warning is triggered now
             print_warning_msg(item);
 
-            map::g_player->incr_shock(
+            actor::incr_player_shock(
                 2.0,
                 ShockSrc::use_strange_item);
         }
@@ -487,7 +487,7 @@ Shriek::Shriek()
 {
     const std::string player_name =
         text_format::to_upper(
-            actor::name_the(*map::g_player));
+            map::g_player->name_the());
 
     m_words = {
         player_name,
@@ -619,7 +619,7 @@ void Shriek::shriek(const item::Item& item) const
 
     snd_emit::run(snd);
 
-    map::g_player->incr_shock(2.0, ShockSrc::misc);
+    actor::incr_player_shock(2.0, ShockSrc::misc);
 }
 
 std::string Shriek::descr() const

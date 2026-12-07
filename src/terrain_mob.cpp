@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -84,12 +84,7 @@ void Smoke::on_new_turn()
     if (actor && ((m_nr_turns_left > 0) || (m_nr_turns_left == -1))) {
         const bool is_player = actor::is_player(actor);
 
-        // TODO: There needs to be some criteria here, so that e.g. a statue-monster or a
-        // very alien monster can't get blinded by smoke. Perhaps add something like
-        // "has_eyes"?
-
-        bool allow_blind = true;
-
+        bool allow_blind = !actor->m_properties.is_resisting_prop(prop::Id::blind);
         bool allow_cough = !actor->m_properties.has(prop::Id::r_breath);
 
         if (actor->m_properties.has(prop::Id::fainted)) {
@@ -101,23 +96,15 @@ void Smoke::on_new_turn()
         }
 
         if (is_player) {
-            auto* const head_item =
-                map::g_player->m_inv
-                    .m_slots[(size_t)SlotId::head]
-                    .item;
-
-            auto* const body_item =
-                map::g_player->m_inv
-                    .m_slots[(size_t)SlotId::body]
-                    .item;
+            auto* const head_item = map::g_player->m_inv.m_slots[(size_t)SlotId::head].item;
+            auto* const body_item = map::g_player->m_inv.m_slots[(size_t)SlotId::body].item;
 
             if (head_item && (head_item->data().id == item::Id::gas_mask)) {
                 allow_blind = false;
                 allow_cough = false;
 
                 // This may destroy the gasmask
-                static_cast<item::GasMask*>(head_item)
-                    ->decr_turns_left(map::g_player->m_inv);
+                static_cast<item::GasMask*>(head_item)->decr_turns_left(map::g_player->m_inv);
             }
 
             if (body_item && (body_item->data().id == item::Id::armor_asb_suit)) {

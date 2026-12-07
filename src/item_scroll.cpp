@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -17,6 +17,7 @@
 #include "array2.hpp"
 #include "debug.hpp"
 #include "game.hpp"
+#include "game_time.hpp"
 #include "global.hpp"
 #include "inventory.hpp"
 #include "item_data.hpp"
@@ -35,11 +36,14 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+inline constexpr int s_scroll_low_spawn_chance = 5;
+inline constexpr int s_scroll_high_spawn_chance = 20;
+
 static std::vector<std::string> s_fake_names;
 
 static SpellSkill player_skill_for_scroll(const SpellId spell_id)
 {
-    SpellSkill skill = actor::spell_skill(*map::g_player, spell_id);
+    SpellSkill skill = map::g_player->spell_skill(spell_id);
 
     const bool has_necronomicon =
         map::g_player->m_inv.has_item_in_backpack(
@@ -127,10 +131,7 @@ void init()
     for (size_t i = 0; i < nr_combinable_names; ++i) {
         for (size_t ii = 0; ii < nr_combinable_names; ii++) {
             if (i != ii) {
-                s_fake_names.push_back(
-                    combinable_names[i] +
-                    " " +
-                    combinable_names[ii]);
+                s_fake_names.push_back(combinable_names[i] + " " + combinable_names[ii]);
             }
         }
     }
@@ -149,41 +150,30 @@ void init()
 
         const std::string& title = s_fake_names[idx];
 
-        d->base_name_un_id.names[(size_t)ItemNameType::plain] =
-            "Manuscript titled " + title;
-
-        d->base_name_un_id.names[(size_t)ItemNameType::plural] =
-            "Manuscripts titled " + title;
-
-        d->base_name_un_id.names[(size_t)ItemNameType::a] =
-            "a Manuscript titled " + title;
+        d->base_name_un_id.names[(size_t)ItemNameType::plain] = "Manuscript titled " + title;
+        d->base_name_un_id.names[(size_t)ItemNameType::plural] = "Manuscripts titled " + title;
+        d->base_name_un_id.names[(size_t)ItemNameType::a] = "a Manuscript titled " + title;
 
         s_fake_names.erase(s_fake_names.begin() + (int)idx);
 
         // True name
         const std::unique_ptr<const Scroll> scroll(
-            static_cast<const Scroll*>(
-                item::make(d->id, 1)));
+            static_cast<const Scroll*>(item::make(d->id, 1)));
 
         const std::string real_type_name = scroll->real_name();
 
-        const std::string real_name =
-            "Manuscript of " + real_type_name;
-
-        const std::string real_name_plural =
-            "Manuscripts of " + real_type_name;
-
-        const std::string real_name_a =
-            "a Manuscript of " + real_type_name;
+        const std::string real_name = "Manuscript of " + real_type_name;
+        const std::string real_name_plural = "Manuscripts of " + real_type_name;
+        const std::string real_name_a = "a Manuscript of " + real_type_name;
 
         d->base_name.names[(size_t)ItemNameType::plain] = real_name;
         d->base_name.names[(size_t)ItemNameType::plural] = real_name_plural;
         d->base_name.names[(size_t)ItemNameType::a] = real_name_a;
     }
 
-    // Randomize scroll spawning chances - some scrolls have a "high"
-    // chance of spawning, and some have a "low" chance. The effect of this
-    // should be that there is less chance to find all spells.
+    // Randomize scroll spawning chances - some scrolls have a "high" chance of spawning, and some
+    // have a "low" chance. The effect of this should be that there is less chance to find all
+    // spells.
     rnd::shuffle(scroll_data);
 
     const size_t nr_scrolls = scroll_data.size();
@@ -192,8 +182,8 @@ void init()
     for (size_t i = 0; i < nr_scrolls; ++i) {
         scroll_data[i]->chance_to_incl_in_spawn_list =
             (i < nr_high_chance)
-            ? g_high_spawn_chance
-            : g_low_spawn_chance;
+            ? s_scroll_low_spawn_chance
+            : s_scroll_high_spawn_chance;
     }
 
     TRACE_FUNC_END;
@@ -358,29 +348,25 @@ ConsumeItem Scroll::activate(actor::Actor* const actor)
     const bool is_identified_before = m_data->is_identified;
 
     if (is_identified_before) {
-        const std::string scroll_name =
-            name(
-                ItemNameType::a,
-                ItemNameInfo::none);
+        const std::string scroll_name = name(ItemNameType::a, ItemNameInfo::none);
 
         msg_log::add("I read " + scroll_name + "...");
     }
     else {
         // Not already identified
-        msg_log::add(
-            "I recite the forbidden incantations on the "
-            "manuscript...");
+        msg_log::add("I recite the forbidden incantations on the manuscript...");
     }
 
-    const std::string crumble_str = "The Manuscript crumbles to dust.";
+    // Check properties which MAY allow reading, with a random chance (focused readers cannot fail
+    // to concentrate).
+    const bool is_focused = actor->m_properties.has(prop::Id::meditative_focused);
 
-    // Check properties which MAY allow reading, with a random chance
-    if (!actor->m_properties.allow_read_chance(Verbose::yes)) {
-        msg_log::add(crumble_str);
+    if (!is_focused && !actor->m_properties.allow_read_chance(Verbose::yes)) {
+        game_time::tick();
 
         TRACE_FUNC_END;
 
-        return ConsumeItem::yes;
+        return ConsumeItem::no;
     }
 
     // OK, we are fully allowed to read the scroll - cast the spell
@@ -389,13 +375,13 @@ ConsumeItem Scroll::activate(actor::Actor* const actor)
 
     const SpellId id = spell->id();
 
-    const auto skill = player_skill_for_scroll(id);
+    const SpellSkill skill = player_skill_for_scroll(id);
 
-    const auto seen_foes = actor::seen_foes(*map::g_player);
+    const std::vector<actor::Actor*> seen_foes = actor::seen_foes(*map::g_player);
 
     spell->cast(map::g_player, skill, SpellSrc::manuscript, seen_foes);
 
-    msg_log::add(crumble_str);
+    msg_log::add("The Manuscript crumbles to dust.");
 
     identify(Verbose::yes);
 

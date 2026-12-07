@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -170,27 +170,16 @@ ConsumeItem MedicalBag::activate(actor::Actor* const actor)
     std::string start_msg;
 
     switch (m_current_action) {
-    case MedBagAction::quick_patch_up:
-        start_msg = "I patch up some minor injuries.";
-        break;
-
-    case MedBagAction::treat_wound:
-        start_msg = "I start treating a wound";
-        break;
-
-    case MedBagAction::sanitize_infection:
-        start_msg = "I start to sanitize an infection";
-        break;
+    case MedBagAction::quick_patch_up:     start_msg = "I patch up some minor injuries."; break;
+    case MedBagAction::treat_wound:        start_msg = "I start treating a wound"; break;
+    case MedBagAction::sanitize_infection: start_msg = "I start to sanitize an infection"; break;
 
     case MedBagAction::END:
         ASSERT(false);
         break;
     }
 
-    start_msg +=
-        " (" +
-        std::to_string(m_nr_turns_left_action) +
-        " turns)...";
+    start_msg += " (" + std::to_string(m_nr_turns_left_action) + " turns)...";
 
     msg_log::add(start_msg);
 
@@ -212,7 +201,7 @@ MedBagAction MedicalBag::choose_action_auto() const
     }
 
     // Quick patch-up?
-    if (map::g_player->m_hp < actor::max_hp(*map::g_player)) {
+    if (map::g_player->m_hp < map::g_player->max_hp()) {
         return MedBagAction::quick_patch_up;
     }
 
@@ -260,7 +249,7 @@ MedBagAction MedicalBag::choose_action_manual() const
 
     switch (choice) {
     case 0: {
-        if (map::g_player->m_hp < actor::max_hp(*map::g_player)) {
+        if (map::g_player->m_hp < map::g_player->max_hp()) {
             return MedBagAction::quick_patch_up;
         }
         else {
@@ -297,7 +286,7 @@ void MedicalBag::continue_action()
     // Check if current action should be stopped.
     switch (m_current_action) {
     case MedBagAction::quick_patch_up: {
-        if (map::g_player->m_hp >= actor::max_hp(*map::g_player)) {
+        if (map::g_player->m_hp >= map::g_player->max_hp()) {
             // Player already has full HP, presumably they were
             // healed by something else, or regenerated health.
             stop_action();
@@ -637,36 +626,22 @@ LightSize Lantern::light_size() const
     return m_is_activated ? LightSize::fov : LightSize::none;
 }
 
-ReflTalisman::ReflTalisman(ItemData* const item_data) :
+TalismanOfArcaneVoid::TalismanOfArcaneVoid(ItemData* const item_data) :
     Item(item_data)
 {
 }
 
-void ReflTalisman::on_pickup_hook()
-{
-    auto* prop = prop::make(prop::Id::spell_reflect);
-
-    prop->set_indefinite();
-
-    add_carrier_prop(prop, Verbose::no);
-}
-
-void ReflTalisman::on_removed_from_inv_hook()
-{
-    clear_carrier_props();
-}
-
-ResurrectTalisman::ResurrectTalisman(ItemData* const item_data) :
+TalismanOfResurrection::TalismanOfResurrection(ItemData* const item_data) :
     Item(item_data)
 {
 }
 
-TeleCtrlTalisman::TeleCtrlTalisman(ItemData* const item_data) :
+TalismanOfTeleportControl::TalismanOfTeleportControl(ItemData* const item_data) :
     Item(item_data)
 {
 }
 
-void TeleCtrlTalisman::on_pickup_hook()
+void TalismanOfTeleportControl::on_pickup_hook()
 {
     auto* prop = prop::make(prop::Id::tele_ctrl);
 
@@ -675,7 +650,7 @@ void TeleCtrlTalisman::on_pickup_hook()
     add_carrier_prop(prop, Verbose::no);
 }
 
-void TeleCtrlTalisman::on_removed_from_inv_hook()
+void TalismanOfTeleportControl::on_removed_from_inv_hook()
 {
     clear_carrier_props();
 }
@@ -685,8 +660,9 @@ void HornOfMaliceHeard::run(actor::Actor& actor) const
     if (!actor::is_player(&actor)) {
         prop::Prop* const conflicted = prop::make(prop::Id::conflict);
 
-        // NOTE: Same as the Threat Projection spell at master level.
-        Range duration_range(8, 24);
+        // NOTE: Same duration as basic Threat Projection spell, execpt on all monsters who heard
+        // the sound.
+        Range duration_range(6, 12);
 
         conflicted->set_duration(duration_range.roll());
 
@@ -756,7 +732,7 @@ void HornOfBanishmentHeard::run(actor::Actor& actor) const
         if (actor::can_player_see_actor(actor)) {
             const std::string name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor));
+                    actor.name_the());
 
             msg_log::add(
                 name_the +
@@ -871,7 +847,7 @@ ConsumeItem HolySymbol::activate(actor::Actor* actor)
         msg_log::more_prompt();
         msg_log::add("This feels useless!");
 
-        map::g_player->incr_shock(4.0, ShockSrc::misc);
+        actor::incr_player_shock(4.0, ShockSrc::misc);
 
         game_time::tick();
 
@@ -1015,9 +991,9 @@ ConsumeItem Clockwork::activate(actor::Actor* const actor)
 
     msg_log::add("I wind up the clockwork.");
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
-    if (!actor::is_alive(*map::g_player)) {
+    if (!map::g_player->is_alive()) {
         return ConsumeItem::no;
     }
 
@@ -1111,24 +1087,32 @@ ConsumeItem WitchEye::activate(actor::Actor* actor)
 {
     (void)actor;
 
-    const auto item_name = name(ItemNameType::plain);
+    const std::string item_name = name(ItemNameType::plain);
+
+    // End any currently applied magic searching, otherwise this item could be used for "upgrading"
+    // an existing searching effct that has a long duration, so that it also detects more things,
+    // which is a strange interaction. This item is basically a master level Clairvoyance spell but
+    // with a short duration.
+    map::g_player->m_properties.end_prop(
+        prop::Id::clairvoyance,
+        {prop::PropEndAllowCallEndHook::no,
+         prop::PropEndAllowMsg::no,
+         prop::PropEndAllowHistoricMsg::no});
 
     msg_log::add("I clutch the " + item_name + "...");
 
-    auto* const search =
-        static_cast<prop::MagicSearching*>(
-            prop::make(prop::Id::magic_searching));
+    auto* const clairvoyance =
+        static_cast<prop::Clairvoyance*>(
+            prop::make(prop::Id::clairvoyance));
 
-    search->set_range(g_fov_radi_int);
+    clairvoyance->set_allow_reveal_items();
+    clairvoyance->set_allow_reveal_creatures();
 
-    search->set_allow_reveal_items();
-    search->set_allow_reveal_creatures();
+    clairvoyance->set_duration(rnd::range(60, 80));
 
-    search->set_duration(rnd::range(60, 80));
+    map::g_player->m_properties.apply(clairvoyance);
 
-    map::g_player->m_properties.apply(search);
-
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
     if (rnd::one_in(3)) {
         msg_log::add("The eye decomposes.");
@@ -1175,6 +1159,8 @@ ConsumeItem BoneCharm::activate(actor::Actor* actor)
             actor::AllowRestoreAboveMax::yes);
     }
 
+    game_time::tick();
+
     return ConsumeItem::yes;
 }
 
@@ -1219,7 +1205,7 @@ ConsumeItem FluctuatingMaterial::activate(actor::Actor* actor)
 
     states::push(std::make_unique<RemoveTraitState>());
 
-    map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
+    actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
 
     // TODO: Print a message that the item disappears
 
@@ -1243,28 +1229,14 @@ ConsumeItem AstralOpium::activate(actor::Actor* actor)
 
     msg_log::add("I use the " + item_name + "...");
 
-    map::g_player->m_properties.apply(
-        prop::make(
-            prop::Id::astral_opium_addiction));
+    map::g_player->m_properties.end_prop(prop::Id::frenzied);
+    map::g_player->m_properties.apply(prop::make(prop::Id::r_shock));
+    map::g_player->m_properties.apply(prop::make(prop::Id::r_fear));
+    actor::restore_player_shock(999, false);
+    map::g_player->m_properties.apply(prop::make(prop::Id::astral_opium_addiction));
+    map::g_player->m_properties.apply(prop::make(prop::Id::hallucinating));
 
-    map::g_player->m_properties.end_prop(
-        prop::Id::frenzied);
-
-    map::g_player->m_properties.apply(
-        prop::make(
-            prop::Id::r_shock));
-
-    map::g_player->m_properties.apply(
-        prop::make(
-            prop::Id::r_fear));
-
-    map::g_player->restore_shock(999, false);
-
-    auto* const halluc =
-        prop::make(
-            prop::Id::hallucinating);
-
-    map::g_player->m_properties.apply(halluc);
+    game_time::tick();
 
     return ConsumeItem::yes;
 }

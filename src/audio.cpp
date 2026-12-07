@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -16,6 +16,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "SDL_error.h"
 #include "SDL_events.h"
 #include "SDL_mixer.h"
 #include "SDL_timer.h"
@@ -222,6 +223,47 @@ static int volume_pct_left_for_direction(const Dir dir)
 // -----------------------------------------------------------------------------
 namespace audio
 {
+void init_mixer()
+{
+    cleanup_mixer();
+
+    const int audio_freq = 44100;
+    const Uint16 audio_format = MIX_DEFAULT_FORMAT;
+    const int audio_channels = MIX_DEFAULT_CHANNELS;
+
+    // Chunk size in sample frames. Big enough that the mixer is not
+    // starved (an underrun is heard as crackling), small enough that a
+    // sound effect still lands with the turn that caused it - about 12
+    // ms at the frequency above.
+    const int audio_buffers = 512;
+
+    const int result =
+        Mix_OpenAudio(
+            audio_freq,
+            audio_format,
+            audio_channels,
+            audio_buffers);
+
+    if (result == -1) {
+        TRACE_ERROR_RELEASE
+            << "Failed to init SDL_mixer"
+            << "\n"
+            << SDL_GetError()
+            << "\n";
+
+        ASSERT(false);
+    }
+
+    Mix_AllocateChannels(g_allocated_channels);
+}
+
+void cleanup_mixer()
+{
+    Mix_AllocateChannels(0);
+
+    Mix_CloseAudio();
+}
+
 void init()
 {
     TRACE_FUNC_BEGIN;

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -51,7 +51,7 @@
 // -----------------------------------------------------------------------------
 static bool is_void_traveler_affecting_player_teleport(const actor::Actor& actor)
 {
-    const std::string actor_id = actor::id(actor);
+    const std::string actor_id = actor.id();
 
     const bool is_void_traveler =
         (actor_id == "MON_VOID_TRAVELER") ||
@@ -62,7 +62,7 @@ static bool is_void_traveler_affecting_player_teleport(const actor::Actor& actor
         (actor.m_state == ActorState::alive) &&
         actor.m_properties.allow_act() &&
         !actor.is_actor_my_leader(map::g_player) &&
-        actor::is_aware_of_player(actor);
+        actor.is_aware_of_player();
 
     return allow_affecting;
 }
@@ -112,7 +112,7 @@ static bool handle_void_traveler_affecting_player_teleport(
 
         const std::string actor_name_a =
             text_format::first_to_upper(
-                actor::name_a(*other_actor));
+                other_actor->name_a());
 
         msg_log::add(actor_name_a + " intercepts my teleportation!");
 
@@ -130,7 +130,7 @@ static bool handle_void_traveler_affecting_player_teleport(
             actor_teleporting.m_properties.end_prop(id, cfg);
         }
 
-        other_actor->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*other_actor, actor::AwareSource::other);
 
         return true;
     }
@@ -222,16 +222,28 @@ static void handle_properties_ended_by_teleporting(actor::Actor& actor)
 {
     const std::vector<prop::Id> props_ended = {
         prop::Id::entangled,
+        prop::Id::gripped,
+        prop::Id::nailed,
         prop::Id::stuck,
-        prop::Id::nailed};
+    };
 
     const prop::PropEndConfig cfg(
         prop::PropEndAllowCallEndHook::no,
         prop::PropEndAllowMsg::no,
-        prop::PropEndAllowHistoricMsg::yes);
+        prop::PropEndAllowHistoricMsg::no);
 
     for (const prop::Id id : props_ended) {
         actor.m_properties.end_prop(id, cfg);
+    }
+}
+
+// Removes this actor as gripper if player is being gripped (possibly ending the property).
+static void handle_actor_gripping_player(actor::Actor& actor)
+{
+    prop::Prop* const gripped = map::g_player->m_properties.prop(prop::Id::gripped);
+
+    if (gripped) {
+        static_cast<prop::Gripped*>(gripped)->remove_actor_gripping(actor);
     }
 }
 
@@ -358,6 +370,7 @@ void teleport(
     }
 
     handle_properties_ended_by_teleporting(actor);
+    handle_actor_gripping_player(actor);
 
     // Hostile void travelers "intercept" players teleporting, and calls the player to them.
     const bool is_affected_by_void_traveler =
@@ -377,7 +390,7 @@ void teleport(
     map::update_vision();
 
     if (actor::is_player(&actor)) {
-        actor.update_tmp_shock();
+        actor::update_player_tmp_shock();
 
         if (!is_affected_by_void_traveler) {
             make_all_mon_not_seeing_player_unaware();
@@ -398,7 +411,7 @@ void teleport(
             }
 
             const std::string actor_name_the =
-                text_format::first_to_upper(actor::name_the(actor));
+                text_format::first_to_upper(actor.name_the());
 
             const std::string msg_ending =
                 player_can_see_actor
@@ -420,7 +433,7 @@ void teleport(
     // (the standing [ pick up ] pin appears by itself). The bump
     // may have moved the player again (e.g. a teleporting trap) - the
     // helper checks the CURRENT player cell, so this stays correct.
-    if (actor::is_player(&actor) && actor::is_alive(actor)) {
+    if (actor::is_player(&actor) && actor.is_alive()) {
         item_pickup::print_item_at_player_msg();
     }
 }

@@ -1,11 +1,12 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "gfx.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
@@ -24,7 +25,7 @@ static P map_cell_px_dims()
 
 static R map_cell_px_rect(const P& view_pos)
 {
-    const P px_pos = io::map_to_px_coords(Panel::map, view_pos);
+    const P px_pos = coords::map_to_px(Panel::map, view_pos);
 
     return {px_pos, px_pos + map_cell_px_dims() - 1};
 }
@@ -230,7 +231,7 @@ void MapDrawBuffer::draw() const
             }
 
             const P px_pos =
-                map_to_px_coords(Panel::map, obj.pos);
+                coords::map_to_px(Panel::map, obj.pos);
 
             if (is_tiles) {
                 draw_tile_at_px(

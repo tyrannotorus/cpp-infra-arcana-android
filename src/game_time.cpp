@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -159,16 +159,23 @@ static void erase_destroyed_actor(
 static void run_std_turn_events()
 {
     if (game_time::g_is_magic_descend_nxt_std_turn) {
-        map::g_player->interrupt_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
 
         const prop::PropEndConfig prop_end_config(
             prop::PropEndAllowCallEndHook::no,
             prop::PropEndAllowMsg::no,
             prop::PropEndAllowHistoricMsg::no);
 
-        map::g_player->m_properties.end_prop(prop::Id::nailed, prop_end_config);
-        map::g_player->m_properties.end_prop(prop::Id::entangled, prop_end_config);
-        map::g_player->m_properties.end_prop(prop::Id::stuck, prop_end_config);
+        const std::vector<prop::Id> props_ended = {
+            prop::Id::entangled,
+            prop::Id::gripped,
+            prop::Id::nailed,
+            prop::Id::stuck,
+        };
+
+        for (const prop::Id id : props_ended) {
+            map::g_player->m_properties.end_prop(id, prop_end_config);
+        }
 
         msg_log::add(
             "I sink downwards!",
@@ -192,7 +199,7 @@ static void run_std_turn_events()
 
         if (!actor::is_player(actor)) {
             // Count down player awareness of the monster
-            if (actor::is_player_aware_of_me(*actor) &&
+            if (actor->is_player_aware_of_me() &&
                 !actor::can_player_see_actor(*actor)) {
                 --actor->m_mon_aware_state.player_aware_of_me_counter;
             }
@@ -203,7 +210,7 @@ static void run_std_turn_events()
         // NOTE: This may spawn new monsters, see NOTE above.
         actor->m_properties.on_std_turn();
 
-        if (!map::g_player || !actor::is_alive(*map::g_player)) {
+        if (!map::g_player || !map::g_player->is_alive()) {
             return;
         }
     }
@@ -443,7 +450,7 @@ void add_actor(actor::Actor* actor)
     for (const actor::Actor* const existing_actor : g_actors) {
         ASSERT(actor != existing_actor);
 
-        if (actor::is_alive(*actor) && actor::is_alive(*existing_actor)) {
+        if (actor->is_alive() && existing_actor->is_alive()) {
             const P& new_actor_p = actor->m_pos;
             const P& existing_actor_p = existing_actor->m_pos;
 
@@ -462,7 +469,7 @@ void reset_current_actor_idx()
 
 void tick()
 {
-    if (!map::g_player || !actor::is_alive(*map::g_player)) {
+    if (!map::g_player || !map::g_player->is_alive()) {
         return;
     }
 
@@ -524,7 +531,7 @@ void tick()
             break;
         }
 
-        if (!map::g_player || !actor::is_alive(*map::g_player)) {
+        if (!map::g_player || !map::g_player->is_alive()) {
             return;
         }
     }

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -82,7 +82,7 @@ static WeightedItems<std::string> valid_auto_spawn_monsters(
     std::set<std::string> spawned_ids;
 
     for (const actor::Actor* const actor : game_time::g_actors) {
-        spawned_ids.insert(actor::id(*actor));
+        spawned_ids.insert(actor->id());
     }
 
     for (const auto& it : actor::g_data) {
@@ -223,6 +223,10 @@ void make_group_at(
     Array2<bool>* const blocked_out,
     const MonRoamingAllowed is_roaming_allowed)
 {
+    TRACE_FUNC_BEGIN;
+
+    TRACE << "id: " << id << std::endl;
+
     const actor::ActorData& d = actor::g_data[id];
 
     int max_nr_in_group = 1;
@@ -300,6 +304,8 @@ void make_group_at(
             blocked_out->at(p) = true;
         }
     }
+
+    TRACE_FUNC_END;
 }  // make_group_at
 
 std::vector<P> make_sorted_free_cells(

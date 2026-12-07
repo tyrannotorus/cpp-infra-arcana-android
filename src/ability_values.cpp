@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -158,17 +158,15 @@ int AbilityValues::val(
 
 void AbilityValues::reset()
 {
-    for (size_t i = 0; i < (size_t)AbilityId::END; ++i) {
-        m_ability_list[i] = 0;
-    }
+    *this = AbilityValues {};
 }
 
-void AbilityValues::set_val(const AbilityId ability, const int val)
+void AbilityValues::set(const AbilityId ability, const int val)
 {
     m_ability_list[(size_t)ability] = val;
 }
 
-void AbilityValues::change_val(const AbilityId ability, const int change)
+void AbilityValues::change(const AbilityId ability, const int change)
 {
     m_ability_list[(size_t)ability] += change;
 }

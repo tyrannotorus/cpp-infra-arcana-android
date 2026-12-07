@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -13,6 +13,7 @@
 #include "actor_see.hpp"
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "game_time.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
@@ -28,7 +29,7 @@ static int health_bar_length(const actor::Actor& actor)
 {
     const int actor_hp = std::max(0, actor.m_hp);
 
-    const int actor_hp_max = actor::max_hp(actor);
+    const int actor_hp_max = actor.max_hp();
 
     if (actor_hp < actor_hp_max) {
         const int hp_percent = (actor_hp * 100) / actor_hp_max;
@@ -61,7 +62,7 @@ static void draw_health_bar(const actor::Actor& actor)
 
     const auto view_pos = viewport::to_view_pos(map_pos);
 
-    P px_pos = io::map_to_px_coords(Panel::map, view_pos);
+    P px_pos = coords::map_to_px(Panel::map, view_pos);
 
     px_pos.y -= 2;
 
@@ -101,7 +102,7 @@ void draw_health_bars()
     io::set_display_for_panel(Panel::map);
 
     for (auto* actor : game_time::g_actors) {
-        if (actor::is_alive(*actor) && can_player_see_actor(*actor)) {
+        if (actor->is_alive() && can_player_see_actor(*actor)) {
             draw_health_bar(*actor);
         }
     }

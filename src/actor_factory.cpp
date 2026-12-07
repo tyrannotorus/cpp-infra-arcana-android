@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -73,7 +73,7 @@ static std::vector<std::pair<P, int>> free_spawn_positions(
 
     // Now mark actors as blocking.
     for (const actor::Actor* const actor : game_time::g_actors) {
-        if (!actor::is_alive(*actor)) {
+        if (!actor->is_alive()) {
             continue;
         }
 
@@ -256,7 +256,7 @@ MonSpawnResult& MonSpawnResult::make_aware_of_player()
         std::begin(monsters),
         std::end(monsters),
         [](Actor* const mon) {
-            mon->m_mon_aware_state.aware_counter = mon->nr_turns_to_be_aware();
+            mon->m_mon_aware_state.aware_counter = actor::nr_turns_to_be_aware(*mon);
         });
 
     return *this;

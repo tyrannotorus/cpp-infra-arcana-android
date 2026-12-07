@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -13,6 +13,7 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "direction.hpp"
+#include "game_time.hpp"
 #include "inventory.hpp"
 #include "item_data.hpp"
 #include "map.hpp"
@@ -27,18 +28,27 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+static const std::string s_nothing_to_close_or_jam_msg =
+    "I find nothing there to close or jam shut.";
+
 static void player_try_close_or_jam_terrain(terrain::Terrain* const terrain)
 {
     const bool can_see_terrain = map::g_seen.at(terrain->pos());
 
-    if (terrain->id() != terrain::Id::door) {
+    // NOTE: When the position is not seen, the player has to fumble around to find out what is
+    // there, which always takes time - otherwise a blind player could probe their surroundings for
+    // free.
+
+    // NOTE: Secret doors are treated like any other terrain that cannot be closed or jammed, to not
+    // reveal them.
+    if ((terrain->id() != terrain::Id::door) || terrain->is_hidden()) {
         if (can_see_terrain) {
-            msg_log::add(
-                "I see nothing there to close or jam shut.");
+            msg_log::add("I see nothing there to close or jam shut.");
         }
         else {
-            msg_log::add(
-                "I find nothing there to close or jam shut.");
+            msg_log::add(s_nothing_to_close_or_jam_msg);
+
+            game_time::tick();
         }
 
         return;
@@ -56,13 +66,17 @@ static void player_try_close_or_jam_terrain(terrain::Terrain* const terrain)
 
     // Door is closed - try to jam it
 
-    if ((door->type() == terrain::DoorType::metal) ||
-        door->is_warded()) {
-        if (can_see_terrain) {
-            msg_log::add("This door cannot be jammed.");
-        }
-        else {
-            msg_log::add("I find nothing there to close or jam shut.");
+    if (!can_see_terrain) {
+        // The player has touched the door, so it is known even if unseen.
+        map::memorize_terrain_at(door->pos());
+        map::update_vision();
+    }
+
+    if ((door->type() == terrain::DoorType::metal) || door->is_warded()) {
+        msg_log::add("This door cannot be jammed.");
+
+        if (!can_see_terrain) {
+            game_time::tick();
         }
 
         return;
@@ -74,6 +88,10 @@ static void player_try_close_or_jam_terrain(terrain::Terrain* const terrain)
 
     if (!has_spike) {
         msg_log::add("I have nothing to jam the door with.");
+
+        if (!can_see_terrain) {
+            game_time::tick();
+        }
 
         return;
     }
@@ -99,10 +117,7 @@ static void player_try_close_or_jam_terrain(terrain::Terrain* const terrain)
         msg_log::add("I have no iron spikes left.");
     }
     else {
-        msg_log::add(
-            "I have " +
-            std::to_string(nr_spikes_left) +
-            " iron spikes left.");
+        msg_log::add("I have " + std::to_string(nr_spikes_left) + " iron spikes left.");
     }
 }  // player_try_close_or_jam_terrain
 
@@ -155,7 +170,7 @@ void player_try_close_or_jam()
             map::g_player->m_pos +
             dir_utils::offset(input_dir);
 
-        player_try_close_or_jam_terrain(map::g_terrain.at(p));
+        player_try_close_or_jam_at(p);
     }
 }
 

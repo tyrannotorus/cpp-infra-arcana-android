@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -66,15 +66,16 @@ static void make_for_player_exorcist()
 
     item::Item* revolver_bullets = item::make(item::Id::revolver_bullet);
 
+    inv.put_in_slot(SlotId::body, item::make(item::Id::armor_heavy_coat), Verbose::no);
+
     revolver_bullets->m_nr_items = 8;
 
     inv.put_in_backpack(revolver_bullets);
 
     inv.put_in_backpack(item::make(item::Id::iron_spike, 6));
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::dynamite, 1));
     inv.put_in_backpack(item::make(item::Id::molotov, 1));
@@ -95,9 +96,8 @@ static void make_for_player_flagellant()
 
     inv.put_in_backpack(item::make(item::Id::iron_spike, 6));
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     item::Item* vitality_pot = item::make(item::Id::potion_vitality);
 
@@ -145,9 +145,8 @@ static void make_for_player_occultist()
 
     inv.put_in_backpack(spirit_pot);
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::bone_charm, 3));
     inv.put_in_backpack(item::make(item::Id::dynamite, 1));
@@ -192,9 +191,8 @@ static void make_for_player_rogue()
 
     inv.put_in_backpack(rod_cloud_minds);
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::dynamite, 2));
     inv.put_in_backpack(item::make(item::Id::molotov, 2));
@@ -222,9 +220,8 @@ static void make_for_player_war_vet()
 
     inv.put_in_slot(SlotId::body, item::make(item::Id::armor_flak_jacket), Verbose::no);
 
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_punch)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_punch)));
 
     inv.put_in_backpack(item::make(item::Id::dynamite, 2));
     inv.put_in_backpack(item::make(item::Id::molotov, 2));
@@ -243,9 +240,8 @@ static void make_for_player_war_vet()
 
 static void make_for_player_ghoul()
 {
-    map::g_player->set_unarmed_wpn(
-        static_cast<item::Wpn*>(
-            item::make(item::Id::player_ghoul_claw)));
+    actor::set_player_unarmed_wpn(static_cast<item::Wpn*>(
+        item::make(item::Id::player_ghoul_claw)));
 }
 
 static void make_for_player()
@@ -522,13 +518,6 @@ static void make_item_set_zealot_spiked_mace(actor::Actor& actor)
 
 static void make_item_set_witches_eye(actor::Actor& actor)
 {
-    if (player_bon::has_trait(TraitId::adept_of_the_mind)) {
-        // Player has at least Lesser Clairvoyance, and thus already has permanent magic
-        // searching - this does not work well with providing temporary magic searching -
-        // just discard the item.
-        return;
-    }
-
     item::Item* item = item::make(item::Id::witch_eye);
 
     actor.m_inv.put_in_backpack(item);
@@ -599,8 +588,7 @@ static void make_item_set_high_priest_guard_rogue(actor::Actor& actor)
 
 static void make_monster_item_sets(actor::Actor& actor)
 {
-    for (const actor::ActorItemSetData& item_set :
-         actor.m_data->item_sets) {
+    for (const actor::ActorItemSetData& item_set : actor.m_data->item_sets) {
         if (!rnd::percent(item_set.pct_chance_to_spawn)) {
             continue;
         }
@@ -709,7 +697,7 @@ static void make_monster_spells(actor::Actor& actor)
 
         Spell* const spell = spells::make(spell_data.spell_id);
 
-        actor.add_spell(spell_data.spell_skill, spell);
+        actor::add_spell(actor, spell_data.spell_skill, spell);
     }
 }
 

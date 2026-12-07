@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -117,7 +117,7 @@ static void print_mon_desperate_cast_msg(const actor::Actor& mon)
 {
     const std::string mon_name_the =
         text_format::first_to_upper(
-            actor::name_the(mon));
+            mon.name_the());
 
     msg_log::add(mon_name_the + " looks desperate.");
 }
@@ -131,7 +131,7 @@ static DidAction try_cast_spell(
         return DidAction::no;
     }
 
-    if (!spell.spell->allow_mon_cast_now(mon, seen_targets)) {
+    if (!spell.spell->allow_mon_cast_now(mon, seen_targets, spell.skill)) {
         return DidAction::no;
     }
 
@@ -142,7 +142,7 @@ static DidAction try_cast_spell(
 
     if (!has_spi) {
         const bool is_hostile = !map::g_player->is_leader_of(&mon);
-        const int max_hp = actor::max_hp(mon);
+        const int max_hp = mon.max_hp();
         const bool is_low_hp = mon.m_hp < (max_hp / 3);
         const bool is_desperate = is_hostile && is_low_hp;
 
@@ -189,7 +189,7 @@ namespace action
 {
 DidAction try_cast_random_spell(actor::Actor& mon)
 {
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return DidAction::no;
     }
 
@@ -220,7 +220,7 @@ DidAction try_cast_random_spell(actor::Actor& mon)
 
 DidAction handle_closed_blocking_door(actor::Actor& mon, std::vector<P>& path)
 {
-    if (!actor::is_alive(mon) || path.empty()) {
+    if (!mon.is_alive() || path.empty()) {
         return DidAction::no;
     }
 
@@ -278,7 +278,7 @@ DidAction handle_closed_blocking_door(actor::Actor& mon, std::vector<P>& path)
         if (actor::can_player_see_actor(mon)) {
             const std::string mon_name_the =
                 text_format::first_to_upper(
-                    actor::name_the(mon));
+                    mon.name_the());
 
             const std::string door_name =
                 door->base_name_short();
@@ -310,7 +310,7 @@ DidAction make_room_for_friend(actor::Actor& mon)
 {
     // TODO: Refactor this function
 
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return DidAction::no;
     }
 
@@ -328,7 +328,7 @@ DidAction make_room_for_friend(actor::Actor& mon)
     // Check if there is an allied monster that we should move away for.
     for (actor::Actor* other_actor : game_time::g_actors) {
         if (other_actor == &mon ||
-            !actor::is_alive(*other_actor) ||
+            !other_actor->is_alive() ||
             actor::is_player(other_actor) ||
             map::g_player->is_leader_of(other_actor)) {
             continue;
@@ -395,7 +395,7 @@ DidAction make_room_for_friend(actor::Actor& mon)
                     // blocked "other" actor, since we must also check if we
                     // block that actor from the target position.
                     if (actor3 != &mon &&
-                        actor::is_alive(*actor3) &&
+                        actor3->is_alive() &&
                         !actor::is_player(actor3) &&
                         !map::g_player->is_leader_of(actor3)) {
                         const bool other_is_seeing_player =
@@ -437,12 +437,12 @@ DidAction make_room_for_friend(actor::Actor& mon)
 
 DidAction move_to_random_adj_cell(actor::Actor& mon)
 {
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return DidAction::no;
     }
 
     if ((mon.m_ai_state.is_roaming_allowed == MonRoamingAllowed::no) &&
-        !actor::is_aware_of_player(mon)) {
+        !mon.is_aware_of_player()) {
         return DidAction::no;
     }
 
@@ -506,7 +506,7 @@ DidAction move_to_random_adj_cell(actor::Actor& mon)
 
 DidAction move_to_target_simple(actor::Actor& mon)
 {
-    if (!actor::is_alive(mon) ||
+    if (!mon.is_alive() ||
         !mon.m_ai_state.target ||
         !mon.m_ai_state.is_target_seen) {
         return DidAction::no;
@@ -532,7 +532,7 @@ DidAction move_to_target_simple(actor::Actor& mon)
 
 DidAction step_path(actor::Actor& mon, const std::vector<P>& path)
 {
-    if (!actor::is_alive(mon) || path.empty()) {
+    if (!mon.is_alive() || path.empty()) {
         return DidAction::no;
     }
 
@@ -545,7 +545,7 @@ DidAction step_path(actor::Actor& mon, const std::vector<P>& path)
 
 DidAction step_to_lair_if_los(actor::Actor& mon, const P& lair_p)
 {
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return DidAction::no;
     }
 
@@ -594,7 +594,7 @@ namespace info
 {
 bool look(actor::Actor& mon)
 {
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return false;
     }
 
@@ -604,8 +604,8 @@ bool look(actor::Actor& mon)
         return false;
     }
 
-    if (actor::is_aware_of_player(mon)) {
-        mon.become_aware_player(actor::AwareSource::other);
+    if (mon.is_aware_of_player()) {
+        actor::become_aware_player(mon, actor::AwareSource::other);
 
         return false;
     }
@@ -629,30 +629,29 @@ bool look(actor::Actor& mon)
             const bool become_aware =
                 (result == ActionResult::fail_critical) ||
                 (is_non_critical_fail &&
-                 actor::is_wary_of_player(mon));
+                 mon.is_wary_of_player());
 
             if (become_aware) {
                 map::update_vision();
 
-                mon.become_aware_player(
-                    actor::AwareSource::seeing);
+                actor::become_aware_player(mon, actor::AwareSource::seeing);
             }
             // Not aware, just become wary if non-critical fail
             else if (is_non_critical_fail) {
                 map::update_vision();
 
-                mon.become_wary_player();
+                actor::become_wary_player(mon);
             }
         }
         else {
             // Other actor is monster
             map::update_vision();
 
-            mon.become_aware_player(actor::AwareSource::other);
+            actor::become_aware_player(mon, actor::AwareSource::other);
         }
 
         // Did the monster become aware?
-        if (actor::is_aware_of_player(mon)) {
+        if (mon.is_aware_of_player()) {
             return true;
         }
     }
@@ -662,7 +661,7 @@ bool look(actor::Actor& mon)
 
 std::vector<P> find_path_to_lair_if_no_los(actor::Actor& mon, const P& lair_p)
 {
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return {};
     }
 
@@ -695,13 +694,13 @@ std::vector<P> find_path_to_lair_if_no_los(actor::Actor& mon, const P& lair_p)
 
 std::vector<P> find_path_to_leader(actor::Actor& mon)
 {
-    if (!actor::is_alive(mon)) {
+    if (!mon.is_alive()) {
         return {};
     }
 
     auto* leader = mon.m_leader;
 
-    if (!leader || !actor::is_alive(*leader)) {
+    if (!leader || !leader->is_alive()) {
         return {};
     }
 
@@ -734,7 +733,7 @@ std::vector<P> find_path_to_leader(actor::Actor& mon)
 
 std::vector<P> find_path_to_target(actor::Actor& mon)
 {
-    if (!actor::is_alive(mon) || !mon.m_ai_state.target) {
+    if (!mon.is_alive() || !mon.m_ai_state.target) {
         return {};
     }
 

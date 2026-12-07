@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -12,6 +12,7 @@
 
 #include "colors.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
 #include "io_internal.hpp"
@@ -34,7 +35,7 @@ void draw_text_at_px(
     const io::DrawBg draw_bg,
     const Color& bg_color)
 {
-    if ((px_pos.y < 0) || (px_pos.y >= panel_px_h(Panel::screen))) {
+    if ((px_pos.y < 0) || (px_pos.y >= coords::panel_px_h(Panel::screen))) {
         return;
     }
 
@@ -44,7 +45,7 @@ void draw_text_at_px(
 
     const Color color_gray = colors::gray();
 
-    const int screen_px_w = panel_px_w(Panel::screen);
+    const int screen_px_w = coords::panel_px_w(Panel::screen);
     const int msg_px_x1 = px_pos.x + msg_px_w - 1;
     const bool msg_w_fit_on_screen = msg_px_x1 < screen_px_w;
 
@@ -133,7 +134,7 @@ void draw_text(
     for (const TextAction& action : text.actions()) {
         switch (action.id) {
         case TextActionId::write_str: {
-            const P px_pos = gui_to_px_coords(panel, pos);
+            const P px_pos = coords::gui_to_px(panel, pos);
 
             draw_text_at_px(
                 action.str,
@@ -176,7 +177,7 @@ void draw_text_center(
     const int len_half = len / 2;
     const int x_pos_left = pos.x - len_half;
 
-    P px_pos = gui_to_px_coords(panel, {x_pos_left, pos.y});
+    P px_pos = coords::gui_to_px(panel, {x_pos_left, pos.y});
 
     if (is_pixel_pos_adj_allowed) {
         const int pixel_x_adj =
@@ -202,7 +203,7 @@ void draw_text_right(
 
     const int x_pos_left = pos.x - (int)str.size() + 1;
 
-    P px_pos = gui_to_px_coords(panel, {x_pos_left, pos.y});
+    P px_pos = coords::gui_to_px(panel, {x_pos_left, pos.y});
 
     draw_text_at_px(str, px_pos, color, draw_bg, bg_color);
 }

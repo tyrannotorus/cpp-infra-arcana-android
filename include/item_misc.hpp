@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -137,20 +137,16 @@ private:
     bool m_is_activated {false};
 };
 
-class ReflTalisman : public Item
+class TalismanOfArcaneVoid : public Item
 {
 public:
-    ReflTalisman(ItemData* item_data);
-
-    void on_pickup_hook() override;
-
-    void on_removed_from_inv_hook() override;
+    TalismanOfArcaneVoid(ItemData* item_data);
 };
 
-class ResurrectTalisman : public Item
+class TalismanOfResurrection : public Item
 {
 public:
-    ResurrectTalisman(ItemData* item_data);
+    TalismanOfResurrection(ItemData* item_data);
 
     bool is_curse_allowed(item_curse::Id id) const override
     {
@@ -162,10 +158,10 @@ public:
     }
 };
 
-class TeleCtrlTalisman : public Item
+class TalismanOfTeleportControl : public Item
 {
 public:
-    TeleCtrlTalisman(ItemData* item_data);
+    TalismanOfTeleportControl(ItemData* item_data);
 
     bool is_curse_allowed(item_curse::Id id) const override
     {

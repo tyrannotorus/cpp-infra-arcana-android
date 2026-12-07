@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -62,9 +62,12 @@ namespace item
 // -----------------------------------------------------------------------------
 Item::Item(ItemData* item_data) :
     m_data(item_data),
+    m_durability(rnd::range(80, 100)),
     m_base_melee_dmg(item_data->melee.dmg),
     m_base_ranged_dmg(item_data->ranged.dmg),
-    m_durability(rnd::range(80, 100))
+    m_melee_hit_chance_mod(item_data->melee.hit_chance_mod),
+    m_ranged_hit_chance_mod(item_data->ranged.hit_chance_mod),
+    m_thrown_hit_chance_mod(item_data->ranged.throw_hit_chance_mod)
 {
 }
 
@@ -235,7 +238,9 @@ WpnDmg Item::ranged_dmg(const actor::Actor* const attacker) const
     }
 
     auto incr_min_dmg = [](WpnDmg& w) {
-        w.set_base_min(std::min(w.base_max(), w.base_min() + 1));
+        const int new_base_min = std::min(w.base_max(), w.base_min() + 1);
+
+        w.set_base_min(new_base_min);
     };
 
     if (actor::is_player(attacker)) {
@@ -440,6 +445,10 @@ void Item::discover()
 
         msg_log::add("I have discovered " + item_name + "!");
 
+#ifndef NDEBUG
+        msg_log::add("(" + m_data->base_name.names[(size_t)ItemNameType::plain] + ")");
+#endif  // NDEBUG
+
         game::incr_player_xp(m_data->xp_on_found, Verbose::yes);
 
         game::add_history_event("Discovered " + item_name);
@@ -565,13 +574,13 @@ std::string Item::hit_mod_str(
 
     switch (attack_info_used) {
     case ItemNameAttackInfo::melee:
-        return get_hit_mod_str(m_data->melee.hit_chance_mod);
+        return get_hit_mod_str(m_melee_hit_chance_mod);
 
     case ItemNameAttackInfo::ranged:
-        return get_hit_mod_str(m_data->ranged.hit_chance_mod);
+        return get_hit_mod_str(m_ranged_hit_chance_mod);
 
     case ItemNameAttackInfo::thrown:
-        return get_hit_mod_str(m_data->ranged.throw_hit_chance_mod);
+        return get_hit_mod_str(m_thrown_hit_chance_mod);
 
     case ItemNameAttackInfo::none:
         return "";
@@ -741,8 +750,7 @@ void Item::clear_carrier_props()
 
 int Item::armor_points() const
 {
-    // NOTE: AP must be able to reach zero, otherwise the armor will never
-    // count as destroyed.
+    // NOTE: AP must be able to reach zero, otherwise the armor will never count as destroyed.
 
     const int ap_max = m_data->armor.armor_points;
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -22,18 +22,6 @@ struct SDL_Surface;
 
 namespace io
 {
-struct FlashData
-{
-    P pos {};
-    // Actor is optional, if set, the flash will "follow" the actor (e.g. if
-    // knocked back).
-    const actor::Actor* actor_flashed_at {nullptr};
-    R px_rect {};
-    Color color {};
-    int alpha_pct {0};
-    int alpha_pct_decr_step {-1};
-};
-
 extern SDL_Window* g_sdl_window;
 extern SDL_Renderer* g_sdl_renderer;
 extern SDL_Texture* g_font_texture_with_contours;
@@ -53,9 +41,6 @@ extern SDL_Texture* g_logo_texture;
 extern P g_rendering_px_offset;
 
 void init_input();
-void init_animation();
-bool step_graphics_cycling();
-bool step_flash_animations();
 
 Color read_px_on_surface(const SDL_Surface& surface, const P& px_pos);
 
@@ -73,10 +58,6 @@ void layout_window();
 bool on_window_resized();
 
 P sdl_window_gui_dims();
-
-int panel_px_w(Panel panel);
-int panel_px_h(Panel panel);
-P panel_px_dims(Panel panel);
 
 void set_clip_rect_to_panel(Panel panel);
 

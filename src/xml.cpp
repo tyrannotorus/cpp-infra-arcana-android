@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -46,12 +46,12 @@ void load_file(const std::string& path, Doc& to_doc)
     }
 }
 
-Element* first_child(Doc& doc)
+Element* child(Doc& doc)
 {
     return doc.FirstChildElement();
 }
 
-Element* first_child(Element* e, const std::string& name)
+Element* child(Element* const e, const std::string& name)
 {
     return e->FirstChildElement(to_c_str(name));
 }
@@ -61,12 +61,12 @@ bool has_child(Element* e, const std::string& name)
     return e->FirstChildElement(to_c_str(name)) != nullptr;
 }
 
-Element* next_sibling(Element* e, const std::string& name)
+Element* next(Element* e, const std::string& name)
 {
     return e->NextSiblingElement(to_c_str(name));
 }
 
-std::string get_text_str(const Element* const e)
+std::string get_str(const Element* const e)
 {
     std::string str;
 
@@ -79,7 +79,7 @@ std::string get_text_str(const Element* const e)
     return str;
 }
 
-bool get_text_bool(const Element* const e)
+bool get_bool(const Element* const e)
 {
     bool value = false;
 
@@ -99,7 +99,7 @@ bool get_text_bool(const Element* const e)
     return value;
 }
 
-int get_text_int(const Element* const e)
+int get_int(const Element* const e)
 {
     int value = false;
 
@@ -126,51 +126,69 @@ std::string get_attribute_str(const Element* const e, const std::string& name)
 
 int get_attribute_int(const Element* const e, const std::string& name)
 {
-    int result = 0;
+    int value = 0;
 
-    const int conv_result = e->QueryAttribute(to_c_str(name), &result);
+    const int conv_result = e->QueryAttribute(to_c_str(name), &value);
 
     if (conv_result != tinyxml2::XML_SUCCESS) {
         TRACE_ERROR_RELEASE
-            << "While parsing integer value from "
-            << "xml element \""
+            << "While parsing integer value from xml element \""
             << e->Value()
             << "\", attribute \""
             << name
             << "\", tinyxml2 reported error code: "
-            << result << "\n";
+            << conv_result << "\n";
 
         PANIC;
     }
 
-    return result;
+    return value;
 }
 
-bool try_get_attribute_str(const Element* const e, const std::string& name, std::string& result)
+bool get_attribute_bool(const Element* e, const std::string& name)
+{
+    bool value = false;
+
+    auto conv_result = e->QueryAttribute(name.c_str(), &value);
+
+    if (conv_result != tinyxml2::XML_SUCCESS) {
+        TRACE_ERROR_RELEASE
+            << "While parsing boolean value from xml element \""
+            << e->Value()
+            << "\", attribute \""
+            << name
+            << "\", tinyxml2 reported error code: "
+            << conv_result << "\n";
+
+        PANIC;
+    }
+
+    return value;
+}
+
+bool has_attribute_str(const Element* e, const std::string& name)
 {
     const char* str = e->Attribute(name.c_str());
 
-    if (str) {
-        result = str;
-
-        return true;
-    }
-
-    return false;
+    return str != nullptr;
 }
 
-bool try_get_attribute_int(const Element* const e, const std::string& name, int& result)
+bool has_attribute_int(const Element* e, const std::string& name)
 {
-    auto conv_result = e->QueryAttribute(name.c_str(), &result);
+    int placeholder = 0;
 
-    return (conv_result == tinyxml2::XML_SUCCESS);
+    auto result = e->QueryAttribute(name.c_str(), &placeholder);
+
+    return result == tinyxml2::XML_SUCCESS;
 }
 
-bool try_get_attribute_bool(const Element* const e, const std::string& name, bool& result)
+bool has_attribute_bool(const Element* e, const std::string& name)
 {
-    auto conv_result = e->QueryAttribute(name.c_str(), &result);
+    bool placeholder = false;
 
-    return (conv_result == tinyxml2::XML_SUCCESS);
+    auto result = e->QueryAttribute(name.c_str(), &placeholder);
+
+    return result == tinyxml2::XML_SUCCESS;
 }
 
 }  // namespace xml

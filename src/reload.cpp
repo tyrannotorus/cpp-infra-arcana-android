@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -48,7 +48,7 @@ static void msg_reload_fumble(
         if (actor::can_player_see_actor(actor)) {
             const std::string name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor));
+                    actor.name_the());
 
             msg_log::add(
                 name_the +
@@ -113,7 +113,7 @@ static void msg_reloaded(
         if (actor::can_player_see_actor(actor)) {
             const std::string name_the =
                 text_format::first_to_upper(
-                    actor::name_the(actor));
+                    actor.name_the());
 
             msg_log::add(name_the + " reloads.");
         }

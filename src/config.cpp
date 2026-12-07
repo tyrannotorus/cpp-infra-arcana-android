@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -90,8 +90,7 @@ static bool s_is_intro_popup_skipped = false;
 static HintsMode s_hints_mode = HintsMode::once;
 static bool s_has_seen_hint_global[(size_t)hints::Id::END];
 static bool s_always_warn_new_mon = false;
-static int s_delay_projectile_draw = -1;
-static int s_delay_explosion = -1;
+static int s_base_delay = -1;
 static bool s_is_bot_playing = false;
 static bool s_is_stress_test = false;
 static bool s_is_gj_mode = false;
@@ -159,7 +158,7 @@ static void filter_current_options(config::OptionSubmenuType submenu_type)
 
 static P parse_dims_from_font_name(const std::string& font_name)
 {
-    std::regex pattern(R"(^(\d+)x(\d+))");
+    static const std::regex pattern(R"(^(\d+)x(\d+))");
 
     std::smatch match;
 
@@ -386,8 +385,7 @@ static void set_default_variables()
     s_warn_on_ranged_wpn_melee = true;
     s_is_medical_bag_auto_choice = false;
     s_is_ranged_wpn_auto_reload = false;
-    s_delay_projectile_draw = 25;
-    s_delay_explosion = 250;
+    s_base_delay = 50;
 
     for (size_t i = 0; i < (size_t)hints::Id::END; ++i) {
         s_has_seen_hint_global[i] = false;
@@ -420,7 +418,7 @@ static bool read_config_file()
     // instead of reading garbage values (e.g. a video scale factor of
     // zero, which would crash the window setup).
     if (!config.has("video_scale_factor") ||
-        !config.has("delay_explosion")) {
+        !config.has("is_ranged_wpn_auto_reload")) {
         TRACE_ERROR_RELEASE
             << "Config file is empty or truncated, "
             << "falling back to default values"
@@ -511,8 +509,10 @@ static bool read_config_file()
     s_warn_on_ranged_wpn_melee = config["warn_on_ranged_wpn_melee"] == "1";
     s_is_medical_bag_auto_choice = config["is_medical_bag_auto_choice"] == "1";
     s_is_ranged_wpn_auto_reload = config["is_ranged_wpn_auto_reload"] == "1";
-    s_delay_projectile_draw = to_int(config["delay_projectile_draw"]);
-    s_delay_explosion = to_int(config["delay_explosion"]);
+    // Absent in config files from before the unified delay option
+    if (config.has("base_delay")) {
+        s_base_delay = to_int(config["base_delay"]);
+    }
 
     for (size_t i = 0; i < (size_t)hints::Id::END; ++i) {
         s_has_seen_hint_global[i] =
@@ -563,8 +563,7 @@ static void write_config_file()
     config["warn_on_ranged_wpn_melee"] = s_warn_on_ranged_wpn_melee ? "1" : "0";
     config["is_medical_bag_auto_choice"] = s_is_medical_bag_auto_choice ? "1" : "0";
     config["is_ranged_wpn_auto_reload"] = s_is_ranged_wpn_auto_reload ? "1" : "0";
-    config["delay_projectile_draw"] = std::to_string(s_delay_projectile_draw);
-    config["delay_explosion"] = std::to_string(s_delay_explosion);
+    config["base_delay"] = std::to_string(s_base_delay);
 
     for (size_t i = 0; i < (size_t)hints::Id::END; ++i) {
         config["has_seen_hint_" + std::to_string(i)] =
@@ -619,6 +618,10 @@ namespace config
 {
 void init()
 {
+    s_current_options.clear();
+    s_options.clear();
+    s_font_image_names.clear();
+
     //
     // Register options here.
     //
@@ -653,8 +656,7 @@ void init()
     s_options.emplace_back(std::make_unique<WarnLightExplosivesOption>());
     s_options.emplace_back(std::make_unique<WanDrinkMalignPotionOption>());
     s_options.emplace_back(std::make_unique<WarnRangedWeaponMeleeOption>());
-    s_options.emplace_back(std::make_unique<ProjectileDelayOption>());
-    s_options.emplace_back(std::make_unique<ExplosionDelayOption>());
+    s_options.emplace_back(std::make_unique<BaseDelayOption>());
 
     // Find available fonts
     find_fonts_from_filesystem();
@@ -935,14 +937,9 @@ bool always_warn_new_mon()
     return s_always_warn_new_mon;
 }
 
-int delay_projectile_draw()
+int base_delay()
 {
-    return s_delay_projectile_draw;
-}
-
-int delay_explosion()
-{
-    return s_delay_explosion;
+    return s_base_delay;
 }
 
 // -----------------------------------------------------------------------------
@@ -1105,7 +1102,7 @@ void TilesModeOption::change(OptionChangeCommand command) const
     s_is_tiles_mode = !s_is_tiles_mode;
 
     update_render_dims();
-    io::init_other();
+    io::init_video();
 }
 
 std::string FontOption::name() const
@@ -1165,7 +1162,7 @@ void FontOption::change(OptionChangeCommand command) const
     s_font_name = s_font_image_names[font_idx];
 
     update_render_dims();
-    io::init_other();
+    io::init_video();
 }
 
 std::string VideoScaleOption::name() const
@@ -1275,7 +1272,7 @@ void GameScaleOption::change(OptionChangeCommand command) const
     if (s_map_scale_factor != scale_factor_before) {
         update_render_dims();
 
-        io::init_other();
+        io::init_video();
 
         states::draw();
 
@@ -1709,29 +1706,29 @@ void AutoReloadOption::change(OptionChangeCommand command) const
     s_is_ranged_wpn_auto_reload = !s_is_ranged_wpn_auto_reload;
 }
 
-std::string ProjectileDelayOption::name() const
+std::string BaseDelayOption::name() const
 {
-    return "Projectile delay (ms)";
+    return "Base animation delay (ms)";
 }
 
-std::string ProjectileDelayOption::descr() const
+std::string BaseDelayOption::descr() const
 {
     return (
-        "Number of milliseconds per step when running "
-        "projectile animations.");
+        "Base delay factor (ms) for animations. "
+        "Higher values will make animations such as projectiles or explosions play slower. ");
 }
 
-std::string ProjectileDelayOption::value_str() const
+std::string BaseDelayOption::value_str() const
 {
-    return std::to_string(s_delay_projectile_draw);
+    return std::to_string(s_base_delay);
 }
 
-OptionSubmenuType ProjectileDelayOption::submenu_type() const
+OptionSubmenuType BaseDelayOption::submenu_type() const
 {
     return OptionSubmenuType::gameplay;
 }
 
-void ProjectileDelayOption::change(OptionChangeCommand command) const
+void BaseDelayOption::change(OptionChangeCommand command) const
 {
     const Range allowed_range(0, 900);
 
@@ -1740,90 +1737,25 @@ void ProjectileDelayOption::change(OptionChangeCommand command) const
         query::QueryNumberConfig query_config;
 
         query_config.allowed_range = allowed_range;
-        query_config.default_value = s_delay_projectile_draw;
+        query_config.default_value = s_base_delay;
         query_config.cancel_returns_default = true;
 
-        const int nr =
-            query::number(
-                query_config,
-                "Projectile delay");
+        const int nr = query::number(query_config, "Base animation delay");
 
         if (nr != -1) {
-            s_delay_projectile_draw = nr;
+            s_base_delay = nr;
         }
     }
     else if (command == OptionChangeCommand::left) {
         // Left
-        s_delay_projectile_draw -= 10;
+        s_base_delay -= 10;
     }
     else {
         // Right
-        s_delay_projectile_draw += 10;
+        s_base_delay += 10;
     }
 
-    s_delay_projectile_draw =
-        std::clamp(
-            s_delay_projectile_draw,
-            allowed_range.min,
-            allowed_range.max);
-}
-
-std::string ExplosionDelayOption::name() const
-{
-    return "Explosion delay (ms)";
-}
-
-std::string ExplosionDelayOption::descr() const
-{
-    return (
-        "Duration of explosion animations (milliseconds).");
-}
-
-std::string ExplosionDelayOption::value_str() const
-{
-    return std::to_string(s_delay_explosion);
-}
-
-OptionSubmenuType ExplosionDelayOption::submenu_type() const
-{
-    return OptionSubmenuType::gameplay;
-}
-
-void ExplosionDelayOption::change(OptionChangeCommand command) const
-{
-    const Range allowed_range(0, 900);
-
-    if (command == OptionChangeCommand::enter) {
-        // Enter
-        query::QueryNumberConfig query_config;
-
-        query_config.allowed_range = allowed_range;
-        query_config.default_value = s_delay_explosion;
-        query_config.cancel_returns_default = true;
-
-        const int nr =
-            query::number(
-                query_config,
-                "Explosion delay");
-
-        if (nr != -1) {
-            s_delay_explosion = nr;
-        }
-    }
-    else if (command == OptionChangeCommand::left) {
-        // Left
-        s_delay_explosion -= 10;
-    }
-    else {
-        // Right
-        s_delay_explosion += 10;
-    }
-
-    s_delay_explosion =
-        std::clamp(
-            s_delay_explosion,
-            allowed_range.min,
-            allowed_range.max);
+    s_base_delay = std::clamp(s_base_delay, allowed_range.min, allowed_range.max);
 }
 
 // std::string ResetDefaultsOption::name() const
@@ -1852,7 +1784,7 @@ void ExplosionDelayOption::change(OptionChangeCommand command) const
 //         if (command == OptionChangeCommand::enter) {
 //                 set_default_variables();
 //                 update_render_dims();
-//                 io::init_other();
+//                 io::init_video();
 //                 audio::init();
 //                 states::draw();
 //                 io::update_screen();

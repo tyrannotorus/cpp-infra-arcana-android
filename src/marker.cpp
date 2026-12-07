@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -25,6 +25,7 @@
 #include "common_text.hpp"
 #include "config.hpp"
 #include "context_pins.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "draw_map.hpp"
 #include "explosion.hpp"
@@ -652,7 +653,7 @@ void Aiming::on_moved()
     std::string tgt_name;
 
     if (is_visible_monster) {
-        tgt_name = actor::name_the(*actor);
+        tgt_name = actor->name_the();
     }
     else if (map::g_seen.at(m_pos)) {
         tgt_name = map::g_terrain.at(m_pos)->name(Article::the);
@@ -867,7 +868,7 @@ void AimingMeleeWpn::on_moved()
     std::string tgt_name;
 
     if (is_visible_monster) {
-        tgt_name = actor::name_the(*actor);
+        tgt_name = actor->name_the();
     }
     else if (map::g_seen.at(m_pos)) {
         tgt_name = map::g_terrain.at(m_pos)->name(Article::the);
@@ -1053,7 +1054,7 @@ void Throwing::on_moved()
         msg += " - drag to aim";
     }
     else if (is_visible_monster) {
-        msg += " at " + actor::name_the(*actor);
+        msg += " at " + actor->name_the();
     }
     else if (map::g_seen.at(m_pos)) {
         msg += " onto " + map::g_terrain.at(m_pos)->name(Article::the);
@@ -1216,8 +1217,7 @@ void ThrowingExplosive::on_draw()
 
             const P view_pos = viewport::to_view_pos(p);
 
-            const P px_pos =
-                io::map_to_px_coords(Panel::map, view_pos);
+            const P px_pos = coords::map_to_px(Panel::map, view_pos);
 
             const P px_dims(
                 config::map_cell_px_w(),
@@ -1247,7 +1247,7 @@ void ThrowingExplosive::on_moved()
     std::string msg = "Throw " + name;
 
     if (is_visible_monster) {
-        msg += " at " + actor::name_the(*actor);
+        msg += " at " + actor->name_the();
     }
     else if (map::g_seen.at(m_pos)) {
         msg += " onto " + map::g_terrain.at(m_pos)->name(Article::the);
@@ -1512,8 +1512,7 @@ DidAction CtrlObjCloseDoor::run(
         if (actor::can_player_see_actor(*actor_here)) {
             actor_name =
                 text_format::first_to_upper(
-                    actor::name_the(
-                        *actor_here));
+                    actor_here->name_the());
         }
         else {
             actor_name = "Something";
@@ -1564,6 +1563,7 @@ bool CtrlObjJamDoor::can_control(
         !door.is_open() &&
         !door.is_hidden() &&
         !door.is_known_stuck() &&
+        !door.is_warded() &&
         !is_metal);
 }
 

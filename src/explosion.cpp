@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -190,19 +190,22 @@ static void draw(
         }
 
         if (is_any_cell_seen_by_player) {
+            const int delay_factor = 8;
+
+            const int total_delay_ms = config::base_delay() * delay_factor;
+
             if (i_anim == 0) {
                 // The ground shakes with the blast. It runs
                 // through the delay below (io::sleep steps
                 // it), so the shake costs no time of its
                 // own - and it settles at about the same
                 // moment the last blast frame clears.
-                screen_shake::on_explosion(
-                    (uint32_t)config::delay_explosion());
+                screen_shake::on_explosion((uint32_t)total_delay_ms);
             }
 
             io::update_screen();
 
-            io::sleep(config::delay_explosion() / nr_anim_steps);
+            io::sleep(total_delay_ms / nr_anim_steps);
         }
     }
 }
@@ -236,7 +239,7 @@ static void apply_explosion_on_pos(
             DmgType::explosion,
             nullptr);
 
-        if (actor::is_alive(*living_actor) &&
+        if (living_actor->is_alive() &&
             actor::is_player(living_actor)) {
             // Player survived being hit by an explosion, that's
             // pretty cool!
@@ -337,7 +340,14 @@ static void run_explosion_with_lingering_terrain_at(
             blocked);
 
     // TODO: Sound message?
-    Snd snd("", audio::SfxId::END, IgnoreMsgIfOriginSeen::yes, origin, nullptr, SndVol::low, AlertsMon::yes);
+    Snd snd(
+        "",
+        audio::SfxId::END,
+        IgnoreMsgIfOriginSeen::yes,
+        origin,
+        nullptr,
+        SndVol::low,
+        AlertsMon::yes);
 
     snd_emit::run(snd);
 
@@ -401,7 +411,7 @@ void run(
 
     map_parsers::BlocksProjectiles().run(blocked, area);
 
-    auto pos_lists =
+    const std::vector<std::vector<P>> pos_lists =
         positions_reached(
             area,
             origin,
@@ -409,7 +419,14 @@ void run(
             blocked);
 
     if (emit_expl_snd == EmitExplSnd::yes) {
-        Snd snd("I hear an explosion!", audio::SfxId::explosion, IgnoreMsgIfOriginSeen::yes, origin, nullptr, SndVol::high, AlertsMon::yes);
+        Snd snd(
+            "I hear an explosion!",
+            audio::SfxId::explosion,
+            IgnoreMsgIfOriginSeen::yes,
+            origin,
+            nullptr,
+            SndVol::high,
+            AlertsMon::yes);
 
         snd_emit::run(snd);
     }
@@ -431,10 +448,10 @@ void run(
     for (auto* actor : game_time::g_actors) {
         const P& pos = actor->m_pos;
 
-        if (actor::is_alive(*actor)) {
+        if (actor->is_alive()) {
             living_actors.at(pos) = actor;
         }
-        else if (actor::is_corpse(*actor)) {
+        else if (actor->is_corpse()) {
             corpses.at(pos).push_back(actor);
         }
     }

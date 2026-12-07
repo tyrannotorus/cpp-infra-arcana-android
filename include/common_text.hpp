@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -35,6 +35,8 @@ extern const std::string g_mon_disappear;
 extern const std::string g_mon_disappear_reappear;
 extern const std::string g_miscast_player;
 extern const std::string g_miscast_mon;
+extern const std::string g_player_magic_identify;
+extern const std::string g_player_magic_heal_no_effect;
 
 extern const std::vector<std::string> g_exorcist_purge_phrases;
 

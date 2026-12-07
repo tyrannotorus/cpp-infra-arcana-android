@@ -112,7 +112,7 @@ static void refresh_standing_pins()
         return;
     }
 
-    if (!map::g_player || !actor::is_alive(*map::g_player)) {
+    if (!map::g_player || !map::g_player->is_alive()) {
         return;
     }
 

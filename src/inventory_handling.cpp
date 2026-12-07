@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -27,6 +27,7 @@
 #include "drop.hpp"
 #include "game_commands.hpp"
 #include "game_time.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "io_display.hpp"
 #include "io_internal.hpp"

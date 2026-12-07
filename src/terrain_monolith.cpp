@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -19,6 +19,7 @@
 #include "player_spells.hpp"
 #include "property_handler.hpp"
 #include "random.hpp"
+#include "study_inscription.hpp"
 #include "terrain_factory.hpp"
 
 struct P;
@@ -128,6 +129,12 @@ void Monolith::bump(actor::Actor& actor_bumping)
         return;
     }
 
+    const bool allow_read = study_inscription::allow_player_read_inscription();
+
+    if (!allow_read) {
+        return;
+    }
+
     msg_log::add("I recite the inscriptions on the Monolith...");
 
     if (m_is_activated) {
@@ -153,7 +160,7 @@ void Monolith::activate()
 
     m_is_activated = true;
 
-    map::g_player->incr_shock(12.0, ShockSrc::misc);
+    actor::incr_player_shock(12.0, ShockSrc::misc);
 }
 
 }  // namespace terrain

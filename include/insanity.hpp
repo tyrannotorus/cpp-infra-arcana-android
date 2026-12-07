@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -17,23 +17,24 @@ class Actor;
 
 enum class InsSymptId
 {
-    reduce_xp,
-    scream,
     babbling,
+    confusion,
     faint,
+    frenzy,
+    hallucination,
     laugh,
-    phobia_rat,
-    phobia_spider,
-    phobia_reptile_and_amph,
+    paranoia,  // Invisible stalker spawned
     phobia_canine,
+    phobia_dark,
     phobia_dead,
     phobia_deep,
-    phobia_dark,
+    phobia_rat,
+    phobia_reptile_and_amph,
+    phobia_spider,
+    reduce_xp,
     sadism,
+    scream,
     shadows,
-    paranoia,  // Invisible stalker spawned
-    confusion,
-    frenzy,
     strange_sensation,
     END
 };
@@ -797,44 +798,15 @@ public:
 
     bool is_allowed() const override;
 
-    std::string char_descr_msg() const override
-    {
-        return "Sadistic obsession";
-    }
-
-    std::string game_over_summary_msg() const override
-    {
-        return "Had a sadistic obsession";
-    }
+    std::string char_descr_msg() const override;
+    std::string game_over_summary_msg() const override;
 
 protected:
-    std::string start_msg() const override
-    {
-        return "To my alarm, I find myself encouraged by the pain I "
-               "cause in others. For every significant life I take, I "
-               "find a little relief. However, my depraved mind will "
-               "never find complete peace.";
-    }
-
-    std::string start_heading() const override
-    {
-        return "Sadistic obsession!";
-    }
-
-    std::string end_msg() const override
-    {
-        return "I am cured of my sadistic obsession.";
-    }
-
-    std::string history_msg() const override
-    {
-        return "Gained a sadistic obsession";
-    }
-
-    std::string history_msg_end() const override
-    {
-        return "My sadistic obsession was cured";
-    }
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string end_msg() const override;
+    std::string history_msg() const override;
+    std::string history_msg_end() const override;
 };
 
 class InsShadows : public InsSympt
@@ -860,20 +832,9 @@ public:
 protected:
     void on_start_hook() override;
 
-    std::string start_msg() const override
-    {
-        return "The shadows are closing in on me!";
-    }
-
-    std::string start_heading() const override
-    {
-        return "Haunted by shadows!";
-    }
-
-    std::string history_msg() const override
-    {
-        return "Was haunted by shadows";
-    }
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string history_msg() const override;
 };
 
 class InsParanoia : public InsSympt
@@ -899,21 +860,9 @@ public:
 protected:
     void on_start_hook() override;
 
-    std::string start_msg() const override
-    {
-        return "Is there someone following me? Or is it panic taking "
-               "over?";
-    }
-
-    std::string start_heading() const override
-    {
-        return "Paranoia!";
-    }
-
-    std::string history_msg() const override
-    {
-        return "Had a strong sensation of being followed";
-    }
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string history_msg() const override;
 };
 
 class InsConfusion : public InsSympt
@@ -941,21 +890,39 @@ public:
 protected:
     void on_start_hook() override;
 
-    std::string start_msg() const override
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string history_msg() const override;
+};
+
+class InsHallucination : public InsSympt
+{
+public:
+    InsHallucination() = default;
+
+    InsSymptId id() const override
     {
-        return "I find myself in a peculiar trance. I struggle to "
-               "recall where I am, and what is happening.";
+        return InsSymptId::hallucination;
     }
 
-    std::string start_heading() const override
+    InsSymptType type() const override
     {
-        return "Confusion!";
+        return InsSymptType::misc;
     }
 
-    std::string history_msg() const override
+    bool is_permanent() const override
     {
-        return "Suddenly felt deeply confused for no reason";
+        return false;
     }
+
+    bool is_allowed() const override;
+
+protected:
+    void on_start_hook() override;
+
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string history_msg() const override;
 };
 
 class InsFrenzy : public InsSympt
@@ -983,20 +950,9 @@ public:
 protected:
     void on_start_hook() override;
 
-    std::string start_msg() const override
-    {
-        return "I fall into an uncontrollable rage!";
-    }
-
-    std::string start_heading() const override
-    {
-        return "Frenzy!";
-    }
-
-    std::string history_msg() const override
-    {
-        return "Fell into an uncontrollable rage";
-    }
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string history_msg() const override;
 };
 
 class InsStrangeSensation : public InsSympt
@@ -1020,21 +976,9 @@ public:
     }
 
 protected:
-    std::string start_msg() const override
-    {
-        return "There is a strange itch, as if something is crawling "
-               "on the back of my neck.";
-    }
-
-    std::string start_heading() const override
-    {
-        return "Strange sensation!";
-    }
-
-    std::string history_msg() const override
-    {
-        return "Had a sensation of something crawling on my neck";
-    }
+    std::string start_msg() const override;
+    std::string start_heading() const override;
+    std::string history_msg() const override;
 };
 
 namespace insanity

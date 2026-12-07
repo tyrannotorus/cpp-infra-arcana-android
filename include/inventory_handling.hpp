@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -75,9 +75,7 @@ protected:
 
     // void draw_item_symbol(const item::Item& item, const P& p) const;
 
-    void set_viewed_item(
-        const item::Item* item,
-        ItemNameAttackInfo attack_info);
+    void set_viewed_item(const item::Item* item, ItemNameAttackInfo attack_info);
 
     void draw_item_descr();
 
@@ -153,7 +151,6 @@ public:
     void on_resume() override;
 
     void draw() override;
-
     void update() override;
 
     void disable_allow_inventory_actions()
@@ -202,9 +199,7 @@ public:
     {}
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:
@@ -223,9 +218,7 @@ public:
     SelectThrow() = default;
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:
@@ -255,9 +248,7 @@ public:
         m_item_types_allowed(std::move(item_types_allowed)) {}
 
     void on_start() override;
-
     void draw() override;
-
     void update() override;
 
 private:

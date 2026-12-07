@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -71,7 +71,6 @@ enum class MsgFadeState
     allow_start_fade,
     is_fading,
     done,
-    prevent_fade,
 };
 
 static MsgFadeState s_msg_fade_state = MsgFadeState::allow_start_fade;
@@ -163,18 +162,37 @@ static int msg_area_w_avail_for_text_part()
     return w_avail;
 }
 
+// Returns the position where a trailing parenthesized suffix (e.g. a direction "(NW)") begins, or
+// the string length if there is no such suffix.
+static size_t paren_suffix_pos(const std::string& str)
+{
+    if (str.empty() || (str.back() != ')')) {
+        return str.size();
+    }
+
+    const size_t open_pos = str.rfind('(');
+
+    if ((open_pos == std::string::npos) || (open_pos == 0)) {
+        return str.size();
+    }
+
+    return open_pos;
+}
+
 static bool allow_convert_to_frenzied_str(const std::string& str)
 {
+    const std::string body = str.substr(0, paren_suffix_pos(str));
+
     bool has_lower_case = false;
 
-    for (auto c : str) {
+    for (auto c : body) {
         if ((c >= 'a') && (c <= 'z')) {
             has_lower_case = true;
             break;
         }
     }
 
-    const char last_msg_char = str.back();
+    const char last_msg_char = body.back();
 
     bool is_ended_by_punctuation =
         (last_msg_char == '.') ||
@@ -185,8 +203,10 @@ static bool allow_convert_to_frenzied_str(const std::string& str)
 
 static std::string convert_to_frenzied_str(const std::string& str)
 {
-    // Convert to upper case.
-    std::string frenzied_str = text_format::to_upper(str);
+    const size_t suffix_pos = paren_suffix_pos(str);
+
+    // Convert to upper case (a trailing parenthesized suffix is kept as is).
+    std::string frenzied_str = text_format::to_upper(str.substr(0, suffix_pos));
 
     // Do not put "!" if string contains "..."
     if (frenzied_str.find("...") == std::string::npos) {
@@ -198,6 +218,8 @@ static std::string convert_to_frenzied_str(const std::string& str)
         // Add some exclamation marks
         frenzied_str += "!!";
     }
+
+    frenzied_str += str.substr(suffix_pos);
 
     return frenzied_str;
 }
@@ -289,15 +311,13 @@ static void on_msg_not_fit_on_line(
     for (size_t i = 0; i < lines.size(); ++i) {
         const bool is_last_msg = (i == (lines.size() - 1));
 
-        // If the message is interrupting, only allow this for the last line of the split
-        // message.
+        // If the message is interrupting, only allow this for the last line of the split message.
         const auto interrupt_actions_current_line =
             is_last_msg
             ? interrupt_player
             : MsgInterruptPlayer::no;
 
-        // If a more prompt was requested through the parameter, only allow this on the last
-        // message.
+        // If a more prompt was requested, only allow this on the last message.
         const auto add_more_prompt_current_line =
             is_last_msg
             ? add_more_prompt_on_msg
@@ -687,55 +707,41 @@ void add(
 
     // Messages may stop long actions like first aid.
     if (interrupt_player == MsgInterruptPlayer::yes) {
-        map::g_player->interrupt_actions(ForceInterruptActions::no);
+        actor::interrupt_all_player_actions(ForceInterruptActions::no);
     }
 
-    // Some actions are always interrupted by messages, regardless of the
+    // Auto repeated commands are always interrupted, regardless of the
     // "interrupt_all_player_actions" parameter.
-    map::g_player->on_log_msg_printed();
+    actor::interrupt_player_auto_repeated_commands();
 }
 
 void set_more_prompt_hint_shown(const bool is_shown)
 {
     s_is_waiting_more_pompt = is_shown;
 
-    // As in more_prompt - the message must not fade out from under the
-    // hint that is asking to have it read
-    s_msg_fade_state =
-        is_shown
-        ? MsgFadeState::prevent_fade
-        : MsgFadeState::done;
+    // The message must not fade out from under the hint asking to have it
+    // read
+    s_msg_fade_state = MsgFadeState::done;
 }
 
 void more_prompt()
 {
-    // If the current log is empty, do nothing.
-    if (s_lines[0].messages.empty()) {
-        return;
+    if (!s_lines[0].messages.empty()) {
+        actor::interrupt_player_auto_repeated_commands();
+
+        s_is_waiting_more_pompt = true;
+
+        states::draw();
+
+        query::wait_for_msg_more();
+
+        s_is_waiting_more_pompt = false;
+
+        // Force immediate clearing of the log.
+        s_msg_fade_state = MsgFadeState::done;
+
+        clear();
     }
-
-    // This will prevent messages from fading out while waiting for the "more" prompt.
-    //
-    // This could otherwise happen in cases where the client code is calling "more_prompt"
-    // directly while we are fading out another message.
-    //
-    // TODO: Is this still relevant? Or is that from when messages just faded out automatically
-    // in real time (as opposed to fading when the player turns start)?
-    //
-    s_msg_fade_state = MsgFadeState::prevent_fade;
-
-    s_is_waiting_more_pompt = true;
-
-    states::draw();
-
-    query::wait_for_msg_more();
-
-    s_is_waiting_more_pompt = false;
-
-    // Force immediate clearing of the log.
-    s_msg_fade_state = MsgFadeState::done;
-
-    clear();
 }
 
 void newline()

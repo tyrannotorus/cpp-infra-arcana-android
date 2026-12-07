@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -103,8 +103,7 @@ HintsMode hints_mode();
 bool has_seen_hint_global(hints::Id id);
 void set_hint_seen_global(hints::Id id);
 bool always_warn_new_mon();
-int delay_projectile_draw();
-int delay_explosion();
+int base_delay();
 
 }  // namespace config
 

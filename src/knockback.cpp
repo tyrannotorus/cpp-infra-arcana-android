@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -37,9 +37,10 @@
 // -----------------------------------------------------------------------------
 static const std::vector<prop::Id> s_prop_ids_cannot_knock_back = {
     prop::Id::entangled,
-    prop::Id::stuck,
     prop::Id::ethereal,
+    prop::Id::gripped,
     prop::Id::ooze,
+    prop::Id::stuck,
 };
 
 static const std::vector<terrain::Id> s_terrain_ids_deep = {
@@ -49,22 +50,23 @@ static const std::vector<terrain::Id> s_terrain_ids_deep = {
 static bool can_creature_be_knocked_back(const actor::Actor& actor)
 {
     if (
-        // To prevent killing the bot by knocking it into chasms:
+        // To prevent killing the bot by knocking it into chasms.
         config::is_bot_playing() ||
+        // This creature can never be knocked back?
         actor.m_data->prevent_knockback ||
+        // Also, giant creatures can never be knocked back.
         (actor.m_data->actor_size >= actor::Size::giant)) {
         return false;
     }
 
-    const bool prop_prevents_knockback =
-        std::any_of(
-            std::cbegin(s_prop_ids_cannot_knock_back),
-            std::cend(s_prop_ids_cannot_knock_back),
-            [&actor](const auto id) {
-                return actor.m_properties.has(id);
-            });
+    // Properties preventing knockback.
+    if (actor.m_properties.has_any(s_prop_ids_cannot_knock_back)) {
+        return false;
+    }
 
-    if (prop_prevents_knockback) {
+    // Creature cannot be knocked back if gripping the player.
+    const prop::Prop* const gripped = map::g_player->m_properties.prop(prop::Id::gripped);
+    if (gripped && (static_cast<const prop::Gripped*>(gripped)->is_actor_gripping(actor))) {
         return false;
     }
 
@@ -95,7 +97,7 @@ static std::string mon_shown_name(const actor::Actor& actor)
 
     return (
         is_seen
-            ? text_format::first_to_upper(actor::name_the(actor))
+            ? text_format::first_to_upper(actor.name_the())
             : "It");
 }
 
@@ -105,7 +107,7 @@ static bool is_mon_noticed_by_player(const actor::Actor& actor)
     // monster and can see their position.
     return (
         actor::can_player_see_actor(actor) ||
-        (actor::is_player_aware_of_me(actor) && map::g_seen.at(actor.m_pos)));
+        (actor.is_player_aware_of_me() && map::g_seen.at(actor.m_pos)));
 }
 
 static void print_msg_actor_knocked_back(const actor::Actor& actor)
@@ -136,6 +138,11 @@ static void print_msg_fall_into_chasm(const actor::Actor& actor)
     }
 }
 
+static P calc_knockback_target_position(const P& origin, const P& target)
+{
+    return target + (target - origin).signs();
+}
+
 // -----------------------------------------------------------------------------
 // knockback
 // -----------------------------------------------------------------------------
@@ -161,11 +168,10 @@ void run(
     }
 
     if (is_player) {
-        map::g_player->interrupt_actions(ForceInterruptActions::yes);
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
     }
 
-    const P d = (actor.m_pos - attacked_from_pos).signs();
-    const P new_pos = actor.m_pos + d;
+    const P new_pos = calc_knockback_target_position(attacked_from_pos, actor.m_pos);
 
     if (map::living_actor_at(new_pos)) {
         // Target position is occupied by another actor
@@ -200,7 +206,7 @@ void run(
     const bool is_player_aware_of_actor =
         is_player
         ? true
-        : actor::is_player_aware_of_me(actor);
+        : actor.is_player_aware_of_me();
 
     if (verbose == Verbose::yes) {
         print_msg_actor_knocked_back(actor);
@@ -242,7 +248,7 @@ void run(
         mob->bump(actor);
     }
 
-    if (!actor::is_alive(actor)) {
+    if (!actor.is_alive()) {
         TRACE_FUNC_END;
         return;
     }

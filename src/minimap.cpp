@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -19,9 +19,11 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "draw_box.hpp"
 #include "gfx.hpp"
 #include "global.hpp"
+#include "graphics_cycle.hpp"
 #include "io.hpp"
 #include "item.hpp"
 #include "item_data.hpp"
@@ -106,13 +108,13 @@ static R get_minimap_px_rect_on_screen(
 
     const P minimap_px_dims = map_area_explored.dims().scaled_up(px_w_per_cell);
 
-    const P screen_px_dims = io::gui_to_px_coords(panels::dims(Panel::screen));
+    const P screen_px_dims = coords::gui_to_px(panels::dims(Panel::screen));
 
     P minimap_p0(
         (screen_px_dims.x / 2) - (minimap_px_dims.x / 2),
         (screen_px_dims.y / 2) - (minimap_px_dims.y / 2));
 
-    minimap_p0.x = std::max(io::gui_to_px_coords_x(minimap_min_allowed_x0), minimap_p0.x);
+    minimap_p0.x = std::max(coords::gui_to_px_x(minimap_min_allowed_x0), minimap_p0.x);
 
     const R px_rect(
         minimap_p0,
@@ -144,12 +146,12 @@ static void draw_minimap_hint()
 static map::MinimapAppearance get_top_memory_appearance_at_map_pos(const P& pos)
 {
     if (pos == map::g_player->m_pos
-        // && io::graphics_cycle_nr(io::GraphicsCycle::fast) % 2 == 0
+        // && graphics_cycle::nr(GraphicsCycle::fast) % 2 == 0
     ) {
         map::MinimapAppearance player_appearance;
 
         player_appearance.color = colors::light_green();
-        player_appearance.legend_text = actor::name_the(*map::g_player);
+        player_appearance.legend_text = map::g_player->name_the();
 
         return player_appearance;
     }
@@ -204,7 +206,7 @@ static void draw_minimap_rectangle_for_map_pos(
 {
     if (map::g_player->m_pos == map_pos) {
         const Color color =
-            (io::graphics_cycle_nr(io::GraphicsCycle::fast) % 2 == 0)
+            (graphics_cycle::nr(GraphicsCycle::fast) % 2 == 0)
             ? colors::light_green()
             : minimap::floor_color();
 
@@ -298,7 +300,7 @@ static int draw_legend()
         const int gui_px_h = config::gui_cell_px_h();
 
         const P rect_px_pos(
-            io::gui_to_px_coords(rect_gui_pos)
+            coords::gui_to_px(rect_gui_pos)
                 .with_offsets(
                     (gui_px_w / 2) - (rect_w / 2) + 1,
                     (gui_px_h / 2) - (rect_w / 2) + 1));

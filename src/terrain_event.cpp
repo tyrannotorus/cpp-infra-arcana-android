@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -222,10 +222,10 @@ void EventWallCrumble::on_new_turn()
 
     // Make the monsters aware of the player
     for (auto* const mon : mon_spawned) {
-        mon->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*mon, actor::AwareSource::other);
     }
 
-    map::g_player->incr_shock(12.0, ShockSrc::see_mon);
+    actor::incr_player_shock(12.0, ShockSrc::see_mon);
 
     game_time::erase_mob(this, true);
 }
@@ -412,7 +412,7 @@ void EventSnakeEmerge::on_new_turn()
             ? 12.0
             : 4.0;
 
-        map::g_player->incr_shock(shock_value, ShockSrc::see_mon);
+        actor::incr_player_shock(shock_value, ShockSrc::see_mon);
     }
 
     for (int i = 0; i < nr_summoned; ++i) {
@@ -426,7 +426,7 @@ void EventSnakeEmerge::on_new_turn()
 
         actor->m_properties.apply(prop);
 
-        actor->become_aware_player(actor::AwareSource::other);
+        actor::become_aware_player(*actor, actor::AwareSource::other);
     }
 
     game_time::erase_mob(this, true);
@@ -486,7 +486,7 @@ void EventRatsInTheWallsDiscovery::on_new_turn()
             .set_msg(msg)
             .run();
 
-        map::g_player->incr_shock(50.0, ShockSrc::misc);
+        actor::incr_player_shock(50.0, ShockSrc::misc);
 
         for (auto* const actor : game_time::g_actors) {
             if (actor::is_player(actor)) {

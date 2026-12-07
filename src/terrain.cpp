@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -33,6 +33,7 @@
 #include "game.hpp"
 #include "game_time.hpp"
 #include "gfx.hpp"
+#include "graphics_cycle.hpp"
 #include "hints.hpp"
 #include "insanity.hpp"
 #include "inventory.hpp"
@@ -124,7 +125,7 @@ static void scorch_actor(actor::Actor& actor)
     else if (actor::can_player_see_actor(actor)) {
         const std::string name_the =
             text_format::first_to_upper(
-                actor::name_the(actor));
+                actor.name_the());
 
         msg_log::add(
             name_the +
@@ -259,7 +260,7 @@ static void topple_object(
     actor::Actor* const actor_behind = map::living_actor_at(dst_pos);
 
     if (actor_behind &&
-        actor::is_alive(*actor_behind) &&
+        actor_behind->is_alive() &&
         !actor_behind->m_properties.has(prop::Id::ethereal)) {
         if (actor::is_player(actor_behind)) {
             msg_log::add("It falls on me!");
@@ -271,7 +272,7 @@ static void topple_object(
                     *actor_behind);
 
             if (is_player_seeing_actor) {
-                msg_log::add("It falls on " + actor::name_a(*actor_behind) + ".");
+                msg_log::add("It falls on " + actor_behind->name_a() + ".");
             }
         }
 
@@ -281,7 +282,7 @@ static void topple_object(
             DmgType::blunt,
             actor_toppling);
 
-        if (actor::is_alive(*actor_behind)) {
+        if (actor_behind->is_alive()) {
             // TODO: There should probably be a check if the
             // creature is immune to blunt/physical damage here.
 
@@ -405,8 +406,27 @@ void Terrain::on_new_turn()
     on_new_turn_hook();
 }
 
+void Terrain::stop_burning()
+{
+    if (m_burn_state == BurnState::burning) {
+        m_burn_state = BurnState::not_burned;
+    }
+}
+
 void Terrain::try_start_burning(const Verbose verbose)
 {
+    // Burning cannot spread into force fields.
+    const bool has_force_field = std::any_of(
+        std::begin(game_time::g_mobs),
+        std::end(game_time::g_mobs),
+        [this](const Terrain* mob) {
+            return (mob->id() == Id::force_field) && (mob->pos() == m_pos);
+        });
+
+    if (has_force_field) {
+        return;
+    }
+
     clear_gore();
 
     const bool is_not_burned = m_burn_state == BurnState::not_burned;
@@ -548,9 +568,9 @@ bool Terrain::is_corrupted_color() const
     return (m_nr_turns_color_corrupted > 0);
 }
 
-void Terrain::cycle_graphics(const io::GraphicsCycle cycle)
+void Terrain::cycle_graphics(const GraphicsCycle cycle)
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         m_burn_color_bg.set_rgb(
             (uint8_t)rnd::range(80, 255),
             0,
@@ -923,11 +943,13 @@ void Pillar::bump(actor::Actor& actor_bumping)
     }
 
     if (m_is_inscribed && !m_has_player_studied_inscription && map::g_seen.at(m_pos)) {
-        study_inscription::run();
+        const bool did_study = study_inscription::run();
 
-        m_has_player_studied_inscription = true;
+        if (did_study) {
+            m_has_player_studied_inscription = true;
 
-        game_time::tick();
+            game_time::tick();
+        }
 
         return;
     }
@@ -1050,11 +1072,13 @@ void Petroglyph::bump(actor::Actor& actor_bumping)
     }
 
     if (!m_has_player_studied_inscription && map::g_seen.at(m_pos)) {
-        study_inscription::run();
+        const bool did_study = study_inscription::run();
 
-        m_has_player_studied_inscription = true;
+        if (did_study) {
+            m_has_player_studied_inscription = true;
 
-        game_time::tick();
+            game_time::tick();
+        }
 
         return;
     }
@@ -1516,11 +1540,13 @@ void Urn::bump(actor::Actor& actor_bumping)
     }
 
     if (m_is_inscribed && !m_has_player_studied_inscription && map::g_seen.at(m_pos)) {
-        study_inscription::run();
+        const bool did_study = study_inscription::run();
 
-        m_has_player_studied_inscription = true;
+        if (did_study) {
+            m_has_player_studied_inscription = true;
 
-        game_time::tick();
+            game_time::tick();
+        }
 
         return;
     }
@@ -1800,7 +1826,7 @@ void Stairs::player_use_fake_stairs()
 
     map::g_player->m_properties.apply(prop);
 
-    map::g_player->incr_shock(2.0, ShockSrc::misc);
+    actor::incr_player_shock(2.0, ShockSrc::misc);
 }
 
 std::string Stairs::name(const Article article) const
@@ -2367,8 +2393,7 @@ void Carpet::hit(
 
 WasDestroyed Carpet::on_finished_burning()
 {
-    auto* const floor =
-        static_cast<Floor*>(make(Id::floor, m_pos));
+    auto* const floor = static_cast<Floor*>(make(Id::floor, m_pos));
 
     floor->m_burn_state = BurnState::has_burned;
 
@@ -2933,10 +2958,7 @@ void Brazier::hit(
 
 void Brazier::topple(const Dir direction, actor::Actor& actor)
 {
-    const auto alerts_mon =
-        actor::is_player(&actor)
-        ? AlertsMon::yes
-        : AlertsMon::no;
+    const auto alerts_mon = actor::is_player(&actor) ? AlertsMon::yes : AlertsMon::no;
 
     std::string snd_msg = "I hear a crash.";
 
@@ -2948,11 +2970,11 @@ void Brazier::topple(const Dir direction, actor::Actor& actor)
 
     Snd snd(
         snd_msg,
-        audio::SfxId::END,
+        audio::SfxId::brazier_crash,
         IgnoreMsgIfOriginSeen::no,
         m_pos,
         &actor,
-        SndVol::low,
+        SndVol::high,
         alerts_mon);
 
     snd_emit::run(snd);
@@ -2980,8 +3002,6 @@ void Brazier::topple(const Dir direction, actor::Actor& actor)
             expl_pos = my_pos;
             expl_d = -2;
         }
-
-        // TODO: Emit sound from explosion center
 
         explosion::run(
             expl_pos,
@@ -3016,9 +3036,9 @@ Color Brazier::color() const
     return m_flicker_color;
 }
 
-void Brazier::cycle_graphics_hook(const io::GraphicsCycle cycle)
+void Brazier::cycle_graphics_hook(const GraphicsCycle cycle)
 {
-    if (cycle == io::GraphicsCycle::fast) {
+    if (cycle == GraphicsCycle::fast) {
         // NOTE: The color is also affected for lit terrains when the map is drawn.
         m_flicker_color =
             rnd::coin_toss()
@@ -3842,24 +3862,19 @@ void Tomb::trigger_trap_fumes() const
 
     prop::Prop* prop = nullptr;
 
-    Color fume_color = colors::magenta();
+    Color fume_color;
 
-    const int rnd = rnd::range(1, 100);
-
-    if (rnd < 20) {
+    if (rnd::coin_toss()) {
         prop = prop::make(prop::Id::poisoned);
 
         fume_color = colors::light_green();
-    }
-    else if (rnd < 40) {
-        prop = prop::make(prop::Id::diseased);
-
-        fume_color = colors::green();
     }
     else {
         prop = prop::make(prop::Id::paralyzed);
 
         prop->set_duration(prop->nr_turns_left() * 2);
+
+        fume_color = colors::magenta();
     }
 
     explosion::run(
@@ -4381,7 +4396,7 @@ void Fountain::bump(actor::Actor& actor_bumping)
             actor::AllowRestoreAboveMax::no,
             Verbose::no);
 
-        map::g_player->restore_shock(5, true);
+        actor::restore_player_shock(5, true);
     } break;
 
     case FountainEffect::xp: {
@@ -4391,10 +4406,6 @@ void Fountain::bump(actor::Actor& actor_bumping)
 
     case FountainEffect::curse: {
         properties.apply(prop::make(prop::Id::cursed));
-    } break;
-
-    case FountainEffect::disease: {
-        properties.apply(prop::make(prop::Id::diseased));
     } break;
 
     case FountainEffect::poison: {
@@ -4527,10 +4538,6 @@ std::string Fountain::type_name() const
         return "cursed";
         break;
 
-    case FountainEffect::disease:
-        return "diseased";
-        break;
-
     case FountainEffect::poison:
         return "poisonous";
         break;
@@ -4573,10 +4580,6 @@ std::string Fountain::type_indefinite_article() const
         break;
 
     case FountainEffect::curse:
-        return "a";
-        break;
-
-    case FountainEffect::disease:
         return "a";
         break;
 
@@ -5291,7 +5294,7 @@ void Cocoon::trigger_trap()
 
         msg_log::add("There is a half-dissolved human body inside!");
 
-        map::g_player->incr_shock(12.0, ShockSrc::misc);
+        actor::incr_player_shock(12.0, ShockSrc::misc);
 
         m_is_trapped = false;
 

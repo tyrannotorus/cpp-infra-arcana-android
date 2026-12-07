@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -168,6 +168,8 @@ Item* make(const Id item_id, const int nr_items)
     case Id::intr_kick:
     case Id::intr_lightning_breath:
     case Id::intr_maul:
+    case Id::intr_crush:
+    case Id::intr_seize:
     case Id::intr_net_throw:
     case Id::intr_punch:
     case Id::intr_punch_knockback:
@@ -323,14 +325,16 @@ Item* make(const Id item_id, const int nr_items)
     case Id::scroll_threat_projection:
     case Id::scroll_bless:
     case Id::scroll_cancellation:
+    case Id::scroll_identify:
     case Id::scroll_inscribe_boundary_sigil:
     case Id::scroll_darkbolt:
     case Id::scroll_gnawing_torrent:
     case Id::scroll_aza_gaze:
     case Id::scroll_control_object:
     case Id::scroll_light:
-    case Id::scroll_spectral_wpns:
+    case Id::scroll_projected_strike:
     case Id::scroll_transmut:
+    case Id::scroll_clairvoyance:
     case Id::scroll_heal:
     case Id::scroll_invis:
     case Id::scroll_see_invis:
@@ -462,8 +466,8 @@ Item* make(const Id item_id, const int nr_items)
         r = new rod::Unbinding(d);
         break;
 
-    case Id::rod_mi_go_hypno:
-        r = new rod::MiGoHypno(d);
+    case Id::rod_hypno:
+        r = new rod::Hypno(d);
         break;
 
     case Id::medical_bag:
@@ -478,16 +482,16 @@ Item* make(const Id item_id, const int nr_items)
         r = new Item(d);
         break;
 
-    case Id::refl_talisman:
-        r = new ReflTalisman(d);
+    case Id::talisman_of_arcane_void:
+        r = new TalismanOfArcaneVoid(d);
         break;
 
-    case Id::resurrect_talisman:
-        r = new ResurrectTalisman(d);
+    case Id::talisman_of_resurrection:
+        r = new TalismanOfResurrection(d);
         break;
 
-    case Id::tele_ctrl_talisman:
-        r = new TeleCtrlTalisman(d);
+    case Id::talisman_of_teleport_control:
+        r = new TalismanOfTeleportControl(d);
         break;
 
     case Id::horn_of_malice:

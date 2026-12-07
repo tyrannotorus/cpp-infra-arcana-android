@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -191,6 +191,8 @@ public:
 
     virtual void on_bumped(actor::Actor& actor_bumping) = 0;
 
+    virtual void on_new_turn() {};
+
     virtual std::string name(Article article) const = 0;
 
     virtual Color color() const = 0;
@@ -260,6 +262,10 @@ public:
 
     // Roll for destruction of the sigil. A message is printed regardless of fail or success (if
     // the terrain is seen).
+    //
+    // This is possible to override if the specific Sigil shall use a different system than a random
+    // chance for destruction (e.g. count down number of turns active, or something else).
+    //
     void strain() override;
 
     // Percent chance to fade when strained.
@@ -453,12 +459,19 @@ public:
     std::string name(Article article) const override;
     Color color() const override;
 
+    void strain() override;
+
+    void on_new_turn() override;
+
     int fade_chance_pct() const override;
 
-    void set_fade_chance_pct(int value);
+    void set_nr_actions_to_prevent(int nr);
 
 private:
-    int m_pct_chance_fade {0};
+    void destroy();
+
+    // Number of actions left that it can prevent, until it fades.
+    int m_nr_actions_countdown {1};
 };
 
 }  // namespace terrain

@@ -13,6 +13,7 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "debug.hpp"
 #include "draw_box.hpp"
 #include "io.hpp"
@@ -351,8 +352,8 @@ void MenuPageState::draw()
         const int row_px_h = config::gui_cell_px_h();
 
         const R list_px(
-            io::gui_to_px_coords(P(row_x0, y0)),
-            io::gui_to_px_coords(
+            coords::gui_to_px(P(row_x0, y0)),
+            coords::gui_to_px(
                 P(row_x1 + 1, y0 + nr_shown)) -
                 1);
 

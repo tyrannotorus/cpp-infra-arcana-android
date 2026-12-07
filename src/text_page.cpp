@@ -11,6 +11,7 @@
 #include "colors.hpp"
 #include "common_text.hpp"
 #include "config.hpp"
+#include "coords.hpp"
 #include "draw_box.hpp"
 #include "io.hpp"
 #include "io_internal.hpp"
@@ -120,7 +121,7 @@ R TextPageState::content_gui_area() const
 
 R TextPageState::content_px_rect() const
 {
-    return io::gui_to_px_rect(content_gui_area());
+    return coords::gui_to_px_rect(content_gui_area());
 }
 
 void TextPageState::draw()

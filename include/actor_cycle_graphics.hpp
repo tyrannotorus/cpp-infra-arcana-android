@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -7,16 +7,13 @@
 #ifndef ACTOR_CYCLE_GRAPHICS_HPP
 #define ACTOR_CYCLE_GRAPHICS_HPP
 
-namespace io
-{
 enum class GraphicsCycle;
-}  // namespace io
 
 namespace actor
 {
 class Actor;
 
-void cycle_graphics(Actor& actor, io::GraphicsCycle cycle);
+void cycle_graphics(Actor& actor, GraphicsCycle cycle);
 
 }  // namespace actor
 

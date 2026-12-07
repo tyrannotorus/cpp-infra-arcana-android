@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -159,7 +159,7 @@ static SDL_Color load_color_from_xml(
     xml::Element* const colors_e,
     const std::string& id)
 {
-    for (auto* e = xml::first_child(colors_e); e; e = xml::next_sibling(e)) {
+    for (auto* e = xml::child(colors_e); e; e = xml::next(e)) {
         const std::string found_id = xml::get_attribute_str(e, "name");
 
         if (found_id != id) {
@@ -197,7 +197,7 @@ static SDL_Color load_gui_color_from_xml(
     xml::Element* const gui_e,
     const std::string& id)
 {
-    for (auto* e = xml::first_child(gui_e); e; e = xml::next_sibling(e)) {
+    for (auto* e = xml::child(gui_e); e; e = xml::next(e)) {
         const std::string found_id = xml::get_attribute_str(e, "type");
 
         if (found_id != id) {
@@ -261,7 +261,7 @@ static void init_colors()
 
     xml::load_file(paths::data_dir() + "colors/colors.xml", doc);
 
-    auto* colors_e = xml::first_child(doc);
+    auto* colors_e = xml::child(doc);
 
     init_color(colors_e, "COLOR_BLACK", s_sdl_black, s_black);
     init_color(colors_e, "COLOR_EXTRA_DARK_GRAY", s_sdl_extra_dark_gray, s_extra_dark_gray);
@@ -305,7 +305,7 @@ static void init_gui_colors()
 
     xml::load_file(paths::data_dir() + "colors/colors_gui.xml", doc);
 
-    auto* gui_e = xml::first_child(doc);
+    auto* gui_e = xml::child(doc);
 
     init_gui_color(gui_e, "GUICOLOR_TEXT", s_sdl_text, s_text);
     init_gui_color(gui_e, "GUICOLOR_PASSIVE_TEXT", s_sdl_passive_text, s_passive_text);

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -121,20 +121,6 @@ public:
     Paral(item::ItemData* const item_data) :
         Potion(item_data) {}
     ~Paral() = default;
-
-    void quaff_impl(actor::Actor& actor) override;
-    std::string real_name() const override;
-    std::string descr_identified() const override;
-    PotionAlignment alignment() const override;
-    void collide_hook(const P& pos, actor::Actor* actor) override;
-};
-
-class Disease : public Potion
-{
-public:
-    Disease(item::ItemData* const item_data) :
-        Potion(item_data) {}
-    ~Disease() = default;
 
     void quaff_impl(actor::Actor& actor) override;
     std::string real_name() const override;

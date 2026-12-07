@@ -116,7 +116,7 @@ bool try_run(const Dir dir)
         return false;
     }
 
-    map::g_player->set_auto_move(dir);
+    actor::set_player_auto_move(dir);
 
     return true;
 }
