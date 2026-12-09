@@ -1,0 +1,1 @@
+- Saves from older versions are ignored

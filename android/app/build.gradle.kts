@@ -58,8 +58,8 @@ android {
         applicationId = "camp.werewolf.infraarcana"
         minSdk = 24
         targetSdk = 35
-        versionCode = 24000001
-        versionName = "24.0.0.1"
+        versionCode = 24000002
+        versionName = "24.0.0.2"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
