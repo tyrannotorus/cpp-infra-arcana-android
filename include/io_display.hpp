@@ -139,6 +139,10 @@ P display_px_offset(Display display);
 // all other displays. Applied by the central pixel drawing functions.
 P current_display_draw_px_offset();
 
+// Screen area the current display covers, in logical pixels - the whole
+// screen when drawing straight to the window
+R current_display_logical_px_rect();
+
 // Sub-cell scroll of the map display content, in logical pixels. This is
 // the fractional part of manual map panning - whole cells shift the
 // viewport (see viewport::pan), while this offset slides the composited map

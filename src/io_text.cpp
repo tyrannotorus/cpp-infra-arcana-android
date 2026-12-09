@@ -35,7 +35,11 @@ void draw_text_at_px(
     const io::DrawBg draw_bg,
     const Color& bg_color)
 {
-    if ((px_pos.y < 0) || (px_pos.y >= coords::panel_px_h(Panel::screen))) {
+    // The current display, not the screen: the side content extends below
+    // the screen and is scrolled into view
+    const R area_px = current_display_logical_px_rect();
+
+    if ((px_pos.y < area_px.p0.y) || (px_pos.y > area_px.p1.y)) {
         return;
     }
 

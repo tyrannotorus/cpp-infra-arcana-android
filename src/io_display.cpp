@@ -499,6 +499,16 @@ P current_display_draw_px_offset()
     return offset;
 }
 
+R current_display_logical_px_rect()
+{
+    if ((s_current_display == Display::END) ||
+        !s_display_textures[(size_t)s_current_display]) {
+        return panel_logical_px_rect(Panel::screen);
+    }
+
+    return s_display_px_rects[(size_t)s_current_display];
+}
+
 void set_display_for_panel(const Panel panel)
 {
     set_display(display_for_panel(panel));
