@@ -260,7 +260,20 @@ std::string user_dir()
 
 std::string save_file_path()
 {
-    return user_dir() + "save";
+    // One save per major and minor version, as saves are incompatible across
+    // them. NOTE: Every version shares the user directory on Android, where
+    // SDL_GetPrefPath ignores its version subdirectory.
+    const std::string& version = version_info::g_version_str;
+
+    const size_t major_end = version.find('.');
+    const size_t minor_end = version.find('.', major_end + 1);
+
+    // E.g. "save_v24_0"
+    return user_dir() +
+        "save_" +
+        version.substr(0, major_end) +
+        "_" +
+        version.substr(major_end + 1, minor_end - major_end - 1);
 }
 
 std::string config_file_path()

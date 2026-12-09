@@ -17,7 +17,7 @@ namespace version_info
 const std::string g_version_str = "v24.0.0";
 
 // Must match versionName/versionCode in android/app/build.gradle.kts
-const std::string g_build_version_str = g_version_str + ".1";
+const std::string g_build_version_str = g_version_str + ".2";
 const std::string g_copyright_str = "(c) 2011-2026 Martin Tornqvist";
 const std::string g_license_str = "Infra Arcana is free software, see LICENSE.txt.";
 
