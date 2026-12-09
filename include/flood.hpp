@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -11,10 +11,10 @@
 #include "pos.hpp"
 
 Array2<int> floodfill(
-        const P& p0,
-        const Array2<bool>& blocked,
-        int travel_lmt = -1,
-        const P& p1 = P(-1, -1),
-        bool allow_diagonal = true);
+    const P& p0,
+    const Array2<bool>& blocked,
+    int travel_lmt = -1,
+    const P& p1 = P(-1, -1),
+    bool allow_diagonal = true);
 
 #endif  // FLOOD_HPP

@@ -34,36 +34,36 @@ inline constexpr int g_h_cells = 5;
 
 struct Action
 {
-        // Key to feed to the game's input handling (a printable character,
-        // or an SDLK_* value such as escape/return/tab)
-        int key {0};
+    // Key to feed to the game's input handling (a printable character,
+    // or an SDLK_* value such as escape/return/tab)
+    int key {0};
 
-        // If set, the button instead toggles the on-screen keyboard
-        bool is_keyboard_toggle {false};
+    // If set, the button instead toggles the on-screen keyboard
+    bool is_keyboard_toggle {false};
 };
 
 struct ActionDef
 {
-        // Stable identifier used in the config file
-        const char* id;
+    // Stable identifier used in the config file
+    const char* id;
 
-        // Icon file name (svg, without extension)
-        const char* icon;
+    // Icon file name (svg, without extension)
+    const char* icon;
 
-        // Human readable name, shown in the actions configuration screen
-        const char* label;
+    // Human readable name, shown in the actions configuration screen
+    const char* label;
 
-        Action action;
+    Action action;
 
-        // Whether the button starts toggled on (a stored actions config
-        // takes precedence)
-        bool default_enabled {true};
+    // Whether the button starts toggled on (a stored actions config
+    // takes precedence)
+    bool default_enabled {true};
 
-        // If set, overrides `icon` (a mode toggle shows its current mode)
-        const char* (*current_icon)() {nullptr};
+    // If set, overrides `icon` (a mode toggle shows its current mode)
+    const char* (*current_icon)() {nullptr};
 
-        // If set, the button is drawn lit while this returns true
-        bool (*is_on)() {nullptr};
+    // If set, the button is drawn lit while this returns true
+    bool (*is_on)() {nullptr};
 };
 
 // The icon the action's button shows right now
@@ -111,9 +111,9 @@ int icon_px_size();
 // for a button held for reordering. A lit face (mode on) is filled with a
 // dim highlight color.
 void draw_button_face(
-        const R& px_rect,
-        bool is_highlighted,
-        bool is_lit = false);
+    const R& px_rect,
+    bool is_highlighted,
+    bool is_lit = false);
 
 // Top y (logical screen px) of the bar's occupied button rows - the bar's
 // actual height depends on how many buttons are enabled (one or two rows).

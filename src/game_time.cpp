@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -63,233 +63,240 @@ static int s_tick_count = 0;
 
 static int speed_to_pct(const actor::Speed speed)
 {
-        switch (speed) {
-        case actor::Speed::slow:
-                return 50;
+    switch (speed) {
+    case actor::Speed::slow:
+        return 50;
 
-        case actor::Speed::normal:
-                return 100;
-
-        case actor::Speed::fast:
-                return 200;
-
-        case actor::Speed::very_fast:
-                return 300;
-        }
-
-        ASSERT(false);
-
+    case actor::Speed::normal:
         return 100;
+
+    case actor::Speed::fast:
+        return 200;
+
+    case actor::Speed::very_fast:
+        return 300;
+    }
+
+    ASSERT(false);
+
+    return 100;
 }
 
 static actor::Speed incr_speed_category(actor::Speed speed)
 {
-        if (speed < actor::Speed::very_fast) {
-                speed = (actor::Speed)((int)speed + 1);
-        }
+    if (speed < actor::Speed::very_fast) {
+        speed = (actor::Speed)((int)speed + 1);
+    }
 
-        return speed;
+    return speed;
 }
 
 static actor::Speed decr_speed_category(actor::Speed speed)
 {
-        if ((int)speed > 0) {
-                speed = (actor::Speed)((int)speed - 1);
-        }
+    if ((int)speed > 0) {
+        speed = (actor::Speed)((int)speed - 1);
+    }
 
-        return speed;
+    return speed;
 }
 
 static actor::Speed current_actor_speed(const actor::Actor& actor)
 {
-        // Paralyzed or fainted actors always act at normal speed (the duration
-        // of these effects should not depend on the speed of the actor).
-        if (actor.m_properties.has(prop::Id::paralyzed) ||
-            actor.m_properties.has(prop::Id::fainted) ||
-            actor.m_ai_state.is_waiting_on_player_seen_aware) {
-                return actor::Speed::normal;
-        }
+    // Paralyzed or fainted actors always act at normal speed (the duration
+    // of these effects should not depend on the speed of the actor).
+    if (actor.m_properties.has(prop::Id::paralyzed) ||
+        actor.m_properties.has(prop::Id::fainted) ||
+        actor.m_ai_state.is_waiting_on_player_seen_aware) {
+        return actor::Speed::normal;
+    }
 
-        if (actor.m_properties.has(prop::Id::extra_hasted)) {
-                return actor::Speed::very_fast;
-        }
+    if (actor.m_properties.has(prop::Id::extra_hasted)) {
+        return actor::Speed::very_fast;
+    }
 
-        actor::Speed speed = actor.m_data->speed;
+    actor::Speed speed = actor.m_data->speed;
 
-        if (actor.m_properties.has(prop::Id::slowed)) {
-                speed = decr_speed_category(speed);
-        }
+    if (actor.m_properties.has(prop::Id::slowed)) {
+        speed = decr_speed_category(speed);
+    }
 
-        if (actor.m_properties.has(prop::Id::hasted)) {
-                speed = incr_speed_category(speed);
-        }
+    if (actor.m_properties.has(prop::Id::hasted)) {
+        speed = incr_speed_category(speed);
+    }
 
-        if (actor.m_properties.has(prop::Id::frenzied)) {
-                speed = incr_speed_category(speed);
-        }
+    if (actor.m_properties.has(prop::Id::frenzied)) {
+        speed = incr_speed_category(speed);
+    }
 
-        return speed;
+    return speed;
 }
 
 static void erase_destroyed_actor(
-        const actor::Actor* const actor,
-        const size_t actor_idx)
+    const actor::Actor* const actor,
+    const size_t actor_idx)
 {
-        if (actor::is_player(actor)) {
-                return;
-        }
+    if (actor::is_player(actor)) {
+        return;
+    }
 
-        if (actor::player_state::g_target == actor) {
-                actor::player_state::g_target = nullptr;
-        }
+    if (actor::player_state::g_target == actor) {
+        actor::player_state::g_target = nullptr;
+    }
 
-        game_time::g_actors.erase(
-                std::begin(game_time::g_actors) +
-                (int)actor_idx);
+    game_time::g_actors.erase(
+        std::begin(game_time::g_actors) +
+        (int)actor_idx);
 
-        actor::unset_actor_as_leader_and_target_for_all_mon(actor);
+    actor::unset_actor_as_leader_and_target_for_all_mon(actor);
 
-        delete actor;
+    delete actor;
 
-        if (s_current_actor_idx >= game_time::g_actors.size()) {
-                s_current_actor_idx = 0;
-        }
+    if (s_current_actor_idx >= game_time::g_actors.size()) {
+        s_current_actor_idx = 0;
+    }
 }
 
 static void run_std_turn_events()
 {
-        if (game_time::g_is_magic_descend_nxt_std_turn) {
-                map::g_player->interrupt_actions(ForceInterruptActions::yes);
+    if (game_time::g_is_magic_descend_nxt_std_turn) {
+        actor::interrupt_all_player_actions(ForceInterruptActions::yes);
 
-                const prop::PropEndConfig prop_end_config(
-                        prop::PropEndAllowCallEndHook::no,
-                        prop::PropEndAllowMsg::no,
-                        prop::PropEndAllowHistoricMsg::no);
+        const prop::PropEndConfig prop_end_config(
+            prop::PropEndAllowCallEndHook::no,
+            prop::PropEndAllowMsg::no,
+            prop::PropEndAllowHistoricMsg::no);
 
-                map::g_player->m_properties.end_prop(prop::Id::nailed, prop_end_config);
-                map::g_player->m_properties.end_prop(prop::Id::entangled, prop_end_config);
-                map::g_player->m_properties.end_prop(prop::Id::stuck, prop_end_config);
+        const std::vector<prop::Id> props_ended = {
+            prop::Id::entangled,
+            prop::Id::gripped,
+            prop::Id::nailed,
+            prop::Id::stuck,
+        };
 
-                msg_log::add(
-                        "I sink downwards!",
-                        colors::white(),
-                        MsgInterruptPlayer::yes,
-                        MorePromptOnMsg::yes);
-
-                map_travel::go_to_nxt();
-
-                return;
+        for (const prop::Id id : props_ended) {
+            map::g_player->m_properties.end_prop(id, prop_end_config);
         }
 
-        ++s_turn_nr;
+        msg_log::add(
+            "I sink downwards!",
+            colors::white(),
+            MsgInterruptPlayer::yes,
+            MorePromptOnMsg::yes);
 
-        game_time::erase_all_destroyed_actors();
+        map_travel::go_to_nxt();
 
-        // NOTE: Iteration must be done by index, since new monsters may be spawned inside the loop
-        // when the property standard turn hook is called (e.g.  from the 'breeding' property).
-        for (size_t i = 0; i < game_time::g_actors.size(); ++i) {
-                actor::Actor* const actor = game_time::g_actors[i];
+        return;
+    }
 
-                if (!actor::is_player(actor)) {
-                        // Count down player awareness of the monster
-                        if (actor::is_player_aware_of_me(*actor) &&
-                            !actor::can_player_see_actor(*actor)) {
-                                --actor->m_mon_aware_state.player_aware_of_me_counter;
-                        }
-                }
+    ++s_turn_nr;
 
-                actor::std_turn(*actor);
+    game_time::erase_all_destroyed_actors();
 
-                // NOTE: This may spawn new monsters, see NOTE above.
-                actor->m_properties.on_std_turn();
+    // NOTE: Iteration must be done by index, since new monsters may be spawned inside the loop
+    // when the property standard turn hook is called (e.g.  from the 'breeding' property).
+    for (size_t i = 0; i < game_time::g_actors.size(); ++i) {
+        actor::Actor* const actor = game_time::g_actors[i];
 
-                if (!map::g_player || !actor::is_alive(*map::g_player)) {
-                        return;
-                }
+        if (!actor::is_player(actor)) {
+            // Count down player awareness of the monster
+            if (actor->is_player_aware_of_me() &&
+                !actor::can_player_see_actor(*actor)) {
+                --actor->m_mon_aware_state.player_aware_of_me_counter;
+            }
         }
 
-        // Allow already burning terrains to damage stuff, spread fire, etc.
-        for (auto* const terrain : map::g_terrain) {
-                if (terrain->is_burning()) {
-                        terrain->m_started_burning_this_turn = false;
-                }
+        actor::std_turn(*actor);
+
+        // NOTE: This may spawn new monsters, see NOTE above.
+        actor->m_properties.on_std_turn();
+
+        if (!map::g_player || !map::g_player->is_alive()) {
+            return;
         }
+    }
 
-        for (auto* const terrain : map::g_terrain) {
-                terrain->on_new_turn();
+    // Allow already burning terrains to damage stuff, spread fire, etc.
+    for (auto* const terrain : map::g_terrain) {
+        if (terrain->is_burning()) {
+            terrain->m_started_burning_this_turn = false;
         }
+    }
 
-        // Flames set off any unlit explosives lying in burning cells
-        item::trigger_explosives_on_burning_cells();
+    for (auto* const terrain : map::g_terrain) {
+        terrain->on_new_turn();
+    }
 
-        const std::vector<terrain::Terrain*> mobs_cpy = game_time::g_mobs;
+    // Flames set off any unlit explosives lying in burning cells
+    item::trigger_explosives_on_burning_cells();
 
-        for (auto* terrain : mobs_cpy) {
-                terrain->on_new_turn();
+    const std::vector<terrain::Terrain*> mobs_cpy = game_time::g_mobs;
+
+    for (auto* terrain : mobs_cpy) {
+        terrain->on_new_turn();
+    }
+
+    if (map_control::g_controller) {
+        map_control::g_controller->on_std_turn();
+    }
+
+    // Run new turn events on all player items
+    for (auto* const item : map::g_player->m_inv.m_backpack) {
+        item->on_std_turn_in_inv(InvType::backpack);
+    }
+
+    for (InvSlot& slot : map::g_player->m_inv.m_slots) {
+        if (slot.item) {
+            slot.item->on_std_turn_in_inv(InvType::slots);
         }
+    }
 
-        if (map_control::g_controller) {
-                map_control::g_controller->on_std_turn();
-        }
+    smell::on_std_turn();
 
-        // Run new turn events on all player items
-        for (auto* const item : map::g_player->m_inv.m_backpack) {
-                item->on_std_turn_in_inv(InvType::backpack);
-        }
+    if ((map::g_dlvl > 0) &&
+        !map::g_player->m_properties.has(prop::Id::deaf)) {
+        const int play_one_in_n = 200;
 
-        for (InvSlot& slot : map::g_player->m_inv.m_slots) {
-                if (slot.item) {
-                        slot.item->on_std_turn_in_inv(InvType::slots);
-                }
-        }
-
-        smell::on_std_turn();
-
-        if ((map::g_dlvl > 0) &&
-            !map::g_player->m_properties.has(prop::Id::deaf)) {
-                const int play_one_in_n = 200;
-
-                audio::try_play_ambient(play_one_in_n);
-        }
+        audio::try_play_ambient(play_one_in_n);
+    }
 }
 
 static void run_atomic_turn_events()
 {
-        // Stop burning for any actor standing in liquid
-        for (auto* const actor : game_time::g_actors) {
-                auto& props = actor->m_properties;
+    // Stop burning for any actor standing in liquid
+    for (auto* const actor : game_time::g_actors) {
+        auto& props = actor->m_properties;
 
-                if (props.has(prop::Id::flying) ||
-                    props.has(prop::Id::tiny_flying) ||
-                    !props.has(prop::Id::burning)) {
-                        continue;
-                }
-
-                const auto& p = actor->m_pos;
-
-                const auto* const terrain = map::g_terrain.at(p);
-
-                if (terrain->m_data->material_type == Material::fluid) {
-                        // TODO: Add a message here.
-
-                        actor->m_properties.end_prop(prop::Id::burning);
-
-                        map::update_light_map();
-                }
+        if (props.has(prop::Id::flying) ||
+            props.has(prop::Id::tiny_flying) ||
+            !props.has(prop::Id::burning)) {
+            continue;
         }
+
+        const auto& p = actor->m_pos;
+
+        const auto* const terrain = map::g_terrain.at(p);
+
+        if (terrain->m_data->material_type == Material::fluid) {
+            // TODO: Add a message here.
+
+            actor->m_properties.end_prop(prop::Id::burning);
+
+            map::update_light_map();
+        }
+    }
 }
 
 static void set_actor_max_delay(actor::Actor& actor)
 {
-        const auto speed_category = current_actor_speed(actor);
+    const auto speed_category = current_actor_speed(actor);
 
-        const int speed_pct = speed_to_pct(speed_category);
+    const int speed_pct = speed_to_pct(speed_category);
 
-        int delay_to_set = (s_ticks_per_turn * 100) / speed_pct;
+    int delay_to_set = (s_ticks_per_turn * 100) / speed_pct;
 
-        delay_to_set = std::max(1, delay_to_set);
+    delay_to_set = std::max(1, delay_to_set);
 
-        actor.m_delay = delay_to_set;
+    actor.m_delay = delay_to_set;
 }
 
 // -----------------------------------------------------------------------------
@@ -306,260 +313,260 @@ bool g_allow_tick;
 
 void init()
 {
-        s_current_actor_idx = 0;
-        s_turn_nr = 0;
-        s_std_turn_delay = s_ticks_per_turn;
+    s_current_actor_idx = 0;
+    s_turn_nr = 0;
+    s_std_turn_delay = s_ticks_per_turn;
 
-        g_actors.clear();
+    g_actors.clear();
 
-        g_mobs.clear();
+    g_mobs.clear();
 
-        g_is_magic_descend_nxt_std_turn = false;
-        g_is_player_acting = false;
+    g_is_magic_descend_nxt_std_turn = false;
+    g_is_player_acting = false;
 
-        g_allow_tick = true;
+    g_allow_tick = true;
 }
 
 void cleanup()
 {
-        for (auto* a : g_actors) {
-                delete a;
-        }
+    for (auto* a : g_actors) {
+        delete a;
+    }
 
-        g_actors.clear();
+    g_actors.clear();
 
-        for (auto* t : g_mobs) {
-                delete t;
-        }
+    for (auto* t : g_mobs) {
+        delete t;
+    }
 
-        g_mobs.clear();
+    g_mobs.clear();
 
-        g_is_magic_descend_nxt_std_turn = false;
-        g_is_player_acting = false;
+    g_is_magic_descend_nxt_std_turn = false;
+    g_is_player_acting = false;
 }
 
 void save()
 {
-        saving::put_int(s_turn_nr);
+    saving::put_int(s_turn_nr);
 }
 
 void load()
 {
-        s_turn_nr = saving::get_int();
+    s_turn_nr = saving::get_int();
 }
 
 int tick_count()
 {
-        return s_tick_count;
+    return s_tick_count;
 }
 
 int turn_nr()
 {
-        return s_turn_nr;
+    return s_turn_nr;
 }
 
 void erase_all_destroyed_actors()
 {
-        for (size_t i = 0; i < g_actors.size(); /* No increment */) {
-                actor::Actor* const actor = game_time::g_actors[i];
+    for (size_t i = 0; i < g_actors.size(); /* No increment */) {
+        const actor::Actor* const actor = game_time::g_actors[i];
 
-                if (actor->m_state == ActorState::destroyed) {
-                        erase_destroyed_actor(actor, i);
-                }
-                else {
-                        ++i;
-                }
+        if (actor->m_state == ActorState::destroyed) {
+            erase_destroyed_actor(actor, i);
         }
+        else {
+            ++i;
+        }
+    }
 }
 
 std::vector<terrain::Terrain*> mobs_at(const P& p)
 {
-        std::vector<terrain::Terrain*> mobs_at_pos;
+    std::vector<terrain::Terrain*> mobs_at_pos;
 
-        std::copy_if(
-                std::begin(g_mobs),
-                std::end(g_mobs),
-                std::back_inserter(mobs_at_pos),
-                [p](const terrain::Terrain* const t) {
-                        return t->pos() == p;
-                });
+    std::copy_if(
+        std::begin(g_mobs),
+        std::end(g_mobs),
+        std::back_inserter(mobs_at_pos),
+        [p](const terrain::Terrain* const t) {
+            return t->pos() == p;
+        });
 
-        return mobs_at_pos;
+    return mobs_at_pos;
 }
 
 void add_mob(terrain::Terrain* const terrain)
 {
-        g_mobs.push_back(terrain);
+    g_mobs.push_back(terrain);
 
-        terrain->on_placed();
+    terrain->on_placed();
 }
 
 void erase_mob(
-        const terrain::Terrain* const terrain,
-        const bool destroy_object)
+    const terrain::Terrain* const terrain,
+    const bool destroy_object)
 {
-        for (auto it = std::begin(g_mobs); it != std::end(g_mobs); ++it) {
-                if (*it == terrain) {
-                        if (destroy_object) {
-                                delete terrain;
-                        }
+    for (auto it = std::begin(g_mobs); it != std::end(g_mobs); ++it) {
+        if (*it == terrain) {
+            if (destroy_object) {
+                delete terrain;
+            }
 
-                        g_mobs.erase(it);
+            g_mobs.erase(it);
 
-                        return;
-                }
+            return;
         }
+    }
 
-        TRACE
-                << "Could not erase mobile terrain '"
-                << terrain
-                << "', not found in list of size '"
-                << g_mobs.size()
-                << "'"
-                << std::endl;
+    TRACE
+        << "Could not erase mobile terrain '"
+        << terrain
+        << "', not found in list of size '"
+        << g_mobs.size()
+        << "'"
+        << "\n";
 
-        TRACE
-                << "Terrain name: '" << terrain->name(Article::a) << "'"
-                << std::endl;
+    TRACE
+        << "Terrain name: '" << terrain->name(Article::a) << "'"
+        << "\n";
 
-        ASSERT(false);
+    ASSERT(false);
 }
 
 void erase_all_mobs()
 {
-        for (auto* m : g_mobs) {
-                delete m;
-        }
+    for (auto* m : g_mobs) {
+        delete m;
+    }
 
-        g_mobs.clear();
+    g_mobs.clear();
 }
 
 void add_actor(actor::Actor* actor)
 {
-        // Sanity checks
-        // ASSERT(map::is_pos_inside_map(actor->m_pos));
+    // Sanity checks
+    // ASSERT(map::is_pos_inside_map(actor->m_pos));
 
 #ifndef NDEBUG
-        for (actor::Actor* const existing_actor : g_actors) {
-                ASSERT(actor != existing_actor);
+    for (const actor::Actor* const existing_actor : g_actors) {
+        ASSERT(actor != existing_actor);
 
-                if (actor::is_alive(*actor) && actor::is_alive(*existing_actor)) {
-                        const P& new_actor_p = actor->m_pos;
-                        const P& existing_actor_p = existing_actor->m_pos;
+        if (actor->is_alive() && existing_actor->is_alive()) {
+            const P& new_actor_p = actor->m_pos;
+            const P& existing_actor_p = existing_actor->m_pos;
 
-                        ASSERT(new_actor_p != existing_actor_p);
-                }
+            ASSERT(new_actor_p != existing_actor_p);
         }
+    }
 #endif  // NDEBUG
 
-        g_actors.push_back(actor);
+    g_actors.push_back(actor);
 }
 
 void reset_current_actor_idx()
 {
-        s_current_actor_idx = 0;
+    s_current_actor_idx = 0;
 }
 
 void tick()
 {
-        if (!map::g_player || !actor::is_alive(*map::g_player)) {
-                return;
-        }
+    if (!map::g_player || !map::g_player->is_alive()) {
+        return;
+    }
 
-        ++s_tick_count;
+    ++s_tick_count;
 
 #ifndef NDEBUG
-        ASSERT(g_allow_tick);
+    ASSERT(g_allow_tick);
 
-        g_allow_tick = false;
+    g_allow_tick = false;
 #endif  // NDEBUG
 
-        g_is_player_acting = false;
+    g_is_player_acting = false;
 
-        {
-                auto* actor = current_actor();
+    {
+        auto* actor = current_actor();
 
-                if (actor::is_player(actor)) {
-                        msg_log::newline();
-                }
-
-                set_actor_max_delay(*actor);
-
-                actor->m_properties.on_turn_end();
+        if (actor::is_player(actor)) {
+            msg_log::newline();
         }
 
-        // Find next actor who can act
-        while (true) {
-                if (g_actors.empty()) {
-                        return;
-                }
+        set_actor_max_delay(*actor);
 
-                ++s_current_actor_idx;
+        actor->m_properties.on_turn_end();
+    }
 
-                if (s_current_actor_idx == g_actors.size()) {
-                        --s_std_turn_delay;
-
-                        // New standard turn?
-                        if (s_std_turn_delay == 0) {
-                                // Increment the turn counter, and run standard
-                                // turn events.
-                                //
-                                // NOTE: This will prune destroyed actors, which
-                                // will decrease the actor vector size.
-                                //
-                                run_std_turn_events();
-
-                                s_std_turn_delay = s_ticks_per_turn;
-                        }
-
-                        s_current_actor_idx = 0;
-                }
-
-                actor::Actor* const actor = current_actor();
-
-                --actor->m_delay;
-
-                if (actor->m_delay <= 0) {
-                        // This actor is ready to go.
-                        break;
-                }
-
-                if (!map::g_player || !actor::is_alive(*map::g_player)) {
-                        return;
-                }
+    // Find next actor who can act
+    while (true) {
+        if (g_actors.empty()) {
+            return;
         }
 
-        run_atomic_turn_events();
+        ++s_current_actor_idx;
 
-        auto* const actor = current_actor();
+        if (s_current_actor_idx == g_actors.size()) {
+            --s_std_turn_delay;
 
-        // Clear flag that this actor is opening a door
-        if (map::rect().is_pos_inside(actor->m_opening_door_pos)) {
-                auto* const t = map::g_terrain.at(actor->m_opening_door_pos);
+            // New standard turn?
+            if (s_std_turn_delay == 0) {
+                // Increment the turn counter, and run standard
+                // turn events.
+                //
+                // NOTE: This will prune destroyed actors, which
+                // will decrease the actor vector size.
+                //
+                run_std_turn_events();
 
-                if (t->id() == terrain::Id::door) {
-                        auto* const door = static_cast<terrain::Door*>(t);
+                s_std_turn_delay = s_ticks_per_turn;
+            }
 
-                        if (door->actor_currently_opening() == actor) {
-                                door->clear_actor_currently_opening();
-                        }
-
-                        actor->m_opening_door_pos = {-1, -1};
-                }
+            s_current_actor_idx = 0;
         }
 
-        actor::start_turn(*actor);
+        actor::Actor* const actor = current_actor();
+
+        --actor->m_delay;
+
+        if (actor->m_delay <= 0) {
+            // This actor is ready to go.
+            break;
+        }
+
+        if (!map::g_player || !map::g_player->is_alive()) {
+            return;
+        }
+    }
+
+    run_atomic_turn_events();
+
+    auto* const actor = current_actor();
+
+    // Clear flag that this actor is opening a door
+    if (map::rect().is_pos_inside(actor->m_opening_door_pos)) {
+        auto* const t = map::g_terrain.at(actor->m_opening_door_pos);
+
+        if (t->id() == terrain::Id::door) {
+            auto* const door = static_cast<terrain::Door*>(t);
+
+            if (door->actor_currently_opening() == actor) {
+                door->clear_actor_currently_opening();
+            }
+
+            actor->m_opening_door_pos = {-1, -1};
+        }
+    }
+
+    actor::start_turn(*actor);
 }
 
 actor::Actor* current_actor()
 {
-        ASSERT(s_current_actor_idx < g_actors.size());
+    ASSERT(s_current_actor_idx < g_actors.size());
 
-        auto* const actor = g_actors[s_current_actor_idx];
+    auto* const actor = g_actors[s_current_actor_idx];
 
-        ASSERT(map::is_pos_inside_map(actor->m_pos));
+    ASSERT(map::is_pos_inside_map(actor->m_pos));
 
-        return actor;
+    return actor;
 }
 
 }  // namespace game_time

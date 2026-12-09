@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -26,101 +26,93 @@
 // -----------------------------------------------------------------------------
 // Public
 // -----------------------------------------------------------------------------
-void draw_blast_at_cells(const std::vector<P>& positions, const Color& color)
+void draw_blast_at_cells(
+    const std::vector<P>& positions,
+    const Color& color,
+    const int delay_div)
 {
-        TRACE_FUNC_BEGIN;
+    TRACE_FUNC_BEGIN;
 
-        // if (!panels::is_valid())
-        // {
-        //         TRACE_FUNC_END;
+    states::draw();
 
-        //         return;
-        // }
-
-        // TODO: Consider if the "blast" animations should just be removed completely and replaced
-        // with the "flash" animations for everything instead.
-
-        states::draw();
-
-        for (const P& pos : positions) {
-                if (!viewport::is_in_view(pos)) {
-                        continue;
-                }
-
-                io::MapDrawObj draw_obj;
-                draw_obj.tile = gfx::TileId::blast1;
-                draw_obj.character = '*';
-                draw_obj.pos = viewport::to_view_pos(pos);
-                draw_obj.color = color;
-
-                draw_obj.draw();
+    for (const P& pos : positions) {
+        if (!viewport::is_in_view(pos)) {
+            continue;
         }
 
-        io::update_screen();
+        io::MapDrawObj draw_obj;
+        draw_obj.tile = gfx::TileId::blast1;
+        draw_obj.character = '*';
+        draw_obj.pos = viewport::to_view_pos(pos);
+        draw_obj.color = color;
 
-        io::sleep(config::delay_explosion() / 2);
+        draw_obj.draw();
+    }
 
-        states::draw();
+    io::update_screen();
 
-        for (const P& pos : positions) {
-                if (!viewport::is_in_view(pos)) {
-                        continue;
-                }
+    const int delay_factor = 5;
 
-                io::MapDrawObj draw_obj;
-                draw_obj.tile = gfx::TileId::blast2;
-                draw_obj.character = '*';
-                draw_obj.pos = viewport::to_view_pos(pos);
-                draw_obj.color = color;
+    io::sleep((config::base_delay() * delay_factor) / delay_div);
 
-                draw_obj.draw();
+    states::draw();
+
+    for (const P& pos : positions) {
+        if (!viewport::is_in_view(pos)) {
+            continue;
         }
 
-        io::update_screen();
+        io::MapDrawObj draw_obj;
+        draw_obj.tile = gfx::TileId::blast2;
+        draw_obj.character = '*';
+        draw_obj.pos = viewport::to_view_pos(pos);
+        draw_obj.color = color;
 
-        io::sleep(config::delay_explosion() / 2);
+        draw_obj.draw();
+    }
 
-        TRACE_FUNC_END;
+    io::update_screen();
+
+    io::sleep((config::base_delay() * delay_factor) / delay_div);
+
+    TRACE_FUNC_END;
 }
 
 void draw_blast_at_seen_cells(
-        const std::vector<P>& positions,
-        const Color& color)
+    const std::vector<P>& positions,
+    const Color& color,
+    const int delay_div)
 {
-        // if (!panels::is_valid())
-        // {
-        //         return;
-        // }
+    std::vector<P> positions_with_vision;
 
-        std::vector<P> positions_with_vision;
-
-        for (const P& p : positions) {
-                if (map::g_seen.at(p)) {
-                        positions_with_vision.push_back(p);
-                }
+    for (const P& p : positions) {
+        if (map::g_seen.at(p)) {
+            positions_with_vision.push_back(p);
         }
+    }
 
-        if (!positions_with_vision.empty()) {
-                draw_blast_at_cells(positions_with_vision, color);
-        }
+    if (!positions_with_vision.empty()) {
+        draw_blast_at_cells(positions_with_vision, color, delay_div);
+    }
 }
 
 void draw_blast_at_seen_actors(
-        const std::vector<actor::Actor*>& actors,
-        const Color& color)
+    const std::vector<actor::Actor*>& actors,
+    const Color& color,
+    const int delay_div)
 {
-        // if (!panels::is_valid())
-        // {
-        //         return;
-        // }
+    // if (!panels::is_valid())
+    // {
+    //         return;
+    // }
 
-        std::vector<P> positions;
+    std::vector<P> positions;
 
-        positions.reserve(actors.size());
+    positions.reserve(actors.size());
 
-        for (auto* const actor : actors) {
-                positions.push_back(actor->m_pos);
-        }
+    for (auto* const actor : actors) {
+        positions.push_back(actor->m_pos);
+    }
 
-        draw_blast_at_seen_cells(positions, color);
+    draw_blast_at_seen_cells(positions, color, delay_div);
 }

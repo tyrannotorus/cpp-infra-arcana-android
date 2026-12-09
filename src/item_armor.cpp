@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -7,6 +7,7 @@
 #include "item_armor.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "actor.hpp"
 #include "debug.hpp"
@@ -21,6 +22,29 @@
 // -----------------------------------------------------------------------------
 // Private
 // -----------------------------------------------------------------------------
+static int calc_durability_dmg(
+    const int dmg,
+    const item::ItemData& armor_data,
+    const actor::Actor& actor_carrying)
+{
+    // Damage factor
+    const auto dmg_db = double(dmg);
+
+    // Armor durability factor
+    const double df = armor_data.armor.dmg_to_durability_factor;
+
+    // Scaling factor
+    const double k = 1.6;
+
+    // Armor lasts twice as long for War Vets
+    double war_vet_k = 1.0;
+
+    if (actor::is_player(&actor_carrying) && player_bon::is_bg(Bg::war_vet)) {
+        war_vet_k = 0.5;
+    }
+
+    return (int)round(dmg_db * df * k * war_vet_k);
+}
 
 // -----------------------------------------------------------------------------
 // item
@@ -28,88 +52,68 @@
 namespace item
 {
 Armor::Armor(ItemData* const item_data) :
-        Item(item_data) {}
+    Item(item_data) {}
 
 void Armor::hit(const int dmg)
 {
-        const int ap_before = armor_points();
+    const int ap_before = armor_points();
 
-        // Damage factor
-        const auto dmg_db = double(dmg);
+    ASSERT(m_actor_carrying);
 
-        // Armor durability factor
-        const double df = m_data->armor.dmg_to_durability_factor;
+    m_durability -= calc_durability_dmg(dmg, *m_data, *m_actor_carrying);
 
-        // Scaling factor
-        const double k = 2.0;
+    m_durability = std::max(0, m_durability);
 
-        // Armor lasts twice as long for War Vets
-        double war_vet_k = 1.0;
+    const int ap_after = armor_points();
 
-        ASSERT(m_actor_carrying);
+    if ((ap_after < ap_before) && (ap_after != 0)) {
+        const std::string armor_name = name(ItemNameType::plain);
 
-        if (actor::is_player(m_actor_carrying) &&
-            player_bon::is_bg(Bg::war_vet)) {
-                war_vet_k = 0.5;
-        }
-
-        m_durability -= (int)(dmg_db * df * k * war_vet_k);
-
-        m_durability = std::max(0, m_durability);
-
-        const int ap_after = armor_points();
-
-        if ((ap_after < ap_before) &&
-            (ap_after != 0)) {
-                const std::string armor_name = name(ItemNameType::plain);
-
-                msg_log::add(
-                        "My " + armor_name + " is damaged!",
-                        colors::msg_note());
-        }
+        msg_log::add("My " + armor_name + " is damaged!", colors::msg_note());
+    }
 }
 
 std::string Armor::name_info_str(const ItemNameIdentified id_type) const
 {
-        (void)id_type;
+    (void)id_type;
 
-        const int ap = armor_points();
+    const int ap = armor_points();
 
-        const std::string ap_str = std::to_string(std::max(1, ap));
+    const std::string ap_str = std::to_string(std::max(1, ap));
 
-        return "(" + ap_str + " armor)";
+    return "(" + ap_str + " armor)";
 }
 
 void ArmorAsbSuit::on_equip_hook(const Verbose verbose)
 {
-        (void)verbose;
+    (void)verbose;
 
-        prop::Prop* prop_r_fire = prop::make(prop::Id::r_fire);
-        prop::Prop* prop_r_elec = prop::make(prop::Id::r_elec);
+    prop::Prop* prop_r_fire = prop::make(prop::Id::r_fire);
+    prop::Prop* prop_r_elec = prop::make(prop::Id::r_elec);
 
-        prop_r_fire->set_indefinite();
-        prop_r_elec->set_indefinite();
+    prop_r_fire->set_indefinite();
+    prop_r_elec->set_indefinite();
 
-        add_carrier_prop(prop_r_fire, Verbose::no);
-        add_carrier_prop(prop_r_elec, Verbose::no);
+    add_carrier_prop(prop_r_fire, Verbose::no);
+    add_carrier_prop(prop_r_elec, Verbose::no);
 }
 
 void ArmorAsbSuit::on_unequip_hook()
 {
-        clear_carrier_props();
+    clear_carrier_props();
 }
 
 void ArmorMiGo::on_equip_hook(const Verbose verbose)
 {
-        if (verbose == Verbose::yes) {
-                msg_log::add(
-                        "The armor joins with my skin!",
-                        colors::text(),
-                        MsgInterruptPlayer::no,
-                        MorePromptOnMsg::yes);
+    if (verbose == Verbose::yes) {
+        msg_log::add(
+            "The armor joins with my skin!",
+            colors::text(),
+            MsgInterruptPlayer::no,
+            MorePromptOnMsg::yes);
 
-                map::g_player->incr_shock(12.0, ShockSrc::use_strange_item);
-        }
+        actor::incr_player_shock(12.0, ShockSrc::use_strange_item);
+    }
 }
 
 }  // namespace item

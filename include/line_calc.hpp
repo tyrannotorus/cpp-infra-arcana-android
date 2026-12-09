@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -16,15 +16,15 @@ namespace line_calc
 void init();
 
 std::vector<P> calc_new_line(
-        const P& origin,
-        const P& target,
-        bool should_stop_at_target,
-        int king_dist_limit,
-        bool allow_outside_map);
+    const P& origin,
+    const P& target,
+    bool should_stop_at_target,
+    int king_dist_limit,
+    bool allow_outside_map);
 
 const std::vector<P>* fov_delta_line(
-        const P& delta,
-        const double& max_dist_abs);
+    const P& delta,
+    const double& max_dist_abs);
 
 }  // namespace line_calc
 

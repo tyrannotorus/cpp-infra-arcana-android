@@ -33,11 +33,11 @@ namespace io
 // draws its eight arrows from a single "arrow_forward"). The raster is
 // cached per name and size - a rotated draw costs no extra texture.
 void draw_icon(
-        const std::string& name,
-        const P& center_px,
-        int px_size,
-        const Color& color,
-        double angle = 0.0);
+    const std::string& name,
+    const P& center_px,
+    int px_size,
+    const Color& color,
+    double angle = 0.0);
 
 void cleanup_icons();
 

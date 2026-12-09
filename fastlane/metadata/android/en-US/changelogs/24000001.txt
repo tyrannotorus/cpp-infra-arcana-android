@@ -1,0 +1,2 @@
+- Updated to Infra Arcana v24
+- v23 saves are incompatible

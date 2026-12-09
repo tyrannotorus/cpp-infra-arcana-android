@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -23,7 +23,7 @@ bool is_save_available();
 
 bool is_loading();
 
-//Functions called by modules when saving and loading.
+// Functions called by modules when saving and loading.
 void put_str(const std::string& str);
 void put_int(int v);
 void put_bool(bool v);

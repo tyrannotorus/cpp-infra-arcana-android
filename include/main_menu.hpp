@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -13,22 +13,24 @@
 class MainMenuState : public State
 {
 public:
-        MainMenuState();
+    MainMenuState();
 
-        ~MainMenuState();
+    ~MainMenuState();
 
-        void draw() override;
+    void draw() override;
 
-        void update() override;
+    void cycle_graphics(GraphicsCycle cycle) override;
 
-        void on_start() override;
+    void update() override;
 
-        void on_resume() override;
+    void on_start() override;
 
-        StateId id() const override;
+    void on_resume() override;
+
+    StateId id() const override;
 
 private:
-        MenuBrowser m_browser;
+    MenuBrowser m_browser;
 };
 
 #endif  // MAIN_MENU_HPP

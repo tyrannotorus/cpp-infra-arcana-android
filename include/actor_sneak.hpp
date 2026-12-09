@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -15,9 +15,11 @@ class Actor;
 
 struct SneakParameters
 {
-        const actor::Actor* actor_sneaking {nullptr};
-        const actor::Actor* actor_searching {nullptr};
+    const actor::Actor* actor_sneaking {nullptr};
+    const actor::Actor* actor_searching {nullptr};
 };
+
+bool is_sneaking(const Actor& mon);
 
 int calc_total_sneak_ability(const SneakParameters& data);
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -14,6 +14,12 @@ namespace audio
 {
 inline constexpr int g_allocated_channels = 16;
 
+// Opens/closes the audio device (SDL_mixer). Re-opening applies a changed
+// audio buffer size.
+void init_mixer();
+void cleanup_mixer();
+
+// Loads/frees sound effects and music.
 void init();
 void cleanup();
 

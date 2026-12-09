@@ -99,11 +99,11 @@ Insanity 12% - Your level of insanity. See "Insanity" for more info.
 
 Wpn (+1) 8.0 +0% - Your currently wielded weapon. "(+1)" means that this weapon does one extra point of damage compared to normal weapons of the same type. "8.0" is your average damage with this weapon (including skills affecting the damage). "+0%" is this weapon's hit chance modifier (the total hit chance is affected by several other factors, such as your character's skill and the creature attacked).
 
-Alt 8.5 +0% 4/7 - Your prepared (alternative) weapon. The weapon in this example is a firearm, "4/7" is the weapon's loaded and maximum ammunition.
+Alt 8.5 +0% (4/7) - Your prepared (alternative) weapon. The weapon in this example is a firearm, "4/7" is the weapon's loaded and maximum ammunition.
 
 Lantern 100 - Remaining number of turns that your Electric Lantern can be used for.
 
-Med. Suppl. 24 - Remaining Medical Bag Supplies. See "Health and wounds" for more info.
+Med Suppl 24 - Remaining Medical Bag Supplies. See "Health and wounds" for more info.
 
 Armor 3 - Armor Points. Each point reduces physical damage taken by 1.
 
@@ -115,7 +115,7 @@ Blind - You are currently blind.
 
 Diseased - You are currently diseased.
 
-The properties at the bottom can be temporary properties (e.g. from spells), PERMANENT intrinsic properties (printed in capital letters, e.g. "CURSED"), or properties granted by wearing or wielding items.
+The properties at the bottom can be temporary properties (e.g. from spells), PERMANENT intrinsic properties (printed in capital letters, e.g. "CURSED"), or properties granted by wearing or wielding items (printed within asterisks, e.g. "*Fire Res*").
 
 --------------------------------------------------------------------------------
 Inventory
@@ -128,9 +128,9 @@ Here, you can see all of your inventory slots (see below), and a complete list o
 
 Items are equipped in different inventory slots:
 
-Wielded - your currently used melee weapon or firearm
+Weapon - your currently used melee weapon or firearm
 
-Prepared - the weapon to switch to when swapping weapons
+Ready - the weapon to switch to when swapping weapons
 
 Body - item worn on your body (e.g. an armor or a jacket)
 
@@ -157,7 +157,7 @@ This represents minor injuries such as bruises, sprains, or light bleeding - and
 
 This represents more serious long-term damage. Wounds are received when you take a high amount of damage in one hit. Each Wound reduces your fighting abilities, maximum HP, and HP regeneration rate. Five concurrent wounds results in death.
 
-There is an item called a "Medical Bag", which has a certain number of "supplies". When activated, it can be used to either sanitize an infection, treat a WOUND, or do a quick patch-up that restores some Hit Points. When bitten or clawed by certain monsters, you can become Infected; This should be treated before the infection turns into a disease! Treating infections or doing a quick patch-up only require a few supplies, while treating wounds requires more.
+There is an item called a "Medical Bag", which has a certain number of "supplies". When activated, it can be used to either sanitize an infection, treat a WOUND, or do a quick patch-up that restores some Hit Points. When bitten or clawed by certain monsters, you can become Infected; this should be treated before the infection turns into a disease! Treating infections or doing a quick patch-up only require a few supplies, while treating wounds requires more.
 
 --------------------------------------------------------------------------------
 Spells and spirit
@@ -168,9 +168,9 @@ Your Spirit Points are shown like this: "Spirit 8/8" (current and maximum).
 
 You can learn spells by casting them from manuscripts. Casting spells "naturally" (without manuscripts) will drain some of your spirit.
 
-To cast memorized spells, use the cast button to open a menu for selecting which spell to cast. Each spell's description shows its Spirit cost (the cost is a range of values, and the spirit drained is a random value in this range), and your skill level for the spell (Occultist characters can learn to cast spells at higher levels by picking certain traits).
+To cast memorized spells, use the cast button to open a menu for selecting which spell to cast. Each spell's description shows its cost (the cost is a range of values, and the amount drained is a random value in this range), and your skill level for the spell. Most spells cost Spirit, but some cost Hit Points instead. Spells that you can safely afford are shown in green. Occultists and Exorcists can learn to cast spells at higher levels by picking certain traits.
 
-When casting a spell, you will get a warning if the spell could potentially drain all your remaining Spirit. You can then choose to attempt casting or abort. Casting the spell in this situation is a gamble with death.
+When casting a spell, you will get a warning if the spell could potentially drain all your remaining Spirit (or Hit Points). You can then choose to attempt casting or abort. Casting the spell in this situation is a gamble with death.
 
 There are also other ways you can lose Spirit, for example some monsters can drain your Spirit with their attacks.
 
@@ -179,7 +179,7 @@ Insanity
 --------------------------------------------------------------------------------
 "A few steps more, and our breaths were literally snatched from us by what we saw; so literally that Thornton, the psychic investigator, actually fainted in the arms of the dazed man who stood behind him. Norrys, his plump face utterly white and flabby, simply cried out inarticulately; whilst I think that what I did was to gasp or hiss, and cover my eyes. The man behind me - the only one of the party older than I - croaked the hackneyed "My God!" in the most cracked voice I ever heard. Of seven cultivated men, only Sir William Brinton retained his composure; a thing the more to his credit because he led the party and must have seen the sight first."-H.P. Lovecraft, "Rats in the Walls"
 
-Certain events in this game affects the sanity and composure of your character. One of the main threats to your mental health are the various horrifying creatures that inhabit the game world. When inside your view, some creatures may cause a vague unease, while others are very disturbing to behold. Your mind also takes a hit when you use occult powers, carry weird artifacts, or stand in darkness, etc. Finally, there is a slow perpetual taxing of your mind from exploring and dwelling in this haunted dungeon.
+Certain events in this game affect the sanity and composure of your character. One of the main threats to your mental health is the various horrifying creatures that inhabit the game world. When inside your view, some creatures may cause a vague unease, while others are very disturbing to behold. Your mind also takes a hit when you use occult powers, carry weird artifacts, or stand in darkness, etc. Finally, there is a slow perpetual taxing of your mind from exploring and dwelling in this haunted dungeon.
 
 Your mental health is represented by two percentage values:
 
@@ -202,9 +202,9 @@ If your Insanity reaches 100%, you are hopelessly lost, and the game is over.
 --------------------------------------------------------------------------------
 Sneaking
 --------------------------------------------------------------------------------
-Monsters unaware of your presence have a blue background on their map icon. This is their default mode. While in this state they may roam the map, but they will not actively search for you or purposefully attack you. If you attack an unaware opponent in melee, the attack does +50% extra damage, and has a very high chance to hit.
+Monsters unaware of your presence have a blue background on their map icon. This is their default mode. While in this state they may roam the map, but they will not actively search for you or purposefully attack you. If you attack an unaware opponent in melee, the attack does +50% extra damage, and has a significantly higher chance to hit.
 
-For each turn you spend in a monsters visual area (for monsters with sight - some monsters are naturally blind), there is a chance that it will either completely detect you, or become "suspicious". While suspicious, the monster has an increased chance of detecting you (watch out for messages about monsters looking "wary" or "disturbed").
+For each turn you spend in a monster's visual area (for monsters with sight - some monsters are naturally blind), there is a chance that it will either completely detect you, or become "suspicious". While suspicious, the monster has an increased chance of detecting you (watch out for messages about monsters looking "wary" or "disturbed").
 
 Some monsters have the ability to sneak as well. You automatically attempt to detect them while they are in your visual area.
 
@@ -218,9 +218,9 @@ The chances of one creature detecting another are affected by:
 
 - Distance
 
-When you stay out of an aware monster's vision for a certain number of turns (and nothing else alerts it), it will "forget" about you. The number of turns this takes depends on the monster; A simple animal may only care for a couple of turns after it loses sight, while a human will remain aware longer.
+When you stay out of an aware monster's vision for a certain number of turns (and nothing else alerts it), it will "forget" about you. The number of turns this takes depends on the monster; a simple animal may only care for a couple of turns after it loses sight, while a human will remain aware longer.
 
-Monsters also react to noise, and may disturb nearby monsters when becoming aware, alerting them to your presence. Medium and heavy melee weapons will make noise on attacks, so a light weapon might be more ideal for a stealthy combat approach. Some sounds are louder than others, for example firing a gun or kicking down a door is likely to attract some attention.
+Monsters also react to noise, and may disturb nearby monsters when becoming aware, alerting them to your presence. Most medium and heavy melee weapons will make noise on attacks, so a light weapon might be more ideal for a stealthy combat approach. Some sounds are louder than others, for example firing a gun or toppling a brazier is likely to attract some attention.
 
 --------------------------------------------------------------------------------
 Scores and memorials
@@ -229,9 +229,9 @@ Winning is not necessarily the sole purpose of Infra Arcana - there is also chal
 
 After each game is finished, information such as player name and dungeon level reached is stored as a "memorial", and a high score entry is added (unless you manually quit the game from the menu). The high score list can be viewed by selecting the main menu option "Graveyard". Selecting a high score entry on this screen will show the corresponding memorial.
 
-In addition to this, the top high score entries show up as gravestones on the first level of the game (in the forest). Bumping a gravestone shows a short summary of the high score entry.
+In addition to this, the top high score entries show up as gravestones or statues on the first level of the game (in the forest). Bumping a gravestone or statue shows a short summary of the high score entry.
 
-Score values are calculated based on your experience points (including points gained after the maximum character level is reached), which is then multiplied by several factors.
+Score values are calculated based on your experience points (including points gained after the maximum character level is reached), which are then multiplied by several factors.
 
 The factors contributing to a higher score value are:
 
@@ -243,4 +243,4 @@ The factors contributing to a higher score value are:
 
 - Lower insanity
 
-Also, when winning the game, some large bonus factors are added. Every winning game is guaranteed to have a better score than any non-winning game.
+Also, when winning the game, some large bonus factors are added.

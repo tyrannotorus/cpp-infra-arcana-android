@@ -25,21 +25,21 @@
 // -----------------------------------------------------------------------------
 static void print_notice(const std::string& msg)
 {
-        msg_log::add(
-                msg,
-                colors::text(),
-                MsgInterruptPlayer::no,
-                MorePromptOnMsg::no,
-                CopyToMsgHistory::no);
+    msg_log::add(
+        msg,
+        colors::text(),
+        MsgInterruptPlayer::no,
+        MorePromptOnMsg::no,
+        CopyToMsgHistory::no);
 }
 
 static void stop_running(const std::string& reason)
 {
-        actor::player_state::g_is_run_mode = false;
+    actor::player_state::g_is_run_mode = false;
 
-        print_notice(
-                "I stop running - " +
-                text_format::first_to_lower(reason));
+    print_notice(
+        "I stop running - " +
+        text_format::first_to_lower(reason));
 }
 
 // -----------------------------------------------------------------------------
@@ -49,89 +49,89 @@ namespace run_mode
 {
 bool is_running()
 {
-        return actor::player_state::g_is_run_mode;
+    return actor::player_state::g_is_run_mode;
 }
 
 void toggle()
 {
-        if (is_running()) {
-                actor::player_state::g_is_run_mode = false;
+    if (is_running()) {
+        actor::player_state::g_is_run_mode = false;
 
-                return;
-        }
+        return;
+    }
 
-        const std::string reason = refusal_reason();
+    const std::string reason = refusal_reason();
 
-        if (!reason.empty()) {
-                print_notice(reason);
+    if (!reason.empty()) {
+        print_notice(reason);
 
-                return;
-        }
+        return;
+    }
 
-        actor::player_state::g_is_run_mode = true;
+    actor::player_state::g_is_run_mode = true;
 }
 
 std::string refusal_reason()
 {
-        const actor::Actor& player = *map::g_player;
+    const actor::Actor& player = *map::g_player;
 
-        if (actor::is_player_seeing_burning_terrain()) {
-                return common_text::g_fire_prevent_cmd;
-        }
+    if (actor::is_player_seeing_burning_terrain()) {
+        return common_text::g_fire_prevent_cmd;
+    }
 
-        if (!actor::seen_foes(player).empty()) {
-                return common_text::g_mon_prevent_cmd;
-        }
+    if (!actor::seen_foes(player).empty()) {
+        return common_text::g_mon_prevent_cmd;
+    }
 
-        if (!player.m_properties.allow_see()) {
-                return "Not while blind.";
-        }
+    if (!player.m_properties.allow_see()) {
+        return "Not while blind.";
+    }
 
-        if (player.m_properties.has(prop::Id::poisoned)) {
-                return "Not while poisoned.";
-        }
+    if (player.m_properties.has(prop::Id::poisoned)) {
+        return "Not while poisoned.";
+    }
 
-        if (player.m_properties.has(prop::Id::confused)) {
-                return "Not while confused.";
-        }
+    if (player.m_properties.has(prop::Id::confused)) {
+        return "Not while confused.";
+    }
 
-        if (player.m_properties.has(prop::Id::infected)) {
-                return "Not while infected.";
-        }
+    if (player.m_properties.has(prop::Id::infected)) {
+        return "Not while infected.";
+    }
 
-        return "";
+    return "";
 }
 
 bool try_run(const Dir dir)
 {
-        if (!is_running()) {
-                return false;
-        }
+    if (!is_running()) {
+        return false;
+    }
 
-        const std::string reason = refusal_reason();
+    const std::string reason = refusal_reason();
 
-        if (!reason.empty()) {
-                stop_running(reason);
+    if (!reason.empty()) {
+        stop_running(reason);
 
-                return false;
-        }
+        return false;
+    }
 
-        map::g_player->set_auto_move(dir);
+    actor::set_player_auto_move(dir);
 
-        return true;
+    return true;
 }
 
 void on_player_turn()
 {
-        if (!is_running()) {
-                return;
-        }
+    if (!is_running()) {
+        return;
+    }
 
-        const std::string reason = refusal_reason();
+    const std::string reason = refusal_reason();
 
-        if (!reason.empty()) {
-                stop_running(reason);
-        }
+    if (!reason.empty()) {
+        stop_running(reason);
+    }
 }
 
 }  // namespace run_mode

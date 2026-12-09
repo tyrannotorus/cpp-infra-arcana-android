@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -24,31 +24,38 @@ std::vector<std::string> split_by_space(const std::string& line);
 std::vector<std::string> split_by_newline(const std::string& line);
 
 std::string replace_all(
-        const std::string& line,
-        const std::string& from,
-        const std::string& to);
+    std::string line,
+    const std::string& from,
+    const std::string& to);
 
 std::string pad_before(
-        const std::string& str,
-        size_t tot_w,
-        char c = ' ');
+    const std::string& str,
+    size_t tot_w,
+    char c = ' ');
 
 std::string pad_after(
-        const std::string& str,
-        size_t tot_w,
-        char c = ' ');
+    const std::string& str,
+    size_t tot_w,
+    char c = ' ');
 
 std::string first_to_lower(const std::string& str);
 std::string first_to_upper(const std::string& str);
 std::string to_upper(const std::string& str);
 
-void append_with_space(
-        std::string& base_str,
-        const std::string& addition);
+// Adds the addition string to the base string with a space between, unless the base string is
+// empty, then the string becomes only the addition.
+void append_with_space(std::string& base_str, const std::string& addition);
 
-void append_as_comma_list(
-        std::string& base_str,
-        const std::string& addition);
+// Adds the addition string to the base string with a comma and space, unless the base string is
+// empty, then the string becomes only the addition.
+void append_as_comma_list(std::string& base_str, const std::string& addition);
+
+// Builds a string of the entries separated with comma and the word "and".
+// Examples:
+// * ["foo"] becomes "foo".
+// * ["foo", "bar"] becomes "foo and bar".
+// * ["foo", "bar", "baz"] becomes "foo, bar and baz".
+std::string make_comma_and_str(const std::vector<std::string>& strings);
 
 std::string trim_leading_and_trailing_spaces(const std::string& str);
 

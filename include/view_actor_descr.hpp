@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -24,17 +24,17 @@ class Actor;
 class ViewActorDescr : public TextPageState
 {
 public:
-        ViewActorDescr(actor::Actor& actor) :
-                m_actor(actor) {}
+    ViewActorDescr(actor::Actor& actor) :
+        m_actor(actor) {}
 
-        StateId id() const override;
+    StateId id() const override;
 
 private:
-        std::string page_title() const override;
+    std::string page_title() const override;
 
-        std::string page_text() const override;
+    std::string page_text() const override;
 
-        actor::Actor& m_actor;
+    actor::Actor& m_actor;
 };
 
 #endif  // VIEW_ACTOR_DESCR_HPP

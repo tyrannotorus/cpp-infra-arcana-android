@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -32,7 +32,6 @@ std::string images_dir();
 std::string icons_dir();
 
 std::string logo_img_path();
-std::string logo_small_img_path();
 
 std::string audio_dir();
 

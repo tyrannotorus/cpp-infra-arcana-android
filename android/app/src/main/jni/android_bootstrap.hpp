@@ -12,7 +12,8 @@
 #ifndef ANDROID_BOOTSTRAP_HPP
 #define ANDROID_BOOTSTRAP_HPP
 
-namespace android_bootstrap {
+namespace android_bootstrap
+{
 
 // Must run before any game init (paths, config, io).
 void init();

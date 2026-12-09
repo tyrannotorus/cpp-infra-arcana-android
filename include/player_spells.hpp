@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -34,6 +34,7 @@ bool recall_spell(SpellId id);
 bool recall_all_spells();
 
 void incr_spell_skill(SpellId id, Verbose verbose);
+void decr_spell_skill(SpellId id, Verbose verbose);
 SpellSkill spell_skill(SpellId id);
 void set_spell_skill(SpellId id, SpellSkill val);
 
@@ -47,7 +48,7 @@ bool is_getting_altar_bonus();
 // cast by a stray tap on a row (see ActionListState).
 enum class SpellActionId
 {
-        cast
+    cast
 };
 
 // The spell list: pick a spell, read what it does, cast it. Built like the
@@ -56,41 +57,38 @@ enum class SpellActionId
 class BrowseSpell : public ActionListState
 {
 public:
-        BrowseSpell() = default;
+    BrowseSpell() = default;
 
-        void on_start() override;
+    void on_start() override;
+    void draw() override;
+    void update() override;
+    StateId id() const override;
 
-        void draw() override;
-
-        void update() override;
-
-        StateId id() const override;
-
-        void disable_allow_cast()
-        {
-                m_allow_cast = false;
-        }
+    void disable_allow_cast()
+    {
+        m_allow_cast = false;
+    }
 
 private:
-        bool has_action_pins() const override
-        {
-                return m_allow_cast;
-        }
+    bool has_action_pins() const override
+    {
+        return m_allow_cast;
+    }
 
-        std::vector<ActionPin> marked_entry_actions() const override;
+    std::vector<ActionPin> marked_entry_actions() const override;
 
-        void run_action(int action_id) override;
+    void run_action(int action_id) override;
 
-        // The marked spell, or nullptr when the list is empty
-        Spell* marked_spell() const;
+    // The marked spell, or nullptr when the list is empty
+    Spell* marked_spell() const;
 
-        void draw_spell_descr();
+    void draw_spell_descr();
 
-        bool m_allow_cast {true};
+    bool m_allow_cast {true};
 
-        // The spell whose description is shown - so that the description
-        // scroll can be reset when another one becomes marked
-        const Spell* m_viewed_spell {nullptr};
+    // The spell whose description is shown - so that the description
+    // scroll can be reset when another one becomes marked
+    const Spell* m_viewed_spell {nullptr};
 };
 
 #endif  // PLAYER_SPELLS_HPP

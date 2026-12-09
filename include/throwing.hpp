@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -23,9 +23,9 @@ struct P;
 namespace throwing
 {
 void throw_item(
-        actor::Actor& actor_throwing,
-        const P& tgt_pos,
-        item::Item& item_thrown);
+    actor::Actor& actor_throwing,
+    const P& tgt_pos,
+    item::Item& item_thrown);
 
 // Throws a LIT explosive the player is carrying (it leaves the inventory)
 void player_throw_lit_explosive(const P& aim_cell, item::Explosive& explosive);

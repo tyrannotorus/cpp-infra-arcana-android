@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -16,12 +16,12 @@ namespace actor
 class Actor;
 
 void hear_sound_player(
-        const Snd& snd,
-        bool is_origin_seen_by_player,
-        Dir dir_to_origin,
-        int percent_audible_distance);
+    Snd& snd,
+    bool is_origin_seen_by_player,
+    Dir dir_to_origin,
+    int percent_audible_distance);
 
-void hear_sound_mon(Actor& actor, const Snd& snd);
+void hear_sound_mon(Actor& actor, Snd& snd);
 
 }  // namespace actor
 

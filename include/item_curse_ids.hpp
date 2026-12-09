@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -11,17 +11,17 @@ namespace item_curse
 {
 enum class Id
 {
-        hit_chance_penalty,
-        increased_shock,
-        heavy,
-        shriek,
-        teleport,
-        summon,
-        fire,
-        cannot_read,
-        light_sensitive,
+    hit_chance_penalty,
+    increased_shock,
+    heavy,
+    shriek,
+    teleport,
+    summon,
+    fire,
+    cannot_read,
+    light_sensitive,
 
-        END
+    END
 };
 
 }  // namespace item_curse

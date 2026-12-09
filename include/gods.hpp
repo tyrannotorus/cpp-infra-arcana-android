@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -11,8 +11,8 @@
 
 struct God
 {
-        std::string name;
-        std::string descr;
+    std::string name;
+    std::string descr;
 };
 
 namespace gods

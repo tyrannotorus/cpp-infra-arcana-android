@@ -1,5 +1,5 @@
 // =============================================================================
-// Copyright Martin Törnqvist <m.tornq@gmail.com>
+// Copyright Martin Törnqvist
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -23,11 +23,11 @@ enum class Id;
 
 enum class HintsMode
 {
-        once_per_game,
-        once,
-        never,
+    once_per_game,
+    once,
+    never,
 
-        END
+    END
 };
 
 namespace config
@@ -55,8 +55,8 @@ void set_side_panel_left(bool value);
 std::string action_bar_order();
 std::string action_bar_disabled();
 void set_action_bar_layout(
-        const std::string& order_csv,
-        const std::string& disabled_csv);
+    const std::string& order_csv,
+    const std::string& disabled_csv);
 
 // Whether moving is done with the on-screen movement pad instead of by
 // swiping the map (see dpad), and where the player has placed and how far
@@ -103,8 +103,7 @@ HintsMode hints_mode();
 bool has_seen_hint_global(hints::Id id);
 void set_hint_seen_global(hints::Id id);
 bool always_warn_new_mon();
-int delay_projectile_draw();
-int delay_explosion();
+int base_delay();
 
 }  // namespace config
 
@@ -115,48 +114,48 @@ int delay_explosion();
 class SettingsState : public MenuDescrPageState
 {
 public:
-        SettingsState();
+    SettingsState();
 
-        StateId id() const override;
+    StateId id() const override;
 
 protected:
-        std::string page_title() const override;
+    std::string page_title() const override;
 
-        std::string page_hint() const override;
+    std::string page_hint() const override;
 
-        std::vector<MenuPageEntry> page_entries() const override;
+    std::vector<MenuPageEntry> page_entries() const override;
 
-        int default_marked_idx() const override;
+    int default_marked_idx() const override;
 
-        void on_entry_selected(int idx) override;
+    void on_entry_selected(int idx) override;
 
-        void on_entry_left(int idx) override;
+    void on_entry_left(int idx) override;
 
-        void on_entry_right(int idx) override;
+    void on_entry_right(int idx) override;
 
-        bool entry_plays_selection_audio(int idx) const override;
+    bool entry_plays_selection_audio(int idx) const override;
 
-        void draw_page_content() override;
+    void draw_page_content() override;
 
-        int list_max_x1() const override;
+    int list_max_x1() const override;
 
-        bool use_left_right_keys() const override;
+    bool use_left_right_keys() const override;
 
 private:
-        // A list row: an option, or a section header (option = nullptr)
-        struct Row
-        {
-                config::Option* option {nullptr};
-                std::string header {};
-        };
+    // A list row: an option, or a section header (option = nullptr)
+    struct Row
+    {
+        config::Option* option {nullptr};
+        std::string header {};
+    };
 
-        void build_rows();
+    void build_rows();
 
-        void change_marked_option(
-                int idx,
-                config::OptionChangeCommand command);
+    void change_marked_option(
+        int idx,
+        config::OptionChangeCommand command);
 
-        std::vector<Row> m_rows {};
+    std::vector<Row> m_rows {};
 };
 
 #endif  // CONFIG_HPP

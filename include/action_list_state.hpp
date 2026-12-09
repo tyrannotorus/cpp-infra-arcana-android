@@ -37,152 +37,152 @@ struct P;
 
 struct ActionPin
 {
-        // Identifies the action to the screen that offered it. Each screen
-        // has its own set of actions and its own enum for them (see
-        // ItemActionId, SpellActionId) - this is that enum cast to int,
-        // and it is handed straight back to run_action.
-        int id {0};
+    // Identifies the action to the screen that offered it. Each screen
+    // has its own set of actions and its own enum for them (see
+    // ItemActionId, SpellActionId) - this is that enum cast to int,
+    // and it is handed straight back to run_action.
+    int id {0};
 
-        std::string label {};
+    std::string label {};
 
-        // Hit area in logical screen pixels, recorded when drawn
-        R px_rect {-1, -1, -1, -1};
+    // Hit area in logical screen pixels, recorded when drawn
+    R px_rect {-1, -1, -1, -1};
 };
 
 class ActionListState : public State
 {
 public:
-        ActionListState() = default;
+    ActionListState() = default;
 
-        ~ActionListState() override = default;
+    ~ActionListState() override = default;
 
-        void on_window_resized() override;
+    void on_window_resized() override;
 
-        // The description column's scrollbar is the only drag zone
-        bool try_begin_touch_drag(const P& logical_px) override;
+    // The description column's scrollbar is the only drag zone
+    bool try_begin_touch_drag(const P& logical_px) override;
 
-        void on_touch_drag_move(const P& logical_px) override;
+    void on_touch_drag_move(const P& logical_px) override;
 
-        void on_touch_drag_end() override;
+    void on_touch_drag_end() override;
 
 protected:
-        // --- What the screen is made of ---
+    // --- What the screen is made of ---
 
-        // Whether this screen offers pins at all (see the interaction rule
-        // above)
-        virtual bool has_action_pins() const
-        {
-                return false;
-        }
+    // Whether this screen offers pins at all (see the interaction rule
+    // above)
+    virtual bool has_action_pins() const
+    {
+        return false;
+    }
 
-        // The actions for the marked entry, primary first and the one not
-        // wanted by accident last
-        virtual std::vector<ActionPin> marked_entry_actions() const
-        {
-                return {};
-        }
+    // The actions for the marked entry, primary first and the one not
+    // wanted by accident last
+    virtual std::vector<ActionPin> marked_entry_actions() const
+    {
+        return {};
+    }
 
-        // Carries out a pin's action. NOTE: May delete this object (the
-        // action may close the screen) - do not touch any members after
-        // calling it.
-        virtual void run_action(int action_id) = 0;
+    // Carries out a pin's action. NOTE: May delete this object (the
+    // action may close the screen) - do not touch any members after
+    // calling it.
+    virtual void run_action(int action_id) = 0;
 
-        // Called after an action that did NOT spend the turn - the screen
-        // stays open, but its list may need re-making (an item was
-        // identified, a stack was split by lighting one, ...)
-        virtual void on_list_changed() {}
+    // Called after an action that did NOT spend the turn - the screen
+    // stays open, but its list may need re-making (an item was
+    // identified, a stack was split by lighting one, ...)
+    virtual void on_list_changed() {}
 
-        // --- Drawing ---
+    // --- Drawing ---
 
-        // Fade-to-black hints at the list edges where it continues past
-        // the shown page (the list is browsed by swiping - there is no
-        // scrollbar on it, see MenuPageState)
-        void draw_list_fades() const;
+    // Fade-to-black hints at the list edges where it continues past
+    // the shown page (the list is browsed by swiping - there is no
+    // scrollbar on it, see MenuPageState)
+    void draw_list_fades() const;
 
-        // Call from draw(), BEFORE the description is drawn (the text
-        // needs to know how many of its bottom rows the pins take)
-        void prepare_action_pins();
+    // Call from draw(), BEFORE the description is drawn (the text
+    // needs to know how many of its bottom rows the pins take)
+    void prepare_action_pins();
 
-        // Call at the END of draw() - the pins sit on top of the faded out
-        // end of the description text
-        void draw_action_pins() const;
+    // Call at the END of draw() - the pins sit on top of the faded out
+    // end of the description text
+    void draw_action_pins() const;
 
-        // Text wrap width of the description column
-        int descr_text_w() const;
+    // Text wrap width of the description column
+    int descr_text_w() const;
 
-        // --- Input ---
+    // --- Input ---
 
-        // Call next in update(), after reading input: runs a pin tapped
-        // since the last update. Returns true if this object may have been
-        // deleted - just return from update() then.
-        bool handle_pending_action();
+    // Call next in update(), after reading input: runs a pin tapped
+    // since the last update. Returns true if this object may have been
+    // deleted - just return from update() then.
+    bool handle_pending_action();
 
-        // --- Running an action, and closing when it spends the turn ---
-        //
-        // These screens close when something done from them moves the
-        // world on, and stay open when it does not. That is ONE question -
-        // "has the turn been spent since this action started" - asked at
-        // two different moments, because an action may finish either
-        // within its own call (equipping, dropping) or much later, in a
-        // screen of its own (a throw, aimed out on the map). A screen that
-        // commits the action closes this one first (see Throwing, Equip).
-        //
-        // So: bracket every action with note_action_started() and
-        // close_if_action_spent_time(). When the answer cannot be known
-        // yet, the latter simply leaves it to pop_if_action_spent_turn(),
-        // which asks again at the top of the next update.
+    // --- Running an action, and closing when it spends the turn ---
+    //
+    // These screens close when something done from them moves the
+    // world on, and stay open when it does not. That is ONE question -
+    // "has the turn been spent since this action started" - asked at
+    // two different moments, because an action may finish either
+    // within its own call (equipping, dropping) or much later, in a
+    // screen of its own (a throw, aimed out on the map). A screen that
+    // commits the action closes this one first (see Throwing, Equip).
+    //
+    // So: bracket every action with note_action_started() and
+    // close_if_action_spent_time(). When the answer cannot be known
+    // yet, the latter simply leaves it to pop_if_action_spent_turn(),
+    // which asks again at the top of the next update.
 
-        // Opens the bracket: records when the action began
-        void note_action_started();
+    // Opens the bracket: records when the action began
+    void note_action_started();
 
-        // Closes the bracket: closes the screen if the action spent game
-        // time, and leaves it to the next update if that cannot be told
-        // yet (the action opened a screen of its own).
-        // NOTE: May delete this object.
-        void close_if_action_spent_time();
+    // Closes the bracket: closes the screen if the action spent game
+    // time, and leaves it to the next update if that cannot be told
+    // yet (the action opened a screen of its own).
+    // NOTE: May delete this object.
+    void close_if_action_spent_time();
 
-        // Call at the VERY TOP of update(), before reading input. Settles an
-        // action started in a screen of its own: closes this screen if the
-        // turn was spent, otherwise (e.g. a cancelled throw) draws it again.
-        // Returns true if this object was deleted.
-        //
-        // NOTE: Not in on_resume - a marker performs its action AFTER it
-        // pops, so drawing there paints over the map mid-action. Not after
-        // the input read - it BLOCKS, leaving this screen up after the turn
-        // was spent.
-        bool pop_if_action_spent_turn();
+    // Call at the VERY TOP of update(), before reading input. Settles an
+    // action started in a screen of its own: closes this screen if the
+    // turn was spent, otherwise (e.g. a cancelled throw) draws it again.
+    // Returns true if this object was deleted.
+    //
+    // NOTE: Not in on_resume - a marker performs its action AFTER it
+    // pops, so drawing there paints over the map mid-action. Not after
+    // the input read - it BLOCKS, leaving this screen up after the turn
+    // was spent.
+    bool pop_if_action_spent_turn();
 
-        bool try_tap(const P& logical_px) final;
+    bool try_tap(const P& logical_px) final;
 
-        MenuBrowser m_browser;
+    MenuBrowser m_browser;
 
-        DescrColumn m_descr {Panel::inventory_descr};
+    DescrColumn m_descr {Panel::inventory_descr};
 
 private:
-        // Lays the pins out in the bottom right corner of the description
-        // column, right aligned, and records their hit areas. Returns the
-        // number of rows they occupy.
-        int layout_action_pins(std::vector<ActionPin>& pins) const;
+    // Lays the pins out in the bottom right corner of the description
+    // column, right aligned, and records their hit areas. Returns the
+    // number of rows they occupy.
+    int layout_action_pins(std::vector<ActionPin>& pins) const;
 
-        // The one question the closing rules are built on: has the world
-        // moved on since the action started (see note_action_started)
-        bool did_action_spend_turn() const;
+    // The one question the closing rules are built on: has the world
+    // moved on since the action started (see note_action_started)
+    bool did_action_spend_turn() const;
 
-        // The pins as last drawn, for hit testing
-        std::vector<ActionPin> m_drawn_pins {};
+    // The pins as last drawn, for hit testing
+    std::vector<ActionPin> m_drawn_pins {};
 
-        // A tapped pin, run from update(). NOTE: The action must NOT be
-        // run from the tap handler itself - that runs inside input
-        // reading, and a state pushed from there would not start until
-        // this screen's update returns (see io::read_input).
-        bool m_has_pending_action {false};
-        int m_pending_action {0};
+    // A tapped pin, run from update(). NOTE: The action must NOT be
+    // run from the tap handler itself - that runs inside input
+    // reading, and a state pushed from there would not start until
+    // this screen's update returns (see io::read_input).
+    bool m_has_pending_action {false};
+    int m_pending_action {0};
 
-        // Tick count when an action was last started from here. An action
-        // that ends up spending the turn closes this screen, even when it
-        // was carried out in a screen of its own (a throw being aimed).
-        // Negative = no action started yet.
-        int m_tick_count_at_action {-1};
+    // Tick count when an action was last started from here. An action
+    // that ends up spending the turn closes this screen, even when it
+    // was carried out in a screen of its own (a throw being aimed).
+    // Negative = no action started yet.
+    int m_tick_count_at_action {-1};
 };
 
 #endif  // ACTION_LIST_STATE_HPP

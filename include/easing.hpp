@@ -13,23 +13,23 @@ namespace ease
 // Creeps, then rushes
 inline float in(const float t)
 {
-        return t * t;
+    return t * t;
 }
 
 // Moves at once, then settles
 inline float out(const float t)
 {
-        const float u = 1.0f - t;
+    const float u = 1.0f - t;
 
-        return 1.0f - (u * u);
+    return 1.0f - (u * u);
 }
 
 // As out, but settling harder - the last of the motion is very slow
 inline float cubic_out(const float t)
 {
-        const float u = 1.0f - t;
+    const float u = 1.0f - t;
 
-        return 1.0f - (u * u * u);
+    return 1.0f - (u * u * u);
 }
 
 }  // namespace ease

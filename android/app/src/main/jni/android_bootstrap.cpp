@@ -13,202 +13,200 @@
 
 #include "SDL.h"
 
-namespace {
+namespace
+{
 
 const char* const stamp_file_name = ".asset_manifest";
 
 // The backing jobject is held as a global ref so the pointer stays valid
 AAssetManager* get_asset_manager()
 {
-        static AAssetManager* mgr = nullptr;
+    static AAssetManager* mgr = nullptr;
 
-        if (mgr) {
-                return mgr;
-        }
-
-        JNIEnv* const env = (JNIEnv*)SDL_AndroidGetJNIEnv();
-
-        jobject const activity = (jobject)SDL_AndroidGetActivity();
-
-        if (!env || !activity) {
-                return nullptr;
-        }
-
-        jclass const cls = env->GetObjectClass(activity);
-
-        jmethodID const mid =
-                env->GetMethodID(
-                        cls,
-                        "getAssets",
-                        "()Landroid/content/res/AssetManager;");
-
-        jobject const assets = env->CallObjectMethod(activity, mid);
-
-        mgr = AAssetManager_fromJava(env, env->NewGlobalRef(assets));
-
-        env->DeleteLocalRef(assets);
-        env->DeleteLocalRef(cls);
-        env->DeleteLocalRef(activity);
-
+    if (mgr) {
         return mgr;
+    }
+
+    JNIEnv* const env = (JNIEnv*)SDL_AndroidGetJNIEnv();
+
+    jobject const activity = (jobject)SDL_AndroidGetActivity();
+
+    if (!env || !activity) {
+        return nullptr;
+    }
+
+    jclass const cls = env->GetObjectClass(activity);
+
+    jmethodID const mid =
+        env->GetMethodID(
+            cls,
+            "getAssets",
+            "()Landroid/content/res/AssetManager;");
+
+    jobject const assets = env->CallObjectMethod(activity, mid);
+
+    mgr = AAssetManager_fromJava(env, env->NewGlobalRef(assets));
+
+    env->DeleteLocalRef(assets);
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+
+    return mgr;
 }
 
 // Reads a file bundled in the APK - NOT via SDL_RWFromFile, which prefers
 // the extracted (possibly outdated) disk copy over the APK asset.
 bool read_asset(const std::string& name, std::vector<char>& out)
 {
-        AAssetManager* const mgr = get_asset_manager();
+    AAssetManager* const mgr = get_asset_manager();
 
-        if (!mgr) {
-                return false;
-        }
+    if (!mgr) {
+        return false;
+    }
 
-        AAsset* const asset =
-                AAssetManager_open(mgr, name.c_str(), AASSET_MODE_BUFFER);
+    AAsset* const asset =
+        AAssetManager_open(mgr, name.c_str(), AASSET_MODE_BUFFER);
 
-        if (!asset) {
-                return false;
-        }
+    if (!asset) {
+        return false;
+    }
 
-        const off_t size = AAsset_getLength(asset);
+    const off_t size = AAsset_getLength(asset);
 
-        out.resize((size_t)size);
+    out.resize((size_t)size);
 
-        const int n = AAsset_read(asset, out.data(), (size_t)size);
+    const int n = AAsset_read(asset, out.data(), (size_t)size);
 
-        AAsset_close(asset);
+    AAsset_close(asset);
 
-        return n == (int)size;
+    return n == (int)size;
 }
 
 void make_parent_dirs(const std::string& path)
 {
-        for (size_t i = 0; i < path.size(); ++i) {
-                if (path[i] == '/') {
-                        mkdir(path.substr(0, i).c_str(), 0755);
-                }
+    for (size_t i = 0; i < path.size(); ++i) {
+        if (path[i] == '/') {
+            mkdir(path.substr(0, i).c_str(), 0755);
         }
+    }
 }
 
 std::string read_disk_file(const char* path)
 {
-        std::ifstream file(path, std::ios::binary);
+    std::ifstream file(path, std::ios::binary);
 
-        if (!file.is_open()) {
-                return "";
-        }
+    if (!file.is_open()) {
+        return "";
+    }
 
-        std::ostringstream ss;
+    std::ostringstream ss;
 
-        ss << file.rdbuf();
+    ss << file.rdbuf();
 
-        return ss.str();
+    return ss.str();
 }
 
 bool write_disk_file(const std::string& path, const char* data, size_t size)
 {
-        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
 
-        if (!file.is_open()) {
-                return false;
-        }
+    if (!file.is_open()) {
+        return false;
+    }
 
-        file.write(data, (std::streamsize)size);
+    file.write(data, (std::streamsize)size);
 
-        return file.good();
+    return file.good();
 }
 
 }  // namespace
 
-namespace android_bootstrap {
+namespace android_bootstrap
+{
 
 void init()
 {
-        const char* storage = SDL_AndroidGetInternalStoragePath();
+    const char* storage = SDL_AndroidGetInternalStoragePath();
 
-        if (!storage) {
-                SDL_Log("android_bootstrap: no internal storage path: %s",
-                        SDL_GetError());
+    if (!storage) {
+        SDL_Log("android_bootstrap: no internal storage path: %s", SDL_GetError());
 
-                return;
+        return;
+    }
+
+    if (chdir(storage) != 0) {
+        SDL_Log("android_bootstrap: chdir(%s) failed", storage);
+
+        return;
+    }
+
+    // The manifest ("sha256  relative/path" per line, generated by the
+    // gradle build) doubles as the extraction stamp: if the copy written
+    // on a previous run matches the APK's, the data is already current.
+    std::vector<char> manifest_data;
+
+    if (!read_asset("asset_manifest.txt", manifest_data)) {
+        SDL_Log("android_bootstrap: no asset manifest in APK");
+
+        return;
+    }
+
+    const std::string manifest(manifest_data.begin(), manifest_data.end());
+
+    if (read_disk_file(stamp_file_name) == manifest) {
+        return;
+    }
+
+    SDL_Log("android_bootstrap: extracting game data to %s", storage);
+
+    int nr_extracted = 0;
+    int nr_failed = 0;
+
+    std::istringstream ss(manifest);
+
+    std::string line;
+
+    while (std::getline(ss, line)) {
+        const auto sep = line.find("  ");
+
+        if (sep == std::string::npos) {
+            continue;
         }
 
-        if (chdir(storage) != 0) {
-                SDL_Log("android_bootstrap: chdir(%s) failed", storage);
+        const std::string rel_path = line.substr(sep + 2);
 
-                return;
+        std::vector<char> data;
+
+        if (!read_asset(rel_path, data)) {
+            SDL_Log("android_bootstrap: missing asset: %s", rel_path.c_str());
+
+            ++nr_failed;
+
+            continue;
         }
 
-        // The manifest ("sha256  relative/path" per line, generated by the
-        // gradle build) doubles as the extraction stamp: if the copy written
-        // on a previous run matches the APK's, the data is already current.
-        std::vector<char> manifest_data;
+        make_parent_dirs(rel_path);
 
-        if (!read_asset("asset_manifest.txt", manifest_data)) {
-                SDL_Log("android_bootstrap: no asset manifest in APK");
-
-                return;
+        if (write_disk_file(rel_path, data.data(), data.size())) {
+            ++nr_extracted;
         }
+        else {
+            SDL_Log("android_bootstrap: failed writing: %s", rel_path.c_str());
 
-        const std::string manifest(manifest_data.begin(), manifest_data.end());
-
-        if (read_disk_file(stamp_file_name) == manifest) {
-                return;
+            ++nr_failed;
         }
+    }
 
-        SDL_Log("android_bootstrap: extracting game data to %s", storage);
+    // Only stamp a fully successful extraction, so a partial one (e.g.
+    // out of disk space) is retried on the next launch.
+    if (nr_failed == 0) {
+        write_disk_file(
+            stamp_file_name,
+            manifest.data(),
+            manifest.size());
+    }
 
-        int nr_extracted = 0;
-        int nr_failed = 0;
-
-        std::istringstream ss(manifest);
-
-        std::string line;
-
-        while (std::getline(ss, line)) {
-                const auto sep = line.find("  ");
-
-                if (sep == std::string::npos) {
-                        continue;
-                }
-
-                const std::string rel_path = line.substr(sep + 2);
-
-                std::vector<char> data;
-
-                if (!read_asset(rel_path, data)) {
-                        SDL_Log("android_bootstrap: missing asset: %s",
-                                rel_path.c_str());
-
-                        ++nr_failed;
-
-                        continue;
-                }
-
-                make_parent_dirs(rel_path);
-
-                if (write_disk_file(rel_path, data.data(), data.size())) {
-                        ++nr_extracted;
-                } else {
-                        SDL_Log("android_bootstrap: failed writing: %s",
-                                rel_path.c_str());
-
-                        ++nr_failed;
-                }
-        }
-
-        // Only stamp a fully successful extraction, so a partial one (e.g.
-        // out of disk space) is retried on the next launch.
-        if (nr_failed == 0) {
-                write_disk_file(
-                        stamp_file_name,
-                        manifest.data(),
-                        manifest.size());
-        }
-
-        SDL_Log("android_bootstrap: extracted %d files (%d failed)",
-                nr_extracted,
-                nr_failed);
+    SDL_Log("android_bootstrap: extracted %d files (%d failed)", nr_extracted, nr_failed);
 }
 
 }  // namespace android_bootstrap
