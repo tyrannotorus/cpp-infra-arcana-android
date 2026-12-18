@@ -1,9 +1,5 @@
 # Infra Arcana (Android)
-
-## Description
-
-Infra Arcana (Android) is a native Android port of [Infra Arcana](https://gitlab.com/martin-tornqvist/ia),
-Martin Törnqvist's Lovecraftian horror roguelike. It focuses primarily on a mobile-friendly experience.
+Infra Arcana is a native Android port of [Infra Arcana](https://gitlab.com/martin-tornqvist/ia), Martin Törnqvist's Lovecraftian horror roguelike. It focuses primarily on a mobile-friendly experience.
 
 <img width="2340" height="1080" alt="Screenshot_20260810_113047_Infra Arcana" src="https://github.com/user-attachments/assets/e629c835-7850-4cb6-a17b-2a5e01281c34" />
 <img width="2340" height="1080" alt="Screenshot_20260810_113125_Infra Arcana" src="https://github.com/user-attachments/assets/1a88b2da-9a9b-49fe-b0eb-489daa969378" />
@@ -11,42 +7,20 @@ Martin Törnqvist's Lovecraftian horror roguelike. It focuses primarily on a mob
 <img width="2340" height="1080" alt="Screenshot_20260810_113237_Infra Arcana" src="https://github.com/user-attachments/assets/a17c5523-e183-4058-8f3f-be33050230c0" />
 <img width="2340" height="1080" alt="Screenshot_20260810_113356_Infra Arcana" src="https://github.com/user-attachments/assets/2d2a6824-4de2-4d59-acdd-6e12aadcd866" />
 
-## User Disclaimer
+# Features
+- Up to date with Infra Arcana v24
+- Effortless, mobile-friendly UI/UX experience
+- Modifiable, on-screen, easy actions toolbar
+- Swipe gestures and D-Pad control schemes
+- Gameplay additions:
+  - Explosive items can be dropped or thrown without being lit
+  - Unlit explosive items can chain-detonate
 
-Infra Arcana (Android) is shared free with the roguelike community and provided **as-is, without any
-warranty**. It is an independent personal-use app; use it at your own risk. The author accepts no
-liability when Cthulhu devours your soul.
-
-## Dev Disclaimer
-
-While I am a 10+ year industry veteran, note this project has been human-directed as far as top-down
-architecture, but 100% slop-coded at the ground floor. I've done my best to ensure professional code
-standards, but I do not guarantee it like I would my own work. Thus is the warning, so beware when
-forking. Here may be dragons.
-
-## APK Releases
-
-- Get them here!
-  https://github.com/tyrannotorus/cpp-infra-arcana-android/releases
-
-## Supported Platforms
-
-- Android devices
-- I have no other devices to test with. Send me one! :)
-
-## Supported Firmware
-
-- Android 7.0 (Nougat, API 24) and newer. Built against Android 15 (API 35).
-
-## Controls
-
-| Gesture | Action |
-|---|---|
-| Swipe (8 directions) | Move |
-| Tap | Enter (confirm/select) |
-| Hold briefly, then drag | Look: pans the map with the highlighted center tile described live (a quick flick is a move instead) |
-| Back button | Escape |
-| Hamburger button | In-game menu: Actions, Video, Audio, Input, Gameplay, Tome of Wisdom, Quit |
+# Download
+- Infra Arcana is available on F-Droid or downloadable for manual install on the [releases](https://github.com/tyrannotorus/cpp-infra-arcana-android/releases) page.
+  
+# Supported Platforms
+- Android 7.0 devices and up
 
 ## Build
 
