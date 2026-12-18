@@ -20,7 +20,7 @@ Infra Arcana is a native Android port of [Infra Arcana](https://gitlab.com/marti
 - Android 7.0+
 
 # Installation
-- Infra Arcana is installable via [F-Droid](https://f-droid.org/), or downloadable for manual install via the [releases](https://github.com/tyrannotorus/cpp-infra-arcana-android/releases) page.
+- Infra Arcana is installable via [F-Droid](https://f-droid.org/), or downloadable for manual install via the [Releases](https://github.com/tyrannotorus/cpp-infra-arcana-android/releases) page.
 
 ## Build
 
