@@ -1,4 +1,4 @@
-# Infra Arcana (Android)
+# Infra Arcana
 Infra Arcana is a native Android port of [Infra Arcana](https://gitlab.com/martin-tornqvist/ia), Martin Törnqvist's Lovecraftian horror roguelike. It focuses primarily on a mobile-friendly experience.
 
 <img width="2340" height="1080" alt="Screenshot_20260810_113047_Infra Arcana" src="https://github.com/user-attachments/assets/e629c835-7850-4cb6-a17b-2a5e01281c34" />
