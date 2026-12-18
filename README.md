@@ -16,11 +16,11 @@ Infra Arcana is a native Android port of [Infra Arcana](https://gitlab.com/marti
   - Explosive items can be dropped or thrown without being lit
   - Unlit explosive items can chain-detonate
 
-# Download
-- Infra Arcana is installable via [F-Droid](https://f-droid.org/), or downloadable for manual install via the [releases](https://github.com/tyrannotorus/cpp-infra-arcana-android/releases) page.
-  
 # Supported Platforms
 - Android 7.0 devices and up
+
+# Download
+- Infra Arcana is installable via [F-Droid](https://f-droid.org/), or downloadable for manual install via the [releases](https://github.com/tyrannotorus/cpp-infra-arcana-android/releases) page.
 
 ## Build
 
