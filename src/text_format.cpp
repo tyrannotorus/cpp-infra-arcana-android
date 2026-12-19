@@ -15,13 +15,18 @@
 // Private
 // -----------------------------------------------------------------------------
 
-// Reads and removes the first word of the string.
-static std::string read_and_remove_word(std::string& line)
+// Reads and removes the first word of the string. A word wider than max_w is
+// broken, with the rest left as the next word.
+static std::string read_and_remove_word(std::string& line, const size_t max_w)
 {
     std::string str;
 
     for (auto it = std::begin(line); it != std::end(line);) {
         const char current_char = *it;
+
+        if ((current_char != ' ') && (str.size() == max_w)) {
+            break;
+        }
 
         line.erase(it);
 
@@ -40,6 +45,10 @@ static bool is_word_fit(
     const std::string& word_to_fit,
     const size_t max_w)
 {
+    if (current_string.empty()) {
+        return word_to_fit.size() <= max_w;
+    }
+
     return (current_string.size() + word_to_fit.size() + 1) <= max_w;
 }
 
@@ -54,7 +63,9 @@ std::vector<std::string> split(std::string line, const int max_w)
         return {};
     }
 
-    std::string current_word = read_and_remove_word(line);
+    const auto line_w = (size_t)std::max(max_w, 1);
+
+    std::string current_word = read_and_remove_word(line, line_w);
 
     if (line.empty()) {
         return {current_word};
@@ -65,7 +76,7 @@ std::vector<std::string> split(std::string line, const int max_w)
     size_t current_row_idx = 0;
 
     while (!current_word.empty()) {
-        if (!is_word_fit(result[current_row_idx], current_word, max_w)) {
+        if (!is_word_fit(result[current_row_idx], current_word, line_w)) {
             // Word did not fit on current line, make a new line
             ++current_row_idx;
 
@@ -80,7 +91,7 @@ std::vector<std::string> split(std::string line, const int max_w)
 
         result[current_row_idx] += current_word;
 
-        current_word = read_and_remove_word(line);
+        current_word = read_and_remove_word(line, line_w);
     }
 
     return result;

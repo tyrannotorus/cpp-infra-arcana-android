@@ -125,6 +125,22 @@ static void add_error_msg_no_directory_writable()
         "), and a path inside the game directory.");
 }
 
+// Suffix for files that are incompatible across major and minor versions, e.g.
+// "_v24_0". NOTE: Every version shares the user directory on Android, where
+// SDL_GetPrefPath ignores its version subdirectory.
+static std::string version_suffix()
+{
+    const std::string& version = version_info::g_version_str;
+
+    const size_t major_end = version.find('.');
+    const size_t minor_end = version.find('.', major_end + 1);
+
+    return "_" +
+        version.substr(0, major_end) +
+        "_" +
+        version.substr(major_end + 1, minor_end - major_end - 1);
+}
+
 // -----------------------------------------------------------------------------
 // paths
 // -----------------------------------------------------------------------------
@@ -260,20 +276,7 @@ std::string user_dir()
 
 std::string save_file_path()
 {
-    // One save per major and minor version, as saves are incompatible across
-    // them. NOTE: Every version shares the user directory on Android, where
-    // SDL_GetPrefPath ignores its version subdirectory.
-    const std::string& version = version_info::g_version_str;
-
-    const size_t major_end = version.find('.');
-    const size_t minor_end = version.find('.', major_end + 1);
-
-    // E.g. "save_v24_0"
-    return user_dir() +
-        "save_" +
-        version.substr(0, major_end) +
-        "_" +
-        version.substr(major_end + 1, minor_end - major_end - 1);
+    return user_dir() + "save" + version_suffix();
 }
 
 std::string config_file_path()
@@ -283,7 +286,7 @@ std::string config_file_path()
 
 std::string highscores_file_path()
 {
-    return user_dir() + "highscores";
+    return user_dir() + "highscores" + version_suffix();
 }
 
 std::string gfx_dir()
