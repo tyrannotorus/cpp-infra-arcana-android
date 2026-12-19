@@ -1,0 +1,1 @@
+- Fixed gravestones crash in starting area
